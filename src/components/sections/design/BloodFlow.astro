@@ -31,12 +31,19 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     </div>
 
     <div class="ui">
+      <div class="bar">
       <div class="tabs" role="tablist" aria-label="ดูทีละอย่าง">
         {bloodInfo.map((b) => (
           <button type="button" role="tab" data-k={b.key} aria-selected="false" aria-controls={`bi-${b.key}`}>
             <i class={`sw sw-${b.key}`} style={`--c:${b.color}`}></i>{b.tab}
           </button>
         ))}
+      </div>
+      <button type="button" class="auto" aria-pressed="true" aria-label="สลับให้ดูอัตโนมัติ" title="เปิด/ปิด สลับให้ดูอัตโนมัติ">
+        <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+        <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>
+        <span class="al">อัตโนมัติ</span>
+      </button>
       </div>
       <div class="info">
         <article class="pane intro" data-p="none">
@@ -102,7 +109,10 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const ring = band.querySelector<HTMLElement>('.ring')!, rl = ring.querySelector<HTMLElement>('.rl')!;
     const names: Record<string, string> = Object.fromEntries(tabs.map((t) => [t.dataset.k, t.textContent!.trim()]));
     let scene: { setMode(m: Mode, idx?: number): void; pick(x: number, y: number): { mode: Mode; idx: number } | null; kick(): void; start(): void; stop(): void; points(): { mode: Mode; idx: number; x: number; y: number; r: number }[] } | null = null;
-    let touched = false; // ผู้ใช้แตะเองแล้ว = ไม่ต้องเลือกให้
+    // สลับให้ดูอัตโนมัติ: เปิดเป็นค่าเริ่มต้น · ปุ่มเล่น/หยุดข้างแถบเลือก (จำค่าที่ผู้ใช้กดไว้ในเครื่อง) · แตะเลือกเองแล้วหยุดพัก กดเล่นต่อได้
+    const autoBtn = sec.querySelector<HTMLButtonElement>('button.auto')!;
+    let saved: string | null = null; try { saved = localStorage.getItem('bf-auto'); } catch { /* โหมดส่วนตัว */ }
+    let auto = !still && saved !== '0';
     let mode: Mode = 'none';
 
     const set = (m: Mode, idx = -1) => {
@@ -114,9 +124,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       scene?.setMode(m, idx);
       if (!scene) ring.hidden = true;
     };
-    tabs.forEach((t) => t.addEventListener('click', () => { touched = true; set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode)); }));
+    tabs.forEach((t) => t.addEventListener('click', () => { set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode)); }));
     band.addEventListener('click', (e) => {
-      touched = true;
       const hit = scene?.pick(e.clientX, e.clientY);
       // แตะโดนตัวไหนก็ได้ = เลือกชนิดนั้นและให้วงแหวนเกาะตัวที่แตะ (แตะตัวชนิดเดิมซ้ำก็ยังแสดงข้อมูล ไม่ปิด)
       if (hit) set(hit.mode, hit.idx);
@@ -172,14 +181,27 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     };
     const tourStep = () => {
       clearTimeout(tourT);
-      if (touched || !inView || hovering) return;
+      if (!auto || !inView || hovering) return;
       const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
       if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
       tourAt++; set(m, q.idx);
-      tourT = window.setTimeout(tourStep, m === 'ldl' ? 3400 : 2000);
+      const ms = m === 'ldl' ? 3600 : 2400;
+      tick(ms);
+      tourT = window.setTimeout(tourStep, ms);
     };
     // หยุดสลับเฉพาะตอนแตะจริง (click) · ไม่ใช้ pointerdown/touchstart เพราะนิ้วที่ปัดเลื่อนจอผ่านภาพก็นับด้วย ทำให้มือถือไม่สลับเลย
-    const stopTour = () => { touched = true; clearTimeout(tourT); };
+    // แถบเวลาใต้ปุ่มที่เลือกอยู่ บอกว่าอีกนานแค่ไหนจะสลับ (CSS animation เริ่มใหม่ทุกครั้ง)
+    const tick = (ms = 0) => { sec.classList.remove('tick'); if (!ms) return; sec.style.setProperty('--dur', `${ms}ms`); void sec.offsetWidth; sec.classList.add('tick'); };
+    const setAuto = (on: boolean, save = false) => {
+      auto = on; autoBtn.setAttribute('aria-pressed', String(on)); sec.classList.toggle('paused', !on);
+      if (save) try { localStorage.setItem('bf-auto', on ? '1' : '0'); } catch { /* โหมดส่วนตัว */ }
+      clearTimeout(tourT); tick();
+      if (on && inView) tourT = window.setTimeout(tourStep, 700);
+    };
+    autoBtn.addEventListener('click', () => setAuto(!auto, true));
+    setAuto(auto);
+    // แตะเลือกเอง = หยุดพัก (ให้อ่านได้นานเท่าที่อยาก) กดเล่นแล้วสลับต่อจากตัวที่ดูอยู่
+    const stopTour = () => { if (auto) setAuto(false); const k = TOUR.indexOf(mode); if (k >= 0) tourAt = k; };
     band.addEventListener('click', stopTour);
     tabs.forEach((t) => t.addEventListener('click', stopTour));
     // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ + การ์ดข้อมูลของตัวนั้น และพักการสลับอัตโนมัติไว้ระหว่างชี้
@@ -192,7 +214,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
         const hit = scene?.pick(hx, hy);
         band.style.cursor = hit ? 'pointer' : '';
         if (!hit) return;
-        hovering = true; clearTimeout(tourT);
+        hovering = true; clearTimeout(tourT); tick();
         const k = hit.mode + hit.idx;
         if (k !== hk) { hk = k; set(hit.mode, hit.idx); }
       };
@@ -203,7 +225,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       });
       band.addEventListener('pointerleave', () => {
         band.style.cursor = ''; hk = '';
-        if (hovering && !touched && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 1500); }
+        if (hovering && auto && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 1500); }
         hovering = false;
       });
     }
@@ -211,8 +233,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       const e = es[es.length - 1], r = e.intersectionRatio;
       const was = inView;
       inView = e.isIntersecting && r >= (speed > 1 ? 0.3 : 0.55);
-      if (!inView) { clearTimeout(tourT); return; }
-      if (!was && !touched) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, speed > 1 ? 0 : 500); }
+      if (!inView) { clearTimeout(tourT); tick(); return; }
+      if (!was && auto) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, speed > 1 ? 0 : 500); }
     }, { threshold: [0, 0.3, 0.55] }).observe(band);
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting; band.classList.toggle('live', visible);
@@ -250,6 +272,21 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: #ffffff10; border: 1px solid #ffffff1f; backdrop-filter: blur(14px); }
   .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 14px; color: #fff; background: none; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
   .tabs button[aria-selected='true'] { background: #fff; color: #000; }
+  /* แถบเลือก + ปุ่มเล่น/หยุดอัตโนมัติ อยู่แถวเดียวกัน */
+  .bar { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .bar .tabs { flex: 1 1 auto; min-width: 0; }
+  .tabs button { position: relative; overflow: hidden; }
+  /* แถบเวลาบางๆ ใต้ปุ่มที่เลือก: บอกว่ากำลังสลับเองและอีกนานแค่ไหน */
+  .tabs button::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; transform: scaleX(0); transform-origin: left; }
+  .flow.tick .tabs button[aria-selected='true']::after { opacity: .35; animation: fill var(--dur, 2400ms) linear forwards; }
+  @keyframes fill { to { transform: scaleX(1); } }
+  .auto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; color: #fff; background: #ffffff14; border: 1px solid #ffffff2e; backdrop-filter: blur(14px); cursor: pointer; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+  .auto:hover { background: #ffffff24; }
+  .auto:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
+  .auto .i-play, .flow.paused .auto .i-pause { display: none; }
+  .flow.paused .auto .i-play { display: block; }
+  .flow.paused .auto { border-color: #ffd04a99; color: #ffe28a; }
+  .al { white-space: nowrap; }
   .sw { width: 14px; height: 14px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff9 0, var(--c) 40%, #0008 100%); box-shadow: 0 0 6px var(--c); }
   .sw-rbc { background: radial-gradient(circle, #6e0a0f 0 28%, var(--c) 36% 70%, #5a0508 100%); box-shadow: 0 0 6px #ff3a3a88; }
   .sw-ldl, .sw-hdl { outline: 2px solid #4a8be0aa; outline-offset: -2px; }
@@ -278,15 +315,16 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .flow .fnote:first-of-type { padding-top: 16px; }
 
   @media (min-width: 900px) {
-    .ui { position: absolute; z-index: 3; left: max(24px, 4vw); bottom: 28px; width: 440px; padding: 0; margin: 0; }
-    .tabs { justify-self: start; }
+    .ui { position: absolute; z-index: 3; left: max(24px, 4vw); bottom: 28px; width: min(560px, 46vw); padding: 0; margin: 0; }
+    .bar { justify-self: start; max-width: 100%; }
     .info > .pane { align-self: end; }
   }
   @media (max-width: 460px) {
     .pane { grid-template-columns: 84px 1fr; gap: 10px; padding: 12px; }
     .tabs { gap: 2px; }
     .tabs button { flex: 1 1 auto; font-size: 13px; padding: 7px 8px; gap: 5px; }
+    .auto { min-width: 44px; height: 44px; padding: 0; } .al { display: none; }
     .sw { width: 11px; height: 11px; } .sw-hdl { width: 8px; height: 8px; }
   }
-  @media (prefers-reduced-motion: reduce) { .pane, .c3 { animation: none; transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .pane, .c3, .tabs button::after { animation: none; transition: none; } }
 </style>
