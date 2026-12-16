@@ -75,7 +75,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (pqE < 0.004) return;
     const ss = sites(), sp = span(), vis = Math.min(1, (VW / 2 + 0.5) / sp), rB = half * (mobile ? 0.09 : 0.08);
     const key = `${ss[0].x}|${VW.toFixed(2)}|${half.toFixed(3)}`;
-    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, mobile ? 340 : 900); }
+    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, mobile ? 240 : 640); }
     const q = Math.round(pqE * 30) / 30; // ตอนคราบโต วาดภาพพักใหม่แค่ 30 ขั้น (ไม่ใช่ทุกเฟรม) ให้มือถือเบา
     const d = Math.min(devicePixelRatio, 2), ok = `${key}|${q}|${W}x${H}`;
     if (!off) off = document.createElement('canvas');

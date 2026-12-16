@@ -193,7 +193,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   fatGeo.setAttribute('color', new BufferAttribute(fatCol, 3));
   const fat = new Mesh(fatGeo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: 0x3a1400, emissiveIntensity: 0.4, side: DoubleSide }));
   fat.frustumCulled = false; fat.visible = false; scene.add(fat);
-  const NB = mobile ? 340 : 900; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
+  const NB = mobile ? 240 : 640; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
   const beadMesh = new InstancedMesh(new SphereGeometry(1, mobile ? 8 : 14, mobile ? 6 : 10), mobile ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
   beadMesh.frustumCulled = false; beadMesh.visible = false; beadMesh.count = 0; scene.add(beadMesh);
   const cA = new Color(0xe39a12), cB = new Color(0xffcc3a), cT = new Color();

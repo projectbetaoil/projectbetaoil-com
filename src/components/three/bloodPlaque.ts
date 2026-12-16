@@ -7,8 +7,8 @@ export type Site = { x: number; side: 1 | -1; depth: number; w: number };
 /** จุดที่คราบหนาที่สุดของแต่ละผนัง (คราบปูยาวตลอดผนังทั้งสองด้าน แล้วหนาขึ้นรอบจุดนี้)
  *  จอกว้าง: ผนังบนหนาทางขวา ผนังล่างหนาตรงกลาง (ไม่ให้การ์ดข้อมูลมุมซ้ายล่างบัง) */
 export const plaqueSites = (wide: boolean): Site[] => [
-  { x: wide ? 0.32 : 0.18, side: 1, depth: wide ? 0.46 : 0.4, w: wide ? 0.3 : 0.34 },
-  { x: wide ? -0.12 : -0.4, side: -1, depth: wide ? 0.34 : 0.34, w: wide ? 0.3 : 0.32 },
+  { x: wide ? 0.32 : 0.18, side: 1, depth: wide ? 0.34 : 0.3, w: wide ? 0.28 : 0.3 },
+  { x: wide ? -0.12 : -0.4, side: -1, depth: wide ? 0.26 : 0.26, w: wide ? 0.28 : 0.3 },
 ];
 
 const bump = (x: number, s: Site) => Math.exp(-(((x - s.x) / s.w) ** 2));
@@ -20,7 +20,7 @@ export function bulge(x: number, side: number, pq: number, sites: Site[]) {
   if (!s) return 0;
   const ph = side > 0 ? 0 : 2.1;
   const wave = 0.07 * Math.sin(x * 12 + ph) + 0.045 * Math.sin(x * 27 + ph * 1.7) + 0.03 * Math.sin(x * 51 + ph * 0.6);
-  return Math.max(0, 0.24 + 2 * s.depth * bump(x, s) + wave) * pq;
+  return Math.max(0, 0.16 + 2 * s.depth * bump(x, s) + wave) * pq;
 }
 
 /** ช่องที่เหลือให้เลือดไหล ณ ตำแหน่ง x: lo..hi (ปกติ -1..1) */
@@ -61,7 +61,7 @@ export function plaqueBeads(sites: Site[], vis: number, len: number, half: numbe
   const T = (x: number, side: number) => (wallY - half) + bulge(x, side, 1, sites) * half; // ความหนา (หน่วยโลก)
   let tMax = 0, area = 0;
   for (let i = 0; i <= 60; i++) { const x = -vis + (2 * vis * i) / 60; for (const sd of [1, -1]) { const t = T(x, sd); tMax = Math.max(tMax, t); area += (t * len) / 61; } }
-  const n = Math.min(max, Math.round((area * 1.6) / (Math.PI * rB * rB)));
+  const n = Math.min(max, Math.round((area * 1.15) / (Math.PI * rB * rB)));
   const out: Bead[] = [];
   for (let g = 0; out.length < n && g < n * 40; g++) {
     const side = Math.random() < 0.5 ? 1 : -1, x = -vis + Math.random() * 2 * vis;
