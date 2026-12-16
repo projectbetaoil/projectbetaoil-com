@@ -7,9 +7,10 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
   Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
-  PMREMGenerator, Fog, Mesh, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
+  PMREMGenerator, Fog, Mesh, Plane, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease } from './bloodPlaque';
 
 export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
 type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number };
@@ -23,6 +24,20 @@ function rbcGeometry(seg: number) {
   for (let i = N - 1; i >= 0; i--) { const r = Math.sin((i / N) * Math.PI / 2); pts.push(new Vector2(r, -h(r))); }
   pts[0].x = 0.0001; pts[pts.length - 1].x = 0.0001;
   const g = new LatheGeometry(pts, seg);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** ทรงกลมผิวเป็นปุ่มนุ่มๆ (คราบไขมัน) · SphereGeometry มี index จึงได้ผิวเรียบไม่เป็นเหลี่ยม */
+function lumpy(seg: number) {
+  const g = new SphereGeometry(1, seg, Math.round(seg * 0.6));
+  const p = g.attributes.position, v = new Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = 0.06 * Math.sin(v.x * 9.1 + v.z * 2.3) * Math.sin(v.y * 7.7 + v.x * 3.1) + 0.04 * Math.sin(v.z * 13.3 + v.y * 5.9);
+    v.multiplyScalar(1 + n);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
   g.computeVertexNormals();
   return g;
 }
@@ -100,19 +115,6 @@ export function renderSprites() {
   return canvas.toDataURL('image/png');
 }
 
-/** โหมด LDL: อนุภาค 2 ใน 3 ไปเกาะผนังเป็นกลุ่มๆ ทั้งผนังบนและล่าง (เหมือนคราบไขมันที่พอกตามธรรมชาติ)
- *  สุ่มตำแหน่งกลุ่มใหม่ทุกครั้ง แต่ละกลุ่มมี 1–4 ลูก ระยะห่าง/ความลึกในผนัง/ระยะหน้าหลังไม่เท่ากัน ซ้อนกันได้เล็กน้อย */
-function plaque(n: number, rnd: (a: number, b: number) => number) {
-  const k = Math.max(3, Math.round(n / 3));
-  const cs = Array.from({ length: k }, (_, j) => ({ x: -0.85 + (1.7 * (j + rnd(0.15, 0.85))) / k, side: j % 2 ? -1 : 1 }));
-  cs.sort(() => Math.random() - 0.5);
-  return Array.from({ length: n }, (_, i) => {
-    if (i % 3 === 2) return null; // ลูกที่เหลือยังไหลอยู่ในเลือด
-    const c = cs[i % k];
-    return { tx: c.x + rnd(-0.06, 0.06), ty: c.side * rnd(0.95, 1.12), tz: rnd(0.2, 2.4), delay: rnd(0, 0.6) };
-  });
-}
-
 export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
   const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: 'default' });
@@ -181,7 +183,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     mode = m;
     for (const k of Object.keys(target) as (keyof typeof target)[]) target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3;
     // LDL: ครึ่งหนึ่งไปเกาะผนังด้านบน (กระจายตามแนวยาวบนจอ)
-    const pl = m === 'ldl' ? plaque(nL, rnd) : [];
+    const pl = m === 'ldl' ? plaqueSpots(nL, sites(), rnd) : [];
     groups.ldl.ps.forEach((p, i) => { const q = pl[i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
@@ -190,6 +192,27 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const o = new Object3D(), v3 = new Vector3();
   let boost = 0, last = 0, t = 0, running = false, raf = 0;
   const span = () => VW / 2 + 2;
+  // ----- คราบไขมัน (โหมด LDL) -----
+  let pq = 0, pqE = 0;
+  const sites = () => plaqueSites(VW > VH * 1.4);
+  // ก้อนคราบ = ทรงรีผิวเป็นปุ่มนุ่มๆ ตัดครึ่งด้วย clipping plane ให้เห็นเฉพาะส่วนที่นูนจากผนังเข้าช่องเลือด
+  renderer.localClippingEnabled = true;
+  const clipTop = new Plane(new Vector3(0, -1, 0), 0), clipBot = new Plane(new Vector3(0, 1, 0), 0);
+  const plaqueMat = (clip: Plane) => new MeshPhysicalMaterial({ color: 0xe2b452, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 1, sheenColor: new Color(0xfff2c4), sheenRoughness: 0.5, emissive: 0x6a3c00, emissiveIntensity: 0.35, transparent: true, opacity: 0, clippingPlanes: [clip], side: DoubleSide });
+  const plaqueGeo = lumpy(mobile ? 40 : 64);
+  const plaques = [clipTop, clipBot].map((cp) => { const m = new Mesh(plaqueGeo, plaqueMat(cp)); m.visible = false; scene.add(m); return m; });
+  function placePlaque() {
+    const ss = sites();
+    plaques.forEach((m, i) => {
+      const s = ss[i]; m.visible = pqE > 0.01;
+      if (!m.visible) return;
+      const out = 2 * s.depth * pqE * half; // ยื่นเข้าช่องเลือด (หน่วยโลก)
+      m.position.set(s.x * span(), s.side * wallY, -0.6);
+      m.scale.set(s.w * span() * 1.6, (wallY - half) + out + 0.05, 2.4);
+      (s.side > 0 ? clipTop : clipBot).constant = (half + wallY) / 2; // ตัดส่วนที่จะทะลุออกนอกผนัง
+      (m.material as MeshPhysicalMaterial).opacity = Math.min(1, pqE * 3);
+    });
+  }
   function place(g: keyof typeof groups, dt: number) {
     const G = groups[g], lv = level[g], ps = G.ps;
     const sc = g === 'rbc' ? R : R * 1.0;
@@ -201,17 +224,21 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
         p.stick = Math.min(1, p.stick + dt * 0.45);
         const e = p.stick <= 0 ? 0 : 1 - Math.pow(1 - p.stick, 3);
         p.x += ((p.tx ?? 0) - p.x) * e * Math.min(1, dt * 1.6);
-        p.y += ((p.ty ?? 1) - p.y) * e * Math.min(1, dt * 2);
+        const side = Math.sign(p.ty ?? 1), yT = side * (Math.abs(p.ty ?? 1) - bulge(p.x, side, pqE, sites()));
+        p.y += (yT - p.y) * e * Math.min(1, dt * 2);
         p.z += ((p.tz ?? 1.5) - p.z) * e * Math.min(1, dt * 1.4);
         p.rx += p.wx * dt * 0.15; p.ry += p.wy * dt * 0.15;
       } else {
-        p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * dt * 4) / span();
+        p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * flowSpeed(p.x, pqE, sites()) * dt * 4) / span();
         if (p.x > 1) { p.x = -1; p.y = rnd(-1, 1); }
         if (Math.abs(p.y) > 1) p.y += (Math.sign(p.y) * 0.6 - p.y) * dt; // กลับเข้าท่อหลังปล่อยจากผนัง
         p.rx += p.wx * dt; p.ry += p.wy * dt;
       }
       const wob = Math.sin(t * 1.1 + p.ph) * 0.06 * (p.stick !== undefined && p.stick > 0 ? 1 - p.stick : 1);
-      const x = p.x * span(), y = MathUtils.clamp(p.y + wob, -1.1, 1.1) * (g === 'ldl' && p.stick !== undefined ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
+      const stuck = g === 'ldl' && p.stick !== undefined;
+      let yn = MathUtils.clamp(p.y + wob, -1.1, 1.1);
+      if (!stuck && pqE > 0) { const L = lumen(p.x, pqE, sites()); yn = L.lo + ((yn / 1.1 + 1) / 2) * (L.hi - L.lo); } // บีบเข้าช่องที่เหลือ
+      const x = p.x * span(), y = yn * (stuck ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
       const s = sc * p.s * (lv > 1 ? 1 + (lv - 1) * (g === 'rbc' ? 0.2 : 0.6) : 1);
       o.position.set(x, y, p.z);
       o.rotation.set(p.rx, p.ry, p.rz);
@@ -253,6 +280,8 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     const dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; t += dt;
     boost *= Math.pow(0.25, dt);
     tint(still ? 1 : dt);
+    pq = still ? (mode === 'ldl' ? 1 : 0) : stepPlaque(pq, mode === 'ldl', dt); pqE = ease(pq);
+    placePlaque();
     (['rbc', 'tg', 'ldl', 'hdl'] as const).forEach((g) => place(g, still ? 0 : dt));
     renderer.render(scene, camera);
     focus();

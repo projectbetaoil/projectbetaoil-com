@@ -4,6 +4,7 @@
 // - ใช้ทันทีตอนฉากใกล้เข้าจอ (รูปเดียว ~16 KB) · เครื่องที่ไหว 3D จะสลับเป็นฉาก 3D เมื่อโหลดเสร็จ
 // - ตำแหน่ง ขนาด ความเร็ว และโหมด (เลือก / จาง / LDL เกาะผนัง) คิดแบบเดียวกับฉาก 3D
 import type { Mode } from './bloodScene';
+import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease } from './bloodPlaque';
 
 const ATLAS = '/images/design/flow/particles.webp';
 const CELL = 128, FILL = 0.69; // รัศมี 1 หน่วยในรูปแต่ละช่อง = 69% ของครึ่งช่อง (ดู renderSprites)
@@ -12,19 +13,6 @@ const VH = 2 * 20 * Math.tan((15 * Math.PI) / 180), CAMZ = 20;
 
 type G = 'rbc' | 'ldl' | 'hdl' | 'tg';
 type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number; sx?: number; sy?: number; sr?: number };
-
-/** โหมด LDL: อนุภาค 2 ใน 3 ไปเกาะผนังเป็นกลุ่มๆ ทั้งผนังบนและล่าง (เหมือนคราบไขมันที่พอกตามธรรมชาติ)
- *  สุ่มตำแหน่งกลุ่มใหม่ทุกครั้ง แต่ละกลุ่มมี 1–4 ลูก ระยะห่าง/ความลึกในผนัง/ระยะหน้าหลังไม่เท่ากัน ซ้อนกันได้เล็กน้อย */
-function plaque(n: number, rnd: (a: number, b: number) => number) {
-  const k = Math.max(3, Math.round(n / 3));
-  const cs = Array.from({ length: k }, (_, j) => ({ x: -0.85 + (1.7 * (j + rnd(0.15, 0.85))) / k, side: j % 2 ? -1 : 1 }));
-  cs.sort(() => Math.random() - 0.5);
-  return Array.from({ length: n }, (_, i) => {
-    if (i % 3 === 2) return null; // ลูกที่เหลือยังไหลอยู่ในเลือด
-    const c = cs[i % k];
-    return { tx: c.x + rnd(-0.06, 0.06), ty: c.side * rnd(0.95, 1.12), tz: rnd(0.2, 2.4), delay: rnd(0, 0.6) };
-  });
-}
 
 export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
@@ -62,24 +50,52 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (m === mode) { if (still) draw(0); return; }
     mode = m;
     (Object.keys(target) as G[]).forEach((k) => (target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3));
-    const pl = m === 'ldl' ? plaque(n.ldl, rnd) : [];
+    const pl = m === 'ldl' ? plaqueSpots(n.ldl, sites(), rnd) : [];
     ps.forEach((p) => { if (p.g !== 'ldl') return; const q = pl[p.i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
 
   let boost = 0, last = 0, t = 0, running = false, raf = 0;
   const span = () => VW / 2 + 2;
+  let pq = 0, pqE = 0;
+  const sites = () => plaqueSites(VW > VH * 1.4);
+  // คราบไขมันบนผนัง: วงรีสีครีมเหลืองไล่เงา + ปุ่มนูนเล็กๆ ให้ดูเป็นก้อนไขมัน (สุ่มครั้งเดียว)
+  const knobs = Array.from({ length: 9 }, () => ({ a: rnd(-0.9, 0.9), b: rnd(0.25, 0.95), r: rnd(0.18, 0.32) }));
+  function drawPlaque() {
+    if (pqE < 0.01) return;
+    c.globalAlpha = Math.min(1, pqE * 3);
+    for (const s of sites()) {
+      const cx = W / 2 + s.x * span() * ppw, cy = H / 2 - s.side * wallY * ppw;
+      const rx = s.w * span() * ppw * 1.6, ry = ((wallY - half) + 2 * s.depth * pqE * half + 0.05) * ppw;
+      const edge = H / 2 - s.side * ((half + wallY) / 2) * ppw; // ตัดส่วนที่ทะลุออกนอกผนัง (เหมือนฉาก 3D)
+      c.save(); c.beginPath(); if (s.side > 0) c.rect(0, edge, W, H); else c.rect(0, 0, W, edge); c.clip();
+      const tip = cy + s.side * ry; // ปลายก้อนที่ยื่นเข้าช่องเลือด
+      const g = c.createRadialGradient(cx - rx * 0.25, (cy + tip) / 2 + s.side * ry * 0.15, ry * 0.08, cx, cy, Math.max(rx, ry) * 1.05);
+      g.addColorStop(0, '#fff0bf'); g.addColorStop(0.35, '#ecc463'); g.addColorStop(0.75, '#c98f2e'); g.addColorStop(1, '#8a5518');
+      c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+      for (const k of knobs) {
+        const kx = cx + k.a * rx * 0.75, ky = cy + s.side * k.b * ry * 0.8, kr = k.r * Math.min(rx, ry) * 0.55;
+        const kg = c.createRadialGradient(kx - kr * 0.3, ky - kr * 0.3, kr * 0.1, kx, ky, kr);
+        kg.addColorStop(0, 'rgba(255,245,210,.55)'); kg.addColorStop(1, 'rgba(255,245,210,0)');
+        c.fillStyle = kg; c.beginPath(); c.arc(kx, ky, kr, 0, 6.283); c.fill();
+      }
+      c.restore();
+    }
+    c.globalAlpha = 1;
+  }
+
   function step(p: P, dt: number) {
     const depth = 0.55 + ((p.z + 6) / 9.5) * 0.6;
     if (p.stick !== undefined) {
       p.stick = Math.min(1, p.stick + dt * 0.45);
       const e = p.stick <= 0 ? 0 : 1 - Math.pow(1 - p.stick, 3);
       p.x += ((p.tx ?? 0) - p.x) * e * Math.min(1, dt * 1.6);
-      p.y += ((p.ty ?? 1) - p.y) * e * Math.min(1, dt * 2);
+      const side = Math.sign(p.ty ?? 1), yT = side * (Math.abs(p.ty ?? 1) - bulge(p.x, side, pqE, sites()));
+      p.y += (yT - p.y) * e * Math.min(1, dt * 2);
       p.z += ((p.tz ?? 1.5) - p.z) * e * Math.min(1, dt * 1.4);
       p.rz += p.wz * dt * 0.15;
     } else {
-      p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * dt * 4) / span();
+      p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * flowSpeed(p.x, pqE, sites()) * dt * 4) / span();
       if (p.x > 1) { p.x = -1; p.y = rnd(-1, 1); }
       if (Math.abs(p.y) > 1) p.y += (Math.sign(p.y) * 0.6 - p.y) * dt;
       p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
@@ -90,13 +106,18 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     boost *= Math.pow(0.25, dt);
     (Object.keys(level) as G[]).forEach((k) => (level[k] += (target[k] - level[k]) * (still ? 1 : Math.min(1, dt * 5))));
     c.clearRect(0, 0, W, H);
+    pq = still ? (mode === 'ldl' ? 1 : 0) : stepPlaque(pq, mode === 'ldl', dt); pqE = ease(pq);
+    drawPlaque();
     ps.sort((a, b) => a.z - b.z);
     const ready = img.complete && img.naturalWidth > 0;
     for (const p of ps) {
       step(p, dt);
       const lv = level[p.g], f = CAMZ / (CAMZ - p.z);
       const wob = Math.sin(t * 1.1 + p.ph) * 0.06 * (p.stick !== undefined && p.stick > 0 ? 1 - p.stick : 1);
-      const yw = Math.max(-1.1, Math.min(1.1, p.y + wob)) * (p.g === 'ldl' && p.stick !== undefined ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
+      const stuck = p.g === 'ldl' && p.stick !== undefined;
+      let yn = Math.max(-1.1, Math.min(1.1, p.y + wob));
+      if (!stuck && pqE > 0) { const L = lumen(p.x, pqE, sites()); yn = L.lo + ((yn / 1.1 + 1) / 2) * (L.hi - L.lo); } // บีบเข้าช่องที่เหลือ
+      const yw = yn * (stuck ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
       const x = W / 2 + p.x * span() * ppw * f, y = H / 2 - yw * ppw * f;
       const r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f;
       p.sx = x; p.sy = y; p.sr = r;
