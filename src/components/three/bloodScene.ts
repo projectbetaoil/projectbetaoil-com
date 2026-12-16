@@ -12,7 +12,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
-type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number };
+type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number };
 
 /** โปรไฟล์เม็ดเลือดแดง (ครึ่งตัด) รัศมี 1 หนา ~0.28 เว้ากลาง ~0.1 แล้วหมุนรอบแกนเป็นจาน */
 function rbcGeometry(seg: number) {
@@ -100,6 +100,19 @@ export function renderSprites() {
   return canvas.toDataURL('image/png');
 }
 
+/** โหมด LDL: อนุภาค 2 ใน 3 ไปเกาะผนังเป็นกลุ่มๆ ทั้งผนังบนและล่าง (เหมือนคราบไขมันที่พอกตามธรรมชาติ)
+ *  สุ่มตำแหน่งกลุ่มใหม่ทุกครั้ง แต่ละกลุ่มมี 1–4 ลูก ระยะห่าง/ความลึกในผนัง/ระยะหน้าหลังไม่เท่ากัน ซ้อนกันได้เล็กน้อย */
+function plaque(n: number, rnd: (a: number, b: number) => number) {
+  const k = Math.max(3, Math.round(n / 3));
+  const cs = Array.from({ length: k }, (_, j) => ({ x: -0.85 + (1.7 * (j + rnd(0.15, 0.85))) / k, side: j % 2 ? -1 : 1 }));
+  cs.sort(() => Math.random() - 0.5);
+  return Array.from({ length: n }, (_, i) => {
+    if (i % 3 === 2) return null; // ลูกที่เหลือยังไหลอยู่ในเลือด
+    const c = cs[i % k];
+    return { tx: c.x + rnd(-0.06, 0.06), ty: c.side * rnd(0.95, 1.12), tz: rnd(0.2, 2.4), delay: rnd(0, 0.6) };
+  });
+}
+
 export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
   const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: 'default' });
@@ -121,7 +134,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const { rbcMat, ldlMat, hdlMat, tgMat, bandMat } = makeMats();
 
   // ----- กลุ่มอนุภาค -----
-  const nR = mobile ? 30 : 56, nL = mobile ? 8 : 12, nH = mobile ? 8 : 12, nT = mobile ? 5 : 7;
+  const nR = mobile ? 30 : 56, nL = mobile ? 10 : 15, nH = mobile ? 8 : 12, nT = mobile ? 5 : 7;
   const { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo } = makeGeos(!mobile);
   const mk = (g: BufferGeometry, m: MeshPhysicalMaterial, n: number) => { const im = new InstancedMesh(g, m, n); im.frustumCulled = false; scene.add(im); return im; };
   const rbc = mk(rbcGeo, rbcMat, nR), ldl = mk(ldlGeo, ldlMat, nL), hdl = mk(hdlGeo, hdlMat, nH), tg = mk(tgGeo, tgMat, nT);
@@ -168,7 +181,8 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     mode = m;
     for (const k of Object.keys(target) as (keyof typeof target)[]) target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3;
     // LDL: ครึ่งหนึ่งไปเกาะผนังด้านบน (กระจายตามแนวยาวบนจอ)
-    groups.ldl.ps.forEach((p, i) => { if (m === 'ldl' && i % 2 === 0) { p.stick = 0.0001; p.tx = -0.75 + (i / nL) * 1.5 + rnd(-0.05, 0.05); } else p.stick = undefined; });
+    const pl = m === 'ldl' ? plaque(nL, rnd) : [];
+    groups.ldl.ps.forEach((p, i) => { const q = pl[i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
 
@@ -183,19 +197,20 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
       const p = ps[i];
       const depth = MathUtils.mapLinear(p.z, -6, 3.5, 0.55, 1.15);
       if (p.stick !== undefined) {
-        // ลอยไปเกาะผนังด้านบนแล้วนิ่ง
-        p.stick = Math.min(1, p.stick + dt * 0.5);
-        const e = 1 - Math.pow(1 - p.stick, 3);
-        p.x += ((p.tx ?? 0) - p.x) * Math.min(1, dt * 1.8);
-        p.y += (1.08 - p.y) * e * Math.min(1, dt * 2.2);
-        p.z += (1.5 - p.z) * Math.min(1, dt * 1.5);
+        // ค่อยๆ ลอยไปเกาะผนัง (บนหรือล่าง) ตามกลุ่มที่สุ่มไว้ แล้วนิ่ง
+        p.stick = Math.min(1, p.stick + dt * 0.45);
+        const e = p.stick <= 0 ? 0 : 1 - Math.pow(1 - p.stick, 3);
+        p.x += ((p.tx ?? 0) - p.x) * e * Math.min(1, dt * 1.6);
+        p.y += ((p.ty ?? 1) - p.y) * e * Math.min(1, dt * 2);
+        p.z += ((p.tz ?? 1.5) - p.z) * e * Math.min(1, dt * 1.4);
+        p.rx += p.wx * dt * 0.15; p.ry += p.wy * dt * 0.15;
       } else {
         p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * dt * 4) / span();
         if (p.x > 1) { p.x = -1; p.y = rnd(-1, 1); }
-        if (p.y > 1) p.y += (0.6 - p.y) * dt; // กลับเข้าท่อหลังปล่อยจากผนัง
+        if (Math.abs(p.y) > 1) p.y += (Math.sign(p.y) * 0.6 - p.y) * dt; // กลับเข้าท่อหลังปล่อยจากผนัง
         p.rx += p.wx * dt; p.ry += p.wy * dt;
       }
-      const wob = Math.sin(t * 1.1 + p.ph) * 0.06;
+      const wob = Math.sin(t * 1.1 + p.ph) * 0.06 * (p.stick !== undefined && p.stick > 0 ? 1 - p.stick : 1);
       const x = p.x * span(), y = MathUtils.clamp(p.y + wob, -1.1, 1.1) * (g === 'ldl' && p.stick !== undefined ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
       const s = sc * p.s * (lv > 1 ? 1 + (lv - 1) * (g === 'rbc' ? 0.2 : 0.6) : 1);
       o.position.set(x, y, p.z);

@@ -11,7 +11,20 @@ const FR = { rbc: [0, 1, 2, 3, 4, 5], ldl: [6, 7], hdl: [8], tg: [9] };
 const VH = 2 * 20 * Math.tan((15 * Math.PI) / 180), CAMZ = 20;
 
 type G = 'rbc' | 'ldl' | 'hdl' | 'tg';
-type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; sx?: number; sy?: number; sr?: number };
+type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number; sx?: number; sy?: number; sr?: number };
+
+/** โหมด LDL: อนุภาค 2 ใน 3 ไปเกาะผนังเป็นกลุ่มๆ ทั้งผนังบนและล่าง (เหมือนคราบไขมันที่พอกตามธรรมชาติ)
+ *  สุ่มตำแหน่งกลุ่มใหม่ทุกครั้ง แต่ละกลุ่มมี 1–4 ลูก ระยะห่าง/ความลึกในผนัง/ระยะหน้าหลังไม่เท่ากัน ซ้อนกันได้เล็กน้อย */
+function plaque(n: number, rnd: (a: number, b: number) => number) {
+  const k = Math.max(3, Math.round(n / 3));
+  const cs = Array.from({ length: k }, (_, j) => ({ x: -0.85 + (1.7 * (j + rnd(0.15, 0.85))) / k, side: j % 2 ? -1 : 1 }));
+  cs.sort(() => Math.random() - 0.5);
+  return Array.from({ length: n }, (_, i) => {
+    if (i % 3 === 2) return null; // ลูกที่เหลือยังไหลอยู่ในเลือด
+    const c = cs[i % k];
+    return { tx: c.x + rnd(-0.06, 0.06), ty: c.side * rnd(0.95, 1.12), tz: rnd(0.2, 2.4), delay: rnd(0, 0.6) };
+  });
+}
 
 export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
@@ -20,7 +33,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   img.onload = () => { if (!running) draw(0); };
 
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-  const n = { rbc: mobile ? 30 : 56, ldl: mobile ? 8 : 12, hdl: mobile ? 8 : 12, tg: mobile ? 5 : 7 };
+  const n = { rbc: mobile ? 30 : 56, ldl: mobile ? 10 : 15, hdl: mobile ? 8 : 12, tg: mobile ? 5 : 7 };
   const size = { rbc: [0.9, 1.1], ldl: [0.6, 0.68], hdl: [0.4, 0.46], tg: [0.85, 1.05] } as Record<G, number[]>;
   const speed = { rbc: 1, ldl: 0.8, hdl: 0.9, tg: 0.7 };
   const ps: P[] = [];
@@ -49,7 +62,8 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (m === mode) { if (still) draw(0); return; }
     mode = m;
     (Object.keys(target) as G[]).forEach((k) => (target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3));
-    ps.forEach((p) => { if (p.g !== 'ldl') return; if (m === 'ldl' && p.i % 2 === 0) { p.stick = 0.0001; p.tx = -0.75 + (p.i / n.ldl) * 1.5 + rnd(-0.05, 0.05); } else p.stick = undefined; });
+    const pl = m === 'ldl' ? plaque(n.ldl, rnd) : [];
+    ps.forEach((p) => { if (p.g !== 'ldl') return; const q = pl[p.i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
 
@@ -58,15 +72,16 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   function step(p: P, dt: number) {
     const depth = 0.55 + ((p.z + 6) / 9.5) * 0.6;
     if (p.stick !== undefined) {
-      p.stick = Math.min(1, p.stick + dt * 0.5);
-      const e = 1 - Math.pow(1 - p.stick, 3);
-      p.x += ((p.tx ?? 0) - p.x) * Math.min(1, dt * 1.8);
-      p.y += (1.08 - p.y) * e * Math.min(1, dt * 2.2);
-      p.z += (1.5 - p.z) * Math.min(1, dt * 1.5);
+      p.stick = Math.min(1, p.stick + dt * 0.45);
+      const e = p.stick <= 0 ? 0 : 1 - Math.pow(1 - p.stick, 3);
+      p.x += ((p.tx ?? 0) - p.x) * e * Math.min(1, dt * 1.6);
+      p.y += ((p.ty ?? 1) - p.y) * e * Math.min(1, dt * 2);
+      p.z += ((p.tz ?? 1.5) - p.z) * e * Math.min(1, dt * 1.4);
+      p.rz += p.wz * dt * 0.15;
     } else {
       p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * dt * 4) / span();
       if (p.x > 1) { p.x = -1; p.y = rnd(-1, 1); }
-      if (p.y > 1) p.y += (0.6 - p.y) * dt;
+      if (Math.abs(p.y) > 1) p.y += (Math.sign(p.y) * 0.6 - p.y) * dt;
       p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
     }
   }
@@ -80,7 +95,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     for (const p of ps) {
       step(p, dt);
       const lv = level[p.g], f = CAMZ / (CAMZ - p.z);
-      const wob = Math.sin(t * 1.1 + p.ph) * 0.06;
+      const wob = Math.sin(t * 1.1 + p.ph) * 0.06 * (p.stick !== undefined && p.stick > 0 ? 1 - p.stick : 1);
       const yw = Math.max(-1.1, Math.min(1.1, p.y + wob)) * (p.g === 'ldl' && p.stick !== undefined ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
       const x = W / 2 + p.x * span() * ppw * f, y = H / 2 - yw * ppw * f;
       const r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f;
