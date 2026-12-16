@@ -1,0 +1,90 @@
+---
+// ส่วน 1: แกะสินค้า 8 ขั้น เล่นตามการเลื่อน (scroll-scrub)
+// โหลดเร็ว: เปิดหน้ามาเห็นภาพนิ่งก่อน ตัว 3D โหลดเมื่อผู้ใช้เริ่มเลื่อนหรือแตะครั้งแรก (ไม่ถ่วงคะแนนความเร็ว)
+// เครื่องสเปกต่ำ / ประหยัดดาต้า / ลดการเคลื่อนไหว: ค้างภาพนิ่ง แสดงขั้นตอนเป็นข้อความแทน
+import { unbox } from '@/data/home';
+const n = unbox.steps.length;
+---
+<section id="unbox" class="unbox" style={`--steps:${n}`} aria-label="แกะกล่อง BetaOil" data-src={unbox.model} data-alt={unbox.alt} data-steps={JSON.stringify(unbox.steps)}>
+  <div class="stage">
+    <picture>
+      <source type="image/avif" srcset={`${unbox.poster.replace('.webp', '-400.avif')} 400w, ${unbox.poster.replace('.webp', '.avif')} 600w`} sizes="100vw" />
+      <img class="poster" src={unbox.poster} alt={unbox.alt} width="600" height="600" fetchpriority="high" decoding="async" />
+    </picture>
+    <a class="skip" href={unbox.skipTo}>ข้าม</a>
+    <ol class="dots" aria-label="ขั้นตอน">
+      {unbox.steps.map((s, i) => <li data-i={i} aria-current={i === 0 ? 'step' : undefined}><span class="sr">{i + 1}. {s}</span></li>)}
+    </ol>
+    <p class="caption" aria-live="polite">{unbox.steps[0]}</p>
+  </div>
+  <div class="track" aria-hidden="true"></div>
+</section>
+
+<script>
+  const sec = document.getElementById('unbox') as HTMLElement;
+  const src = sec.dataset.src!, alt = sec.dataset.alt!;
+  const steps: string[] = JSON.parse(sec.dataset.steps!);
+  const stage = sec.querySelector('.stage') as HTMLElement;
+  const dots = [...sec.querySelectorAll('.dots li')];
+  const cap = sec.querySelector('.caption') as HTMLElement;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
+  const c = nav.connection;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || c?.saveData || /(^|-)(2g|3g)$/.test(c?.effectiveType ?? '') || (nav.deviceMemory ?? 8) <= 2;
+  if (still) sec.classList.add('still');
+
+  let mv: any = null, dur = 0, step = 0;
+  const progress = () => {
+    const r = sec.getBoundingClientRect();
+    return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+  };
+  const render = () => {
+    const p = progress();
+    const s = Math.min(steps.length - 1, Math.floor(p * steps.length));
+    if (s !== step) {
+      dots[step].removeAttribute('aria-current'); dots[s].setAttribute('aria-current', 'step');
+      cap.textContent = steps[s]; step = s;
+    }
+    if (!mv) return;
+    if (dur) mv.currentTime = p * dur;              // โมเดลมี animation: เลื่อนเวลาไปตามการเลื่อน
+    else mv.cameraOrbit = `${-20 + p * 360}deg 75deg auto`; // ยังไม่มี animation: หมุนกล่องแทน
+  };
+  let ticking = false;
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; render(); }); } }, { passive: true });
+
+  const load = async () => {
+    if (still || mv) return;
+    await import('@google/model-viewer'); // ไฟล์เดียวกับ Product3D โหลดครั้งเดียว
+    mv = document.createElement('model-viewer');
+    Object.assign(mv, { src, alt });
+    mv.setAttribute('interaction-prompt', 'none');
+    mv.setAttribute('disable-zoom', '');
+    mv.setAttribute('shadow-intensity', '0.6');
+    mv.className = 'viewer';
+    mv.addEventListener('load', () => {
+      dur = mv.availableAnimations?.length ? mv.duration : 0;
+      if (dur) mv.pause();
+      stage.classList.add('ready'); render();
+    });
+    stage.prepend(mv);
+  };
+  // โหลดเมื่อผู้ใช้เริ่มขยับ ไม่ใช่ตอนเปิดหน้า
+  ['scroll', 'pointerdown', 'keydown'].forEach((e) => addEventListener(e, load, { once: true, passive: true }));
+</script>
+
+<style>
+  .unbox { position: relative; height: calc(var(--steps) * 70vh + 100vh); }
+  .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: grid; place-items: center; background: var(--card); }
+  .poster, .stage :global(.viewer) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .stage :global(.viewer) { opacity: 0; transition: opacity .4s; --poster-color: transparent; }
+  .stage.ready :global(.viewer) { opacity: 1; }
+  .stage.ready .poster { opacity: 0; }
+  .skip { position: absolute; top: 12px; right: 12px; min-height: var(--tap-min); padding: 0 16px; display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--bg); color: var(--ink); text-decoration: none; }
+  .dots { position: absolute; right: 14px; top: 50%; translate: 0 -50%; margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .dots li { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .dots li[aria-current] { background: var(--ink); }
+  .caption { position: absolute; bottom: 96px; left: 0; right: 0; margin: 0; text-align: center; font-size: 15px; color: var(--muted); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .still { height: auto; }
+  .still .stage { position: relative; height: auto; aspect-ratio: 1; max-height: 80vh; }
+  .still .dots, .still .caption { display: none; }
+</style>

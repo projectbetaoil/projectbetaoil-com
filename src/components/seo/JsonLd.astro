@@ -1,0 +1,6 @@
+---
+// แทรก JSON-LD จากฝั่ง server (ค่าทุกตัวต้องตรงกับที่แสดงบนหน้า)
+const { data } = Astro.props as { data: object | object[] };
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+<script type="application/ld+json" set:html={json} />

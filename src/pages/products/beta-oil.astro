@@ -1,0 +1,95 @@
+---
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Product3D from '@/components/product/Product3D.astro';
+import Disclaimer from '@/components/ui/Disclaimer.astro';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import { brand, store, product, SITE_URL } from '@/data/site';
+import { ingredients, others, inactive } from '@/data/ingredients';
+import { faq } from '@/data/faq';
+
+const url = `${SITE_URL}/products/beta-oil/`;
+const priced = product.packs.filter((p) => p.price !== null);
+// หน้าสินค้า: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/บำรุงหัวใจ ทั้งในเนื้อหา title meta alt และ schema
+const productLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  '@id': `${url}#product`,
+  name: product.name,
+  image: ['box', 'pouch', 'blister', 'softgel'].map((n) => new URL(`/images/poster-${n}.webp`, SITE_URL).href),
+  description: 'ผลิตภัณฑ์เสริมอาหารชนิดซอฟต์เจล ประกอบด้วยน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว',
+  brand: { '@type': 'Brand', name: brand.name },
+  gtin13: product.gtin13,
+  countryOfOrigin: 'TH',
+  manufacturer: { '@type': 'Organization', name: product.manufacturer.en, alternateName: product.manufacturer.name },
+  url,
+  additionalProperty: [{ '@type': 'PropertyValue', name: 'เลขสารบบอาหาร', value: product.fdaNumber }],
+  // ใส่ offers เมื่อมีราคาจริงเท่านั้น และ aggregateRating เมื่อมีรีวิวแสดงบนหน้านี้จริง
+  ...(priced.length && {
+    offers: priced.map((p) => ({ '@type': 'Offer', name: p.label, price: p.price, priceCurrency: 'THB', availability: 'https://schema.org/InStock', url: `${url}#buy`, seller: { '@id': `${SITE_URL}/#organization` } })),
+  }),
+};
+---
+<Base title="BetaOil ซอฟต์เจลน้ำมันพืชผสมสารสกัดจากข้าว ราคาและส่วนผสม" description="ข้อมูล BetaOil ครบในหน้าเดียว: ส่วนผสมต่อเม็ด เลขสารบบอาหาร วิธีรับประทาน คำเตือน และสั่งซื้อออนไลน์" type="product">
+  <JsonLd slot="head" data={productLd} />
+  <div class="wrap">
+    <Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} />
+    <div class="top">
+      <Product3D switcher priority />
+      <div>
+        <h1>{product.name}</h1>
+        <p>อาหารเสริมแบบแคปซูลนิ่ม (ซอฟต์เจล) ทำจากน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว</p>
+        <p class="seller">จำหน่ายโดย {store.name} · {store.role}</p>
+        <p>{product.packSize}</p>
+        <p><strong>เลขสารบบอาหาร {product.fdaNumber}</strong><br /><span class="todo">{product.adLicense}</span></p>
+        <form id="buy" class="buy" action="/cart/" method="get">
+          <fieldset>
+            <legend>เลือกจำนวน</legend>
+            {product.packs.map((p, i) => (
+              <label><input type="radio" name="pack" value={p.id} checked={i === 0} /> {p.label} · {p.price ? `฿${p.price.toLocaleString('th-TH')}` : <span class="todo">รอราคา</span>}</label>
+            ))}
+          </fieldset>
+          <button class="btn buy" type="submit">ใส่ตะกร้า</button>
+        </form>
+      </div>
+    </div>
+
+    <section class="prose">
+      <h2>ใน 1 แคปซูลมีอะไร</h2>
+      <table class="facts">
+        <tbody>
+          {ingredients.map((i) => <tr><td><a href={`/ingredients/${i.slug}/`}>{i.name}</a></td><td>{i.mg ? `${i.mg} มก.` : <span class="todo">รอข้อมูล</span>}</td></tr>)}
+          {others.map((i) => <tr><td>{i.name}<br /><small class="plain">{i.plain}</small></td><td>{i.mg} มก.</td></tr>)}
+          <tr><th colspan="2">เปลือกแคปซูล (ฉลากเรียกว่า ส่วนประกอบที่ไม่สำคัญ)</th></tr>
+          {inactive.map((i) => <tr><td>{i.name}<br /><small class="plain">{i.plain}</small></td><td>{i.mg} มก.</td></tr>)}
+        </tbody>
+        <caption style="caption-side:bottom;text-align:left;font-size:14px;color:var(--muted);padding-top:8px">รวม 800 มก. ต่อแคปซูล · ข้อมูลตามฉลาก · มก. = มิลลิกรัม</caption>
+      </table>
+
+      <h2>วิธีรับประทาน</h2>
+      <p>{product.dosage}</p>
+      <h2>การเก็บรักษา</h2>
+      <p>{product.storage}</p>
+
+      <h2>แหล่งผลิตและมาตรฐาน</h2>
+      <p>ผลิตโดย {product.manufacturer.name} {product.manufacturer.address} · {product.origin}</p>
+      <p>โรงงานผู้ผลิตได้รับการรับรอง {product.certifications.map((c) => c.name).join(', ')} ดูรายละเอียดที่ <a href="/certifications/">มาตรฐานและใบอนุญาต</a></p>
+
+      <h2>รีวิวจากลูกค้า</h2>
+      <p>ยังไม่มีรีวิวที่แสดงบนหน้านี้ <a href="/reviews/">ดูหน้ารีวิว</a></p>
+
+      <h2>คำถามที่พบบ่อยเกี่ยวกับ BetaOil</h2>
+      {faq.filter((f) => !f.q.includes('ไขมัน')).map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      <Disclaimer />
+    </section>
+  </div>
+</Base>
+<style>
+  .top { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 860px) { .top { grid-template-columns: 1fr 1fr; } }
+  .buy fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 0 0 14px; }
+  .buy label { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+  .buy input { width: 20px; height: 20px; accent-color: var(--berry); }
+  .buy .btn { width: 100%; }
+  .plain { color: var(--muted); font-size: 14px; }
+</style>

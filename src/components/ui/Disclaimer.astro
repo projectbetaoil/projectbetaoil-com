@@ -1,0 +1,7 @@
+---
+import { product } from '@/data/site';
+---
+<aside class="disclaimer" aria-label="คำเตือน">
+  <p><strong>เลขสารบบอาหาร {product.fdaNumber}</strong> · {product.adLicense}</p>
+  <ul>{product.warnings.map((w) => <li>{w}</li>)}</ul>
+</aside>

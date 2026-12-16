@@ -1,0 +1,33 @@
+---
+// หน้าแรก (ตามไฟล์ดีไซน์ "Website Beta Oil.pdf")
+// แต่ละส่วนของหน้าเป็นไฟล์แยกใน src/components/sections/home/ เรียงจากบนลงล่างตามลำดับข้างล่างนี้
+// อยากสลับลำดับ ซ่อน หรือเพิ่มส่วน: แก้ที่รายการใน <Base> ด้านล่างได้เลย
+// ส่วนที่ซ่อนอยู่: BodyMap (ติดกฎ อย. รอเลข ฆอ.) และ MoreProducts (รอรายการสินค้า) จะแสดงเองเมื่อมีข้อมูล ดู docs/DESIGN-HANDOFF.md
+import Base from '@/layouts/Base.astro';
+import Hero from '@/components/sections/home/Hero.astro';            // 1 ภาพหลัก
+import Oils from '@/components/sections/home/Oils.astro';            // 2 น้ำมัน 3 ชนิด
+import Genuine from '@/components/sections/home/Genuine.astro';      // 3 เช็กของแท้
+import Company from '@/components/sections/home/Company.astro';      // 4 เราคือใคร
+import Dealer from '@/components/sections/home/Dealer.astro';        // 5 บัตรตัวแทน + อย.
+import Proof from '@/components/sections/home/Proof.astro';          // 6 โรงงาน + ลูกค้า
+import Dosage from '@/components/sections/home/Dosage.astro';        // 7 วิธีทาน
+import BodyMap from '@/components/sections/home/BodyMap.astro';      // (ซ่อน) ภาพร่างกาย
+import Shop from '@/components/sections/home/Shop.astro';            // 8 เลือกชุด ใส่ตะกร้า
+import MoreProducts from '@/components/sections/home/MoreProducts.astro'; // (ซ่อน) สินค้าอื่น
+import Articles from '@/components/sections/home/Articles.astro';    // 9 บทความ
+import Faq from '@/components/sections/home/Faq.astro';              // คำถามที่พบบ่อย
+---
+<Base title="BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย" description="BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย" hideBuyBar bodyClass="page-home">
+  <Hero />
+  <Oils />
+  <Genuine />
+  <Company />
+  <Dealer />
+  <Proof />
+  <Dosage />
+  <BodyMap />
+  <Shop />
+  <MoreProducts />
+  <Articles />
+  <Faq />
+</Base>

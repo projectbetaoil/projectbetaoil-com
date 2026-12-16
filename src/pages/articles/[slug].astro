@@ -1,0 +1,88 @@
+---
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import { getCollection, render } from 'astro:content';
+import { authors } from '@/data/authors';
+import { SITE_URL, brand } from '@/data/site';
+
+export async function getStaticPaths() {
+  const all = await getCollection('articles');
+  return all.map((a) => {
+    // อ่านต่อ: เรื่องหมวดเดียวกันก่อน แล้วค่อยหมวดอื่น (ลิงก์ภายในช่วยให้ Google เห็นว่าเราเป็นแหล่งรวมเรื่องนี้)
+    const others = all.filter((x) => x.id !== a.id);
+    const related = [...others.filter((x) => x.data.topic === a.data.topic), ...others.filter((x) => x.data.topic !== a.data.topic)].slice(0, 3)
+      .map((x) => ({ id: x.id, title: x.data.title, description: x.data.description }));
+    return { params: { slug: a.id }, props: { a, related } };
+  });
+}
+const { a, related } = Astro.props;
+const { Content } = await render(a);
+const d = a.data;
+const author = authors[d.author];
+const reviewer = authors[d.reviewer];
+const url = `${SITE_URL}/articles/${a.id}/`;
+const chars = (a.body ?? '').replace(/\(https?:[^)]*\)/g, '').replace(/\s/g, '').length + d.answer.length;
+const minutes = Math.max(1, Math.round(chars / 900));
+const fmt = (x: Date) => x.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: d.title,
+  description: d.description,
+  inLanguage: 'th-TH',
+  datePublished: d.published.toISOString(),
+  dateModified: (d.updated ?? d.published).toISOString(),
+  mainEntityOfPage: url,
+  author: { '@type': 'Person', name: author.name, url: `${SITE_URL}/authors/${d.author}/` },
+  reviewedBy: { '@type': 'Person', name: reviewer.name, url: `${SITE_URL}/authors/${d.reviewer}/` },
+  publisher: { '@id': `${SITE_URL}/#organization` },
+  citation: d.sources.map((s) => s.url),
+  about: { '@type': 'Thing', name: d.topic },
+  keywords: d.topic,
+  isPartOf: { '@type': 'CollectionPage', name: 'บทความความรู้', url: `${SITE_URL}/articles/` },
+};
+---
+<Base title={d.title} description={d.description} type="article" noindex={d.draft} hideBuyBar>
+  <JsonLd slot="head" data={ld} />
+  <article class="wrap prose">
+    <Breadcrumbs items={[{ name: 'บทความ', href: '/articles/' }, { name: d.title, href: `/articles/${a.id}/` }]} />
+    {d.draft && <p class="todo" style="display:inline-block">ฉบับร่าง รอผู้เชี่ยวชาญตรวจทานก่อนเผยแพร่ (ตอนนี้ตั้งเป็น noindex)</p>}
+    <h1>{d.title}</h1>
+    <p class="answer">{d.answer}</p>
+    <aside class="keys" aria-label="สรุปสั้น">
+      <p class="keys-h">สรุป · อ่าน {minutes} นาที</p>
+      <ul>{d.keyPoints.map((k) => <li>{k}</li>)}</ul>
+    </aside>
+    <div class="byline">
+      <span>เขียนโดย <a href={`/authors/${d.author}/`}>{author.name}</a></span>
+      <span>ตรวจทานโดย <a href={`/authors/${d.reviewer}/`}>{reviewer.name}</a></span>
+      <span>เผยแพร่ <time datetime={d.published.toISOString()}>{fmt(d.published)}</time>{d.updated && <> · อัปเดต <time datetime={d.updated.toISOString()}>{fmt(d.updated)}</time></>}</span>
+    </div>
+    <Content />
+    <h2>แหล่งอ้างอิง</h2>
+    <ol class="sources">{d.sources.map((s) => <li><a href={s.url} rel="noopener">{s.title}</a>, {s.publisher}</li>)}</ol>
+    <nav class="related" aria-label="อ่านต่อ">
+      <h2>อ่านต่อ</h2>
+      <ul>{related.map((r) => <li><a href={`/articles/${r.id}/`}>{r.title}</a><br /><small>{r.description}</small></li>)}</ul>
+      {/* ลิงก์ไปหน้าส่วนผสมเฉพาะบทความเรื่องน้ำมัน: บทความเรื่องไขมันในเลือดไม่ลิงก์ไปหน้าสินค้า เพื่อไม่ให้อ่านแล้วเหมือนอ้างสรรพคุณ */}
+      {d.topic === 'น้ำมันและส่วนผสม' && <p>ดูว่าใน {brand.name} 1 เม็ดมีน้ำมันแต่ละชนิดเท่าไร ได้ที่ <a href="/ingredients/">หน้าส่วนผสม</a></p>}
+    </nav>
+  </article>
+</Base>
+<style>
+  .answer { font-size: 19px; border-left: 4px solid var(--gold); padding-left: 16px; }
+  .keys { background: var(--card); border-radius: 14px; padding: 14px 18px; margin: 18px 0; }
+  .keys-h { margin: 0 0 6px; font-weight: 600; font-size: 15px; color: var(--muted); }
+  .keys ul { margin: 0; padding-left: 1.2em; }
+  .keys li { margin: 4px 0; }
+  article :global(h2) { font-size: 24px; margin-top: 1.4em; }
+  article :global(p), article :global(li) { line-height: 1.75; }
+  .byline { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); border-block: 1px solid var(--line); padding: 10px 0; margin-bottom: 24px; }
+  article :global(table) { width: 100%; border-collapse: collapse; }
+  article :global(td), article :global(th) { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
+  .related { margin-top: 32px; border-top: 1px solid var(--line); }
+  .related ul { padding-left: 1.2em; }
+  .related li { margin: 10px 0; }
+  .related small { color: var(--muted); }
+</style>

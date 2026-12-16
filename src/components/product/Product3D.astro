@@ -1,0 +1,104 @@
+---
+// ภาพนิ่งก่อน (AVIF/WebP ตามขนาดจอ) -> โหลด 3D เมื่อผู้ใช้แตะเท่านั้น
+// เหตุผล: ตัวแสดง 3D หนัก ~230 KB (บีบแล้ว) + ใช้ CPU มาก ถ้าโหลดเองตอนเปิดหน้า มือถือจะค้างหลายวินาที (Lighthouse TBT 5.7 วิ)
+// สลับโมเดลจริง: เปลี่ยน src เป็นไฟล์ .glb ที่บีบด้วย gltf-transform แล้ว (≤ 2 MB) และเปลี่ยน poster
+import { models } from '@/data/models';
+interface Props { only?: string; switcher?: boolean; priority?: boolean }
+const { only = 'box', switcher = false, priority = false } = Astro.props;
+const list = switcher ? models : models.filter((m) => m.id === only);
+const first = list[0];
+---
+<div class="p3d-wrap">
+  <figure class="p3d" data-src={first.src} data-alt={first.alt}>
+    <picture>
+      <source type="image/avif" srcset={`${first.poster.replace('.webp', '-400.avif')} 400w, ${first.poster.replace('.webp', '.avif')} 600w`} sizes="(max-width: 600px) 92vw, 560px" />
+      <img class="p3d-poster" src={first.poster} srcset={`${first.poster.replace('.webp', '-400.webp')} 400w, ${first.poster} 600w`} sizes="(max-width: 600px) 92vw, 560px" alt={first.alt} width="600" height="600"
+        fetchpriority={priority ? 'high' : 'auto'} loading={priority ? 'eager' : 'lazy'} decoding="async" />
+    </picture>
+    <button type="button" class="p3d-btn">แตะเพื่อหมุนดูแบบ 3D</button>
+    <figcaption class="p3d-status" aria-live="polite"></figcaption>
+  </figure>
+  {switcher && (
+    <div class="p3d-tabs" role="group" aria-label="เลือกมุมมองสินค้า">
+      {list.map((m, i) => (
+        <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-src={m.src} data-poster={m.poster} data-alt={m.alt}>{m.label}</button>
+      ))}
+    </div>
+  )}
+</div>
+
+<script>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  async function upgrade(fig: HTMLElement) {
+    if (fig.dataset.state) return;
+    fig.dataset.state = 'loading';
+    const status = fig.querySelector('.p3d-status')!;
+    status.textContent = 'กำลังโหลด 3D…';
+    fig.dataset.t0 = String(performance.now());
+    try {
+      await import('@google/model-viewer');
+      const mv = document.createElement('model-viewer') as HTMLElement & { addEventListener: any };
+      mv.setAttribute('src', fig.dataset.src!);
+      mv.setAttribute('alt', fig.dataset.alt!);
+      mv.setAttribute('camera-controls', '');
+      mv.setAttribute('touch-action', 'pan-y');
+      mv.setAttribute('interaction-prompt', 'none');
+      mv.setAttribute('shadow-intensity', '0.6');
+      mv.setAttribute('exposure', '1.1');
+      mv.setAttribute('loading', 'eager');
+      if (!reduced) mv.setAttribute('auto-rotate', '');
+      mv.className = 'p3d-viewer';
+      mv.setAttribute('camera-orbit', '25deg 78deg auto');
+      mv.addEventListener('load', () => {
+        fig.dataset.state = 'ready';
+        status.textContent = `3D พร้อมใน ${Math.round(performance.now() - Number(fig.dataset.t0))} ms · ลากเพื่อหมุน`;
+      });
+      mv.addEventListener('error', () => { fig.dataset.state = 'failed'; status.textContent = ''; mv.remove(); });
+      fig.append(mv);
+    } catch {
+      fig.dataset.state = 'failed';
+      status.textContent = '';
+    }
+  }
+
+  // ปุ่มสลับ กล่อง / ซอง / แผง / เม็ด
+  document.querySelectorAll<HTMLElement>('.p3d-wrap').forEach((wrap) => {
+    const fig = wrap.querySelector<HTMLElement>('.p3d')!;
+    wrap.querySelectorAll<HTMLButtonElement>('.p3d-tabs button').forEach((b) => b.addEventListener('click', () => {
+      wrap.querySelectorAll('.p3d-tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      fig.dataset.src = b.dataset.src!; fig.dataset.alt = b.dataset.alt!;
+      const img = fig.querySelector<HTMLImageElement>('.p3d-poster')!;
+      const id = /poster-([a-z]+)/.exec(b.dataset.poster!)![1];
+      fig.querySelectorAll<HTMLImageElement | HTMLSourceElement>('picture source, picture img').forEach((el) => { el.srcset = el.srcset.replace(/poster-[a-z]+/g, `poster-${id}`); });
+      img.src = b.dataset.poster!; img.alt = b.dataset.alt!;
+      const mv = fig.querySelector('model-viewer');
+      if (mv) { fig.dataset.state = 'loading'; fig.dataset.t0 = String(performance.now()); mv.setAttribute('alt', b.dataset.alt!); mv.setAttribute('src', b.dataset.src!); }
+    }));
+  });
+
+  // แตะปุ่มหรือแตะรูป = โหลด 3D (ไม่โหลดเองตอนเปิดหน้า เพื่อให้หน้าเว็บลื่นตั้งแต่วินาทีแรก)
+  document.querySelectorAll<HTMLElement>('.p3d').forEach((fig) => {
+    const btn = fig.querySelector<HTMLButtonElement>('.p3d-btn')!;
+    const go = () => { btn.hidden = true; upgrade(fig); };
+    btn.addEventListener('click', go, { once: true });
+    fig.querySelector('.p3d-poster')!.addEventListener('click', go, { once: true });
+  });
+</script>
+
+<style>
+  .p3d-wrap { display: grid; gap: 34px; justify-items: center; width: 100%; }
+  .p3d-tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .p3d-tabs button { min-height: 44px; min-width: 64px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+  .p3d-tabs button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #1d1222; font-weight: 600; }
+  .p3d { position: relative; margin: 0; aspect-ratio: 1; width: 100%; max-width: 560px; justify-self: center; }
+  .p3d-poster, .p3d :global(.p3d-viewer) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .p3d-poster { object-fit: contain; transition: opacity .5s; cursor: pointer; }
+  .p3d picture { display: contents; }
+  .p3d :global(.p3d-viewer) { opacity: 0; transition: opacity .5s; --poster-color: transparent; background: transparent; }
+  .p3d[data-state='ready'] .p3d-poster { opacity: 0; }
+  .p3d[data-state='ready'] :global(.p3d-viewer) { opacity: 1; }
+  .p3d-btn { position: absolute; bottom: 12px; left: 50%; translate: -50% 0; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 15px; cursor: pointer; }
+  .p3d-status { position: absolute; bottom: -26px; width: 100%; text-align: center; font-size: 13px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .p3d-poster, .p3d :global(.p3d-viewer) { transition: none; } }
+</style>

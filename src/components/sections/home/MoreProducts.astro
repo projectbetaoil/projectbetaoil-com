@@ -1,0 +1,11 @@
+---
+// ส่วน 6: สินค้าอื่น (artboard 6.1–6.3) ตอนนี้ยังไม่มีรายการ จึงไม่แสดง
+// ⚠ wireframe ตั้งชื่อว่า "สินค้าอื่นในเครือโฮปฟูล": ต้องยืนยันก่อนว่าจะแสดงชื่อแบรนด์ผู้จัดจำหน่ายบนเว็บหรือไม่
+import { moreProducts } from '@/data/home';
+---
+{moreProducts.length > 0 && (
+  <section id="more" class="wrap" aria-labelledby="more-h">
+    <h2 id="more-h">สินค้าอื่น</h2>
+    <ul class="row">{moreProducts.map((p) => <li>{p.name} <small>เร็วๆ นี้</small></li>)}</ul>
+  </section>
+)}

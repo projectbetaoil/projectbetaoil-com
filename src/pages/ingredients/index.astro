@@ -1,0 +1,9 @@
+---
+import Page from '@/components/layout/Page.astro';
+import { ingredients } from '@/data/ingredients';
+---
+<Page title="ส่วนผสมของ BetaOil" description="ใน 1 ซอฟต์เจล BetaOil มีน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว ดูปริมาณและแหล่งที่มา" path="/ingredients/">
+  <div class="grid">
+    {ingredients.map((i) => <a class="card" href={`/ingredients/${i.slug}/`}><h3>{i.name}</h3><p>{i.mg} มก. ต่อซอฟต์เจล</p><p style="color:var(--muted);margin:0">{i.summary}</p></a>)}
+  </div>
+</Page>

@@ -1,0 +1,102 @@
+---
+import '@/styles/global.css';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import ChatSlot from '@/components/layout/ChatSlot.astro';
+// ฟอนต์ไทยตัวหลัก 2 ไฟล์ (ตัวเนื้อหา + หัวข้อ) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด
+import bodyFont from '@fontsource/prompt/files/prompt-thai-400-normal.woff2?url';
+import headFont from '@fontsource/prompt/files/prompt-thai-700-normal.woff2?url';
+import { brand, store, nav, footerLinks, SITE_URL } from '@/data/site';
+
+interface Props {
+  title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
+  description: string;    // ≤ ~150 ตัวอักษร
+  image?: string;
+  type?: 'website' | 'article' | 'product';
+  noindex?: boolean;
+  hideBuyBar?: boolean;
+  bodyClass?: string;
+}
+const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, bodyClass } = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+const fullTitle = Astro.url.pathname === '/' ? title : `${title} | ${brand.name}`;
+const ogImage = new URL(image, SITE_URL).href;
+const path = Astro.url.pathname;
+
+const orgLd = {
+  '@context': 'https://schema.org',
+  '@type': 'OnlineStore',
+  '@id': `${SITE_URL}/#organization`,
+  name: store.name, legalName: store.legalName, // ชื่อร้านเรา ไม่ใช่ชื่อแบรนด์ (เราเป็นตัวแทนจำหน่าย)
+  description: store.role,
+  url: `${SITE_URL}/`,
+  sameAs: brand.sameAs,
+  // TODO: legalName, taxID, address, contactPoint เมื่อได้ข้อมูลบริษัทจริง
+};
+const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: store.name, url: `${SITE_URL}/`, inLanguage: 'th-TH', publisher: { '@id': `${SITE_URL}/#organization` } };
+---
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  {noindex && <meta name="robots" content="noindex, follow" />}
+  <meta property="og:type" content={type === 'product' ? 'product' : type} />
+  <meta property="og:site_name" content={brand.name} />
+  <meta property="og:locale" content="th_TH" />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={ogImage} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={headFont} as="font" type="font/woff2" crossorigin />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  <meta name="theme-color" content="#ffffff" />
+  <JsonLd data={[orgLd, siteLd]} />
+  <slot name="head" />
+  {/* โหลดหน้าถัดไปล่วงหน้าตอนผู้ใช้แตะ/ชี้ลิงก์ (Chrome/Edge/Android) กดแล้วขึ้นทันที ไม่ต้องใช้ JS */}
+  <script type="speculationrules" is:inline set:html={JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account)/*' } }] }, eagerness: 'moderate' }] })} />
+</head>
+<body id="top" class={bodyClass}>
+  <header class="site">
+    <div class="wrap top">
+      <a href="/" class="home"><img src={store.logo} alt={`${store.name} ตัวแทนจำหน่าย BetaOil`} width="132" height="34" /></a>
+      <a class="hbtn dealer" href="/about/">✓ <span>ตรวจ<span class="long">สอบ</span>ตัวแทน</span></a>
+      <a class="hbtn cart" href="/cart/"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>ตะกร้า</a>
+    </div>
+    <nav aria-label="เมนูหลัก" class="wrap">
+      {nav.map((n) => <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
+    </nav>
+  </header>
+  <main>
+    <slot />
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p class="fname">{brand.company.legalName}</p>
+      <div class="fcols">
+        <div>
+          <p>{brand.company.address}</p>
+          <p>เลขประจำตัวผู้เสียภาษี {brand.company.taxId}</p>
+        </div>
+        <div>
+          <p>โทร {brand.company.phone}<br />{brand.company.email}</p>
+        </div>
+        <nav aria-label="ลิงก์ท้ายเว็บ" class="links">{footerLinks.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+      </div>
+      <p class="small">{store.name} เป็น{store.role} BetaOil เป็นชื่อผลิตภัณฑ์ของเจ้าของแบรนด์ · © {new Date().getFullYear()} {store.name} · <a href="#top">กลับขึ้นด้านบน</a></p>
+    </div>
+  </footer>
+  {!hideBuyBar && (
+    <div class="buybar">
+      <a class="btn line" href={brand.line.url} rel="noopener">ทัก LINE</a>
+      <a class="btn buy" href="/#order">ซื้อเลย</a>
+    </div>
+  )}
+  <ChatSlot />
+</body>
+</html>

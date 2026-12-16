@@ -1,0 +1,15 @@
+---
+// หน้าข้อความทั่วไป (นโยบาย เกี่ยวกับเรา ฯลฯ)
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+interface Props { title: string; description: string; path: string; noindex?: boolean; hideBuyBar?: boolean }
+const { title, description, path, noindex, hideBuyBar } = Astro.props;
+---
+<Base title={title} description={description} noindex={noindex} hideBuyBar={hideBuyBar}>
+  <slot name="head" slot="head" />
+  <div class="wrap prose">
+    <Breadcrumbs items={[{ name: title, href: path }]} />
+    <h1>{title}</h1>
+    <slot />
+  </div>
+</Base>

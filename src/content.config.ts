@@ -1,0 +1,22 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+// เทมเพลตบทความ: ทุกบทต้องมีผู้เขียน ผู้ตรวจทาน วันที่ และแหล่งอ้างอิง ไม่งั้น build ไม่ผ่าน
+const articles = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/articles' }),
+  schema: z.object({
+    title: z.string().max(70),
+    description: z.string().max(160),
+    answer: z.string(), // คำตอบสั้น 1-2 ประโยค แสดงเป็นย่อหน้าแรก (AEO)
+    keyPoints: z.array(z.string()).min(2).max(4), // กล่องสรุปบนสุด อ่านจบใน 10 วินาที
+    author: z.enum(['editorial-team', 'pharmacist-reviewer']),
+    reviewer: z.enum(['editorial-team', 'pharmacist-reviewer']),
+    published: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    topic: z.string(),
+    sources: z.array(z.object({ title: z.string(), publisher: z.string(), url: z.string().url() })).min(1),
+    draft: z.boolean().default(false),
+  }),
+});
+export const collections = { articles };

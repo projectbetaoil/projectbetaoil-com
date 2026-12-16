@@ -1,0 +1,39 @@
+---
+// ดีไซน์ส่วนที่ 9: บทความ 3 การ์ด (ใช้บทความของเว็บเราเอง ไม่ใช้ข่าวของแบรนด์อื่นในดีไซน์)
+import { getCollection } from 'astro:content';
+const list = (await getCollection('articles')).sort((a, b) => +b.data.published - +a.data.published).slice(0, 3);
+const fmt = (d: Date) => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+---
+<section class="arts" aria-labelledby="arts-h">
+  <h2 id="arts-h" class="sr">บทความ</h2>
+  <ul>
+    {list.map((a) => (
+      <li>
+        <p class="meta"><span>{a.data.topic}</span> {fmt(a.data.published)}</p>
+        <h3><a href={`/articles/${a.id}/`}>{a.data.title}</a></h3>
+        <p class="d">{a.data.description}</p>
+        <a class="more" href={`/articles/${a.id}/`} aria-hidden="true" tabindex="-1">อ่านเรื่องนี้ →</a>
+      </li>
+    ))}
+  </ul>
+  <p class="all"><a href="/articles/">ดูบทความทั้งหมด</a></p>
+</section>
+<style>
+  .arts { padding: 20px 12px 8px; background: #fff; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  li { display: grid; align-content: start; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid #e5e5e5; }
+  .meta { margin: 0; font-size: 11px; color: #5c5c5c; }
+  .meta span { color: var(--color-link); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 0; font-size: 15px; line-height: 1.35; }
+  h3 a { color: #10204a; }
+  .d { margin: 0; font-size: 12px; color: #555; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { font-size: 12px; color: var(--color-link); font-weight: 600; text-decoration: none; }
+  .all { text-align: center; font-size: 14px; }
+  @media (min-width: 720px) {
+    .arts { max-width: 1120px; margin-inline: auto; padding: 40px 24px 16px; }
+    ul { gap: 24px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .meta { font-size: 13px; }
+    h3 { font-size: 19px; }
+    .d, .more { font-size: 15px; }
+  }
+</style>

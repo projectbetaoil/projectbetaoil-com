@@ -1,0 +1,28 @@
+---
+// ดีไซน์ส่วนที่ 4: HOPEFUL x RELIFE + เราคือใคร
+import Pic from '@/components/ui/Pic.astro';
+import { store } from '@/data/site';
+---
+<div class="co-bg">
+<section class="co" aria-labelledby="co-h">
+  <Pic name="company" w={780} h={460} sizes="(max-width: 719px) 100vw, 640px" alt="ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท" />
+  <div class="txt">
+    <h2 id="co-h" class="sr">HOPEFUL x RELIFE {store.legalName}</h2>
+    <p>เป็นตัวแทนจำหน่ายและพาร์ทเนอร์อย่างเป็นทางการ ด้านการตลาดออนไลน์และอีคอมเมิร์ซ ให้กับแบรนด์ HOPEFUL (โฮปฟูล)</p>
+  </div>
+</section>
+</div>
+<style>
+  .co-bg { background: #f2f0ee; }
+  .co { position: relative; background: #f2f0ee; }
+  .co :global(img) { display: block; width: 100%; height: auto; }
+  .txt { padding: 10px 16px 14px; background: #f2f0ee; }
+  .txt p { margin: 0; font-size: 13px; line-height: 1.55; color: #333; }
+  /* แท็บเล็ต/คอม: รูปซ้าย ข้อความขวา */
+  @media (min-width: 720px) {
+    .co { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 32px; max-width: 1120px; margin-inline: auto; padding: 32px 24px; background: none; }
+    .co :global(img) { border-radius: 16px; }
+    .txt { padding: 0; background: none; }
+    .txt p { font-size: clamp(16px, 1.8vw, 20px); line-height: 1.7; }
+  }
+</style>

@@ -1,0 +1,28 @@
+{
+  "name": "betaoil-site",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "tokens": "node scripts/build-tokens.mjs",
+    "model": "bash scripts/optimize-model.sh",
+    "prebuild": "node scripts/build-tokens.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource/anuphan": "^5.3.1",
+    "@fontsource/noto-sans-thai": "^5.3.1",
+    "@fontsource/prompt": "^5.3.1",
+    "@google/model-viewer": "^4.4.0",
+    "astro": "^7.5.1",
+    "gsap": "^3.15.1",
+    "three": "^0.183.2"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/three": "^0.183.1"
+  }
+}

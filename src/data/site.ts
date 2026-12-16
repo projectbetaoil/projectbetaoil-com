@@ -1,0 +1,131 @@
+// ข้อมูลกลางของแบรนด์: แก้ที่นี่ที่เดียว แล้วทุกหน้า + schema จะตรงกัน
+// ค่าที่ขึ้นต้นด้วย "รอ" หรือ TODO = ยังไม่ได้ยืนยัน ต้องได้จากทีมก่อนเปิดเว็บจริง
+
+export const SITE_URL = 'https://www.betaoil.com'; // TODO: ยืนยันโดเมนจริง
+
+export const brand = {
+  name: 'BetaOil',
+  nameTh: 'เบต้าออยล์',
+  tagline: 'ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว',
+  // เว็บนี้เป็นเว็บตัวแทนจำหน่าย ไม่ใช่เว็บเจ้าของแบรนด์: ข้อมูลสินค้า (ส่วนผสม เลข อย.) เป็นของสินค้าจริง ส่วน store คือร้านเรา
+  logo: '/brand/logo.svg',
+  // TODO: ข้อมูลบริษัทผู้จำหน่าย (เรา) (ชื่อจดทะเบียน เลขนิติบุคคล ที่อยู่ เบอร์)
+  company: {
+    legalName: 'บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด',
+    taxId: 'รอข้อมูล',
+    address: 'รอข้อมูล: ที่อยู่บริษัท',
+    phone: 'รอข้อมูล',
+    email: 'รอข้อมูล',
+  },
+  line: { id: '@betaoil', url: 'https://line.me/R/ti/p/@betaoil' }, // TODO: LINE OA จริง
+  sameAs: [] as string[], // TODO: Facebook, LINE OA, TikTok, Shopee, Lazada
+};
+
+// ร้านของเรา (ผู้ขาย) ใช้เป็น Organization ใน schema และเป็น seller ของ Offer
+export const store = {
+  name: 'Relife Solution',
+  role: 'ตัวแทนจำหน่ายผลิตภัณฑ์ BetaOil',
+  legalName: 'บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด',
+  dealerId: 'VIP0083',
+  logo: '/images/d/relife-logo.webp',
+  // ลิงก์ตรวจรหัสตัวแทนบนเว็บผู้จัดจำหน่าย (ปุ่ม "ตรวจรหัสกับโฮปฟูล" ในดีไซน์) TODO: ขอลิงก์จริง
+  dealerCheckUrl: null as string | null,
+  // ชื่อผู้ถือบัตร/หนังสือแต่งตั้ง: ในดีไซน์ชื่อไม่ตรงกับรูปบัตรเดิม รอยืนยัน
+  appointment: { year: '2569', period: '1 มกราคม – 31 ธันวาคม 2569', holder: null as string | null, letterNo: null as string | null },
+  // ประกาศจากผู้จัดจำหน่ายว่าเราเป็นตัวแทนที่ถูกต้อง (มีรูปบุคคลและเบอร์โทร: รอเจ้าของอนุมัติก่อนขึ้นรูป)
+  dealerProof: 'มีประกาศยืนยันจากผู้จัดจำหน่ายว่า บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด เป็นตัวแทนจำหน่ายที่ถูกต้อง',
+};
+
+// รางวัล: จากเอกสารข้อมูลสินค้าภาษาอังกฤษ (หน้า "Quality Assurance Awards")
+// ห้ามเขียนว่ารางวัลนี้ทำให้สินค้าลดความดัน/ลดไขมัน: บอกแค่ชื่อรางวัลและเวที
+export const awards = [
+  { name: '2 เหรียญรางวัล', event: 'Geneva International Exhibition of Inventions (สวิตเซอร์แลนด์)', detail: 'รางวัลด้านนวัตกรรม สำหรับงานวิจัยเปปไทด์จากรำข้าว ซึ่งเป็นวัตถุดิบในสูตร', year: null as string | null },
+  { name: 'เหรียญทอง', event: 'American Da Vinci International Innovation Awards', detail: 'รางวัลด้านนวัตกรรม', year: '2023' as string | null },
+];
+
+// ผลตรวจจากห้องแล็บรัฐ (รายงานฉบับเต็มห้ามทำสำเนาโดยไม่ได้รับอนุญาต จึงสรุปเป็นข้อความ ไม่ขึ้นรูปสแกน)
+export const labReport = {
+  lab: 'สำนักคุณภาพและความปลอดภัยอาหาร กรมวิทยาศาสตร์การแพทย์',
+  accreditation: 'ห้องแล็บได้มาตรฐาน ISO/IEC 17025:2017',
+  reportNo: 'R68050700196',
+  lot: 'BT0039-02',
+  issued: '7 พฤษภาคม 2568',
+  results: [
+    { item: 'ตะกั่ว', plain: 'โลหะหนัก', result: 'ไม่พบ' },
+    { item: 'แคดเมียม', plain: 'โลหะหนัก', result: 'ไม่พบ' },
+    { item: 'สารหนู (ทั้งหมด)', plain: 'โลหะหนัก', result: 'ไม่พบ' },
+    { item: 'ปรอท (ทั้งหมด)', plain: 'โลหะหนัก', result: 'น้อยกว่า 0.009 มก./กก. (ต่ำกว่าค่าที่เครื่องวัดได้)' },
+    { item: 'อี. โคไล (E. coli)', plain: 'เชื้อแบคทีเรีย', result: 'น้อยกว่า 3 MPN/กรัม' },
+    { item: 'ซาลโมเนลลา (Salmonella)', plain: 'เชื้อแบคทีเรีย', result: 'ไม่พบ' },
+    { item: 'สแตฟิโลค็อกคัส ออเรียส (S. aureus)', plain: 'เชื้อแบคทีเรีย', result: 'ไม่พบ' },
+    { item: 'คลอสตริเดียม (Clostridium)', plain: 'เชื้อแบคทีเรีย', result: 'ไม่พบ' },
+  ],
+};
+
+// ลิงก์ตรวจเลข อย. ด้วยตัวเอง (ปุ่ม "เช็คผ่านเว็บไซต์ด้วยตัวเอง") TODO: ยืนยันลิงก์หน้าค้นหาของ อย.
+export const fdaCheckUrl = null as string | null;
+
+export const product = {
+  slug: 'beta-oil',
+  name: 'BetaOil ผลิตภัณฑ์เสริมอาหาร เบต้าออยล์',
+  shortName: 'BetaOil',
+  fdaNumber: '13-1-01566-5-0001',
+  adLicense: 'รอข้อมูล: เลขที่ใบอนุญาตโฆษณา (ฆอ.)',
+  packSize: '10 แคปซูล x 800 มก. (น้ำหนักสุทธิ 8 กรัม)',
+  dosage: 'รับประทานวันละ 1 แคปซูล ดื่มน้ำตามมากๆ',
+  storage: 'เก็บในที่แห้ง หลีกเลี่ยงแสงแดดและความชื้น อายุการเก็บ 2 ปีนับจากวันผลิต ที่อุณหภูมิ 25 องศาเซลเซียส',
+  gtin13: '8859504697351',
+  origin: 'ผลิตในประเทศไทย',
+  manufacturer: { name: 'บริษัท โอดี อินโนวาคอสเม็กซ์ จำกัด', en: 'OD INNOVACOSMEX CO., LTD.', address: '11/7 หมู่ที่ 5 ตำบลบึงชำอ้อ อำเภอหนองเสือ จังหวัดปทุมธานี 12170' },
+  certifications: [
+    { name: 'ฮาลาล', detail: 'กอท.ฮล. 10 5880 001 05 67' },
+    { name: 'ISO 9001:2015', detail: 'โรงงานผู้ผลิต' },
+    { name: 'HACCP', detail: 'โรงงานผู้ผลิต' },
+    { name: 'GHP', detail: 'โรงงานผู้ผลิต' },
+  ],
+  // ตัวเลือกแพ็ก (ราคาจริงรอทีมยืนยัน) ใช้ทั้งหน้าและ Offer schema
+  // ราคาโปร 690 จากไฟล์ดีไซน์ (ราคาปกติตามฉลาก 1,290) ชุด 4/8/15/24 กล่องรอราคาจริง
+  // sold = ยอดขายจริงของชุดนั้น (ในดีไซน์เป็นตัวอย่าง 7,818 ทุกชุด จึงยังไม่แสดง)
+  packs: [
+    { id: '1', label: 'ชุดทดลอง 1 กล่อง', boxes: 1, price: 690 as number | null, compareAt: 1290 as number | null, sold: null as number | null, image: null as string | null },
+    { id: '4', label: 'ชุดทดลอง 4 กล่อง', boxes: 4, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack4' as string | null },
+    { id: '8', label: 'ชุดทดลอง 8 กล่อง', boxes: 8, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack8' as string | null },
+    { id: '15', label: 'ชุดทดลอง 15 กล่อง', boxes: 15, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack15' as string | null },
+    { id: '24', label: 'ชุดทดลอง 24 กล่อง', boxes: 24, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack24' as string | null },
+  ],
+  // ข้อความบังคับตามประกาศ อย. สำหรับผลิตภัณฑ์เสริมอาหาร
+  warnings: [
+    'ควรกินอาหารหลากหลาย ครบ 5 หมู่ ในสัดส่วนที่เหมาะสมเป็นประจำ',
+    'ไม่มีผลในการป้องกันหรือรักษาโรค',
+    'คำเตือน: เด็กและสตรีมีครรภ์ไม่ควรรับประทาน',
+    'ผู้มีโรคประจำตัวหรือใช้ยาเป็นประจำ ควรปรึกษาแพทย์หรือเภสัชกรก่อนรับประทาน (คำแนะนำเพิ่มเติมของร้าน ไม่ได้อยู่บนฉลาก)',
+  ],
+};
+
+export const nav = [
+  { href: '/products/beta-oil/', label: 'เลือกสินค้า' },
+  { href: '/articles/', label: 'บทความ' },
+  { href: '/reviews/', label: 'เสียงจากลูกค้า' },
+  { href: '/ingredients/', label: 'ส่วนผสม' },
+  { href: '/faq/', label: 'ช่วยเหลือ' },
+  { href: '/about/', label: 'เกี่ยวกับเรา' },
+];
+
+export const footerLinks = [
+  { href: '/certifications/', label: 'มาตรฐานและใบอนุญาต' },
+  { href: '/editorial-policy/', label: 'นโยบายบรรณาธิการ' },
+  { href: '/contact/', label: 'ติดต่อเรา' },
+  { href: '/shipping/', label: 'การจัดส่ง' },
+  { href: '/returns/', label: 'การคืนสินค้า' },
+  { href: '/privacy/', label: 'ความเป็นส่วนตัว (PDPA)' },
+];
+
+// แชตบอตของทีม (ใส่ค่าเมื่อได้โค้ดฝังจากทีมแชตบอต)
+// load: 'click' = โหลดเมื่อกดปุ่ม (เร็วที่สุด) | 'interaction' = โหลดหลังผู้ใช้เริ่มเลื่อน/แตะ และเครื่องว่าง
+// ⚠ บอตต้องไม่ตอบว่าสินค้ารักษา/ป้องกันโรค (กฎโฆษณา อย.) ให้ทีมแชตบอตตั้งกติกานี้ไว้
+export const chat = {
+  scriptUrl: null as string | null, // เช่น 'https://widget.example.com/embed.js'
+  attrs: {} as Record<string, string>, // data-* ที่โค้ดฝังต้องการ เช่น { 'data-bot-id': 'xxx' }
+  load: 'click' as 'click' | 'interaction',
+  label: 'ปรึกษาผู้เชี่ยวชาญฟรี', // ตามดีไซน์ ถ้ายังไม่มีบอต ปุ่มจะพาไป LINE แทน
+};

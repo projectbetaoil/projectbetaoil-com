@@ -1,0 +1,21 @@
+---
+// ส่วนท้ายหน้าแรก: คำถามที่พบบ่อย 4 ข้อแรก (แก้คำถาม/คำตอบที่ src/data/faq.ts)
+import Disclaimer from '@/components/ui/Disclaimer.astro';
+import { faq } from '@/data/faq';
+
+interface Props {
+  limit?: number; // จำนวนคำถามที่แสดง
+}
+const { limit = 4 } = Astro.props;
+---
+<section class="faq">
+  <h2>คำถามที่พบบ่อย</h2>
+  {faq.slice(0, limit).map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+  <p><a href="/faq/">ดูคำถามทั้งหมด</a></p>
+  <Disclaimer />
+</section>
+<style>
+  .faq { max-width: 820px; margin-inline: auto; padding: 8px 16px 24px; }
+  .faq h2 { font-size: 22px; color: var(--color-brand); }
+  @media (min-width: 720px) { .faq { padding: 24px 24px 48px; } .faq h2 { font-size: 30px; } }
+</style>

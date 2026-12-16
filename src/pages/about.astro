@@ -1,0 +1,23 @@
+---
+import { store, product } from '@/data/site';
+import Page from '@/components/layout/Page.astro';
+---
+<Page title="เกี่ยวกับเรา" description="รู้จัก บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด ตัวแทนจำหน่าย BetaOil ที่ได้รับการยืนยันจากผู้จัดจำหน่าย พร้อมข้อมูลบริษัทและช่องทางติดต่อ" path="/about/" >
+<p>เราคือ <strong>{store.legalName}</strong> ({store.name}) ตัวแทนจำหน่ายผลิตภัณฑ์ BetaOil เราไม่ใช่เจ้าของแบรนด์หรือผู้ผลิต สินค้าทุกชิ้นในเว็บนี้เป็นสินค้าเดียวกับที่ขึ้นทะเบียนเลขสารบบอาหาร {product.fdaNumber}</p>
+<p><span class="todo">รอข้อมูล: ประวัติร้าน ทีมงาน และเหตุผลที่เลือกจำหน่าย BetaOil</span></p>
+<h2>หลักฐานการเป็นตัวแทนจำหน่าย</h2>
+<div class="proof">
+  <p><strong>✓ ตัวแทนจำหน่ายที่ถูกต้อง</strong></p>
+  <p>{store.dealerProof}</p>
+  <table class="facts"><tbody>
+    <tr><td>ชื่อบริษัท</td><td>{store.legalName}</td></tr>
+    <tr><td>รหัสตัวแทน</td><td>{store.dealerId}</td></tr>
+  </tbody></table>
+  <p><span class="todo">รอยืนยัน: จะขึ้นรูปประกาศ (มีรูปหน้าและชื่อผู้บริหาร) หรือไม่</span></p>
+</div>
+<h2>ข้อมูลบริษัท</h2>
+<p>{store.legalName}<br/><span class="todo">รอข้อมูล: เลขนิติบุคคล ที่อยู่ เบอร์โทรของบริษัท</span></p>
+</Page>
+<style>
+  .proof { border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 4px 16px 12px; }
+</style>
