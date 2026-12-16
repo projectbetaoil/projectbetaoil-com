@@ -1,0 +1,130 @@
+// ฉากเส้นเลือดแบบสำรอง (canvas 2D ไม่ใช้ Three.js) หน้าตาและการทำงานเหมือน bloodScene.ts ให้มากที่สุด
+// - อนุภาคเป็นรูปที่เรนเดอร์มาจากฉาก 3D จริง (public/images/design/flow/particles.webp, สร้างด้วย scripts/blood-sprites.mjs)
+//   เม็ดเลือดแดงมี 6 มุม (หน้าตรง → ด้านข้าง) เลือกมุมตามการหมุน ทำให้ดูพลิกตัวเหมือน 3D
+// - ใช้ทันทีตอนฉากใกล้เข้าจอ (รูปเดียว ~16 KB) · เครื่องที่ไหว 3D จะสลับเป็นฉาก 3D เมื่อโหลดเสร็จ
+// - ตำแหน่ง ขนาด ความเร็ว และโหมด (เลือก / จาง / LDL เกาะผนัง) คิดแบบเดียวกับฉาก 3D
+import type { Mode } from './bloodScene';
+
+const ATLAS = '/images/design/flow/particles.webp';
+const CELL = 128, FILL = 0.69; // รัศมี 1 หน่วยในรูปแต่ละช่อง = 69% ของครึ่งช่อง (ดู renderSprites)
+const FR = { rbc: [0, 1, 2, 3, 4, 5], ldl: [6, 7], hdl: [8], tg: [9] };
+const VH = 2 * 20 * Math.tan((15 * Math.PI) / 180), CAMZ = 20;
+
+type G = 'rbc' | 'ldl' | 'hdl' | 'tg';
+type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; sx?: number; sy?: number; sr?: number };
+
+export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
+  const { mobile, still } = opt;
+  const c = canvas.getContext('2d')!;
+  const img = new Image(); img.decoding = 'async'; img.src = ATLAS;
+  img.onload = () => { if (!running) draw(0); };
+
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const n = { rbc: mobile ? 30 : 56, ldl: mobile ? 8 : 12, hdl: mobile ? 8 : 12, tg: mobile ? 5 : 7 };
+  const size = { rbc: [0.9, 1.1], ldl: [0.6, 0.68], hdl: [0.4, 0.46], tg: [0.85, 1.05] } as Record<G, number[]>;
+  const speed = { rbc: 1, ldl: 0.8, hdl: 0.9, tg: 0.7 };
+  const ps: P[] = [];
+  (Object.keys(n) as G[]).forEach((g) => {
+    for (let i = 0; i < n[g]; i++) ps.push({ g, i, x: rnd(-1, 1), y: rnd(-1, 1), z: rnd(-6, 3.5), s: rnd(size[g][0], size[g][1]), v: speed[g] * rnd(0.75, 1.25), rx: rnd(0, 6.3), ry: rnd(0, 6.3), rz: rnd(0, 6.3), wx: rnd(-0.6, 0.6), wy: rnd(-0.5, 0.5), wz: rnd(-0.3, 0.3), ph: rnd(0, 6.3) });
+  });
+
+  let W = 0, H = 0, ppw = 1, half = 2, wallY = 2.3, R = 0.45, VW = VH;
+  const resize = () => {
+    W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
+    const d = Math.min(devicePixelRatio, 2);
+    canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); c.setTransform(d, 0, 0, d, 0, 0);
+    ppw = H / VH; VW = VH * (W / H);
+    const ihFrac = Math.max(1, (W * 941 / 1672) / H);
+    half = 0.155 * ihFrac * VH; wallY = 0.175 * ihFrac * VH; R = Math.min(0.7, half * 0.23);
+  };
+  resize();
+  const ro = new ResizeObserver(() => { resize(); if (!running) draw(0); });
+  ro.observe(canvas);
+
+  let mode: Mode = 'none';
+  const level: Record<G, number> = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }, target = { ...level };
+  const setMode = (m: Mode) => {
+    mode = m;
+    (Object.keys(target) as G[]).forEach((k) => (target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3));
+    ps.forEach((p) => { if (p.g !== 'ldl') return; if (m === 'ldl' && p.i % 2 === 0) { p.stick = 0.0001; p.tx = -0.75 + (p.i / n.ldl) * 1.5 + rnd(-0.05, 0.05); } else p.stick = undefined; });
+    if (still) draw(0);
+  };
+
+  let boost = 0, last = 0, t = 0, running = false, raf = 0;
+  const span = () => VW / 2 + 2;
+  function step(p: P, dt: number) {
+    const depth = 0.55 + ((p.z + 6) / 9.5) * 0.6;
+    if (p.stick !== undefined) {
+      p.stick = Math.min(1, p.stick + dt * 0.5);
+      const e = 1 - Math.pow(1 - p.stick, 3);
+      p.x += ((p.tx ?? 0) - p.x) * Math.min(1, dt * 1.8);
+      p.y += (1.08 - p.y) * e * Math.min(1, dt * 2.2);
+      p.z += (1.5 - p.z) * Math.min(1, dt * 1.5);
+    } else {
+      p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * dt * 4) / span();
+      if (p.x > 1) { p.x = -1; p.y = rnd(-1, 1); }
+      if (p.y > 1) p.y += (0.6 - p.y) * dt;
+      p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
+    }
+  }
+  function draw(ms: number) {
+    const dt = still ? 0 : last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; t += dt;
+    boost *= Math.pow(0.25, dt);
+    (Object.keys(level) as G[]).forEach((k) => (level[k] += (target[k] - level[k]) * (still ? 1 : Math.min(1, dt * 5))));
+    c.clearRect(0, 0, W, H);
+    ps.sort((a, b) => a.z - b.z);
+    const ready = img.complete && img.naturalWidth > 0;
+    for (const p of ps) {
+      step(p, dt);
+      const lv = level[p.g], f = CAMZ / (CAMZ - p.z);
+      const wob = Math.sin(t * 1.1 + p.ph) * 0.06;
+      const yw = Math.max(-1.1, Math.min(1.1, p.y + wob)) * (p.g === 'ldl' && p.stick !== undefined ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
+      const x = W / 2 + p.x * span() * ppw * f, y = H / 2 - yw * ppw * f;
+      const r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f;
+      p.sx = x; p.sy = y; p.sr = r;
+      if (!ready || x < -r * 2 || x > W + r * 2) continue;
+      // ยิ่งไกลยิ่งจาง (แทนหมอกสีเลือดในฉาก 3D) · โหมดที่ไม่ได้เลือกจางลง
+      const fog = Math.min(1, Math.max(0.35, (p.z + 9) / 11));
+      c.globalAlpha = fog * (p.g === 'rbc' ? Math.min(1, 0.25 + lv * 0.75) : Math.min(0.95, 0.15 + lv * 0.8));
+      if (lv > 1.15 && p.g !== 'rbc') {
+        const gl = c.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1);
+        gl.addColorStop(0, 'rgba(255,200,120,.45)'); gl.addColorStop(1, 'rgba(255,200,120,0)');
+        c.fillStyle = gl; c.beginPath(); c.arc(x, y, r * 2.1, 0, 6.283); c.fill();
+      }
+      // เลือกช่องรูป: เม็ดเลือดแดงตามมุมพลิก (หน้าตรง → ด้านข้าง), LDL สลับ 2 มุม
+      let fi: number;
+      if (p.g === 'rbc') { const face = Math.abs(Math.cos(p.rx) * Math.cos(p.ry)); fi = FR.rbc[Math.min(5, Math.floor((Math.acos(face) / (Math.PI / 2)) * 6))]; }
+      else if (p.g === 'ldl') fi = FR.ldl[p.i % 2];
+      else fi = FR[p.g][0];
+      const d = (2 * r) / FILL;
+      c.save(); c.translate(x, y); c.rotate(p.rz);
+      c.drawImage(img, fi * CELL, 0, CELL, CELL, -d / 2, -d / 2, d, d);
+      c.restore();
+    }
+    c.globalAlpha = 1;
+    focus();
+  }
+  function focus() {
+    if (!opt.onFocus) return;
+    if (mode === 'none') { opt.onFocus(0, 0, 0, false); return; }
+    let best: P | null = null, bd = 1e9;
+    const aim = VW > VH * 1.4 ? 0.3 : 0;
+    for (const p of ps) if (p.g === mode) { const d = Math.abs(p.x - aim) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = p; } }
+    if (best?.sx !== undefined) opt.onFocus(best.sx, best.sy!, best.sr! * 1.25, true);
+  }
+  const loop = (ms: number) => { if (!running) return; draw(ms); raf = requestAnimationFrame(loop); };
+  const pick = (cx: number, cy: number): Mode | null => {
+    const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; if (p.sx !== undefined && Math.hypot(p.sx - x, p.sy! - y) < Math.max(p.sr!, 14)) return p.g; }
+    return null;
+  };
+
+  draw(0);
+  return {
+    setMode, pick,
+    kick() { boost = 1; },
+    start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
+    stop() { running = false; cancelAnimationFrame(raf); },
+    dispose() { this.stop(); ro.disconnect(); },
+  };
+}
