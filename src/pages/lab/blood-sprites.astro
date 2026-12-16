@@ -1,0 +1,14 @@
+---
+// หน้าเครื่องมือ (ไม่ทำดัชนี): เรนเดอร์รูปอนุภาคจากฉาก 3D เส้นเลือด สำหรับฉากสำรองของเครื่องที่ไม่ใช้ 3D
+// ใช้ผ่าน: npm run build && npx astro preview แล้ว node scripts/blood-sprites.mjs (ได้ public/images/design/flow/particles.webp)
+---
+<html lang="th"><head><meta charset="utf-8" /><meta name="robots" content="noindex" /><title>blood sprites</title></head>
+<body style="background:#400">
+  <img id="out" alt="" />
+  <script>
+    import { renderSprites } from '@/components/three/bloodScene';
+    const url = renderSprites();
+    (document.getElementById('out') as HTMLImageElement).src = url;
+    (window as unknown as { __sprites: string }).__sprites = url;
+  </script>
+</body></html>

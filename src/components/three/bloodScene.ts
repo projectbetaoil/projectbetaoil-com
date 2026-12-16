@@ -7,7 +7,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
   Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
-  PMREMGenerator, Raycaster, Fog, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
+  PMREMGenerator, Raycaster, Fog, Mesh, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
@@ -41,6 +41,65 @@ function bumpySphere(detail: number, amp: number) {
   return g;
 }
 
+
+/** แสงและแสงสะท้อนที่ใช้ร่วมกัน (ฉากจริง + ตอนเรนเดอร์รูปสำรอง) */
+function setupLook(renderer: WebGLRenderer, scene: Scene) {
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  scene.environmentIntensity = 0.35;
+  scene.add(new HemisphereLight(0xffd6c8, 0x3a0204, 1.1));
+  const key = new DirectionalLight(0xfff0e0, 2.2); key.position.set(-4, 6, 8); scene.add(key);
+  const rim = new DirectionalLight(0xff6a5a, 1.6); rim.position.set(5, -2, -6); scene.add(rim);
+}
+function makeMats() {
+  const rbcMat = new MeshPhysicalMaterial({ color: 0xb0141b, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 1, sheenColor: new Color(0xff7a6a), sheenRoughness: 0.45, emissive: 0x2a0000, emissiveIntensity: 1, transparent: true });
+  const lipid = (c: number, e: number, rough: number) => new MeshPhysicalMaterial({ color: c, roughness: rough, clearcoat: 0.9, clearcoatRoughness: 0.15, emissive: e, emissiveIntensity: 0.35, transparent: true, opacity: 0.95 });
+  const ldlMat = lipid(0xe39a2d, 0x6a3a00, 0.45);
+  const hdlMat = lipid(0xf3e3a6, 0x5a4a20, 0.4);
+  const tgMat = new MeshPhysicalMaterial({ color: 0xf5c542, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, ior: 1.47, emissive: 0x7a4f00, emissiveIntensity: 0.45, transparent: true, opacity: 0.82 });
+  const bandMat = new MeshPhysicalMaterial({ color: 0x3f7fd0, roughness: 0.5, emissive: 0x0a2040, emissiveIntensity: 0.6, transparent: true });
+  return { rbcMat, ldlMat, hdlMat, tgMat, bandMat };
+}
+function makeGeos(hi: boolean) {
+  const mobile = !hi;
+  const rbcGeo = rbcGeometry(mobile ? 28 : 44);
+  const ldlGeo = bumpySphere(mobile ? 3 : 4, 0.05), hdlGeo = bumpySphere(mobile ? 2 : 3, 0.06);
+  const tgGeo = new SphereGeometry(1, mobile ? 24 : 36, mobile ? 16 : 24);
+  const bandGeo = new TorusGeometry(1.02, 0.1, 8, mobile ? 28 : 40);
+  return { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo };
+}
+
+/** รูปสำรองสำหรับเครื่องที่ไม่ใช้ 3D: เรนเดอร์อนุภาคจากฉากนี้ทีละตัวบนพื้นโปร่งใส เรียงเป็นแถวเดียว
+ *  เม็ดเลือดแดง 6 มุม (หน้าตรง → ด้านข้าง), LDL 2 มุม, HDL 1, ไตรกลีเซอไรด์ 1 · ใช้ผ่านหน้า /lab/blood-sprites/ + scripts/blood-sprites.mjs */
+export const SPRITES = { size: 128, rbc: [0, 1, 2, 3, 4, 5], ldl: [6, 7], hdl: [8], tg: [9], count: 10 };
+export function renderSprites() {
+  const S = SPRITES.size, canvas = document.createElement('canvas');
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(S * SPRITES.count, S, false);
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = SRGBColorSpace;
+  renderer.setScissorTest(true);
+  const scene = new Scene(); setupLook(renderer, scene);
+  const m = makeMats(), g = makeGeos(true);
+  for (const k of ['rbcMat', 'ldlMat', 'hdlMat', 'tgMat', 'bandMat'] as const) { m[k].transparent = false; m[k].opacity = 1; }
+  m.tgMat.transparent = true; m.tgMat.opacity = 0.88;
+  const cam = new PerspectiveCamera(20, 1, 0.1, 50); cam.position.set(0, 0, 8.2); // รัศมี 1 หน่วย = 69% ของครึ่งช่อง (ฉากสำรองใช้ค่านี้คำนวณขนาด)
+  const frames: [BufferGeometry, MeshPhysicalMaterial, number, boolean][] = [
+    ...[0, 22, 42, 60, 75, 88].map((a) => [g.rbcGeo, m.rbcMat, a, false] as [BufferGeometry, MeshPhysicalMaterial, number, boolean]),
+    [g.ldlGeo, m.ldlMat, 20, true], [g.ldlGeo, m.ldlMat, 70, true], [g.hdlGeo, m.hdlMat, 35, true], [g.tgGeo, m.tgMat, 0, false],
+  ];
+  frames.forEach(([geo, mat, deg, band], i) => {
+    scene.clear(); setupLook(renderer, scene);
+    const mesh = new Mesh(geo, mat); mesh.rotation.set(MathUtils.degToRad(deg) - Math.PI / 2, 0, 0.25); scene.add(mesh);
+    // เม็ดเลือดแดง: แกนจานชี้เข้าหากล้องที่มุม 0 (เห็นหน้าเว้า) แล้วค่อยๆ เอียงจนเห็นด้านข้าง
+    if (geo === g.rbcGeo) mesh.rotation.set(MathUtils.degToRad(90 - deg), 0, 0);
+    if (band) { const b = new Mesh(g.bandGeo, m.bandMat); b.rotation.copy(mesh.rotation); scene.add(b); }
+    renderer.setViewport(i * S, 0, S, S); renderer.setScissor(i * S, 0, S, S);
+    renderer.render(scene, cam);
+  });
+  return canvas.toDataURL('image/png');
+}
+
 export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
   const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: 'default' });
@@ -50,14 +109,8 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   renderer.outputColorSpace = SRGBColorSpace;
 
   const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
-  scene.environmentIntensity = 0.35;
+  setupLook(renderer, scene);
   scene.fog = new Fog(0x2a0405, 18, 34); // ยิ่งไกลยิ่งกลืนเป็นสีเลือดเข้ม ให้ความลึก
-  scene.add(new HemisphereLight(0xffd6c8, 0x3a0204, 1.1));
-  const key = new DirectionalLight(0xfff0e0, 2.2); key.position.set(-4, 6, 8); scene.add(key);
-  const rim = new DirectionalLight(0xff6a5a, 1.6); rim.position.set(5, -2, -6); scene.add(rim);
   const glow = new PointLight(0xffb070, 0, 14, 1.6); glow.position.set(0, 0, 5); scene.add(glow);
 
   const camera = new PerspectiveCamera(30, 1, 0.1, 60);
@@ -65,19 +118,11 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const VH = 2 * 20 * Math.tan(MathUtils.degToRad(15)); // ความสูงภาพที่ระนาบ z=0 (หน่วยโลก)
 
   // ----- วัสดุ -----
-  const rbcMat = new MeshPhysicalMaterial({ color: 0xb0141b, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 1, sheenColor: new Color(0xff7a6a), sheenRoughness: 0.45, emissive: 0x2a0000, emissiveIntensity: 1, transparent: true });
-  const lipid = (c: number, e: number, rough: number) => new MeshPhysicalMaterial({ color: c, roughness: rough, clearcoat: 0.9, clearcoatRoughness: 0.15, emissive: e, emissiveIntensity: 0.35, transparent: true, opacity: 0.95 });
-  const ldlMat = lipid(0xe39a2d, 0x6a3a00, 0.45);
-  const hdlMat = lipid(0xf3e3a6, 0x5a4a20, 0.4);
-  const tgMat = new MeshPhysicalMaterial({ color: 0xf5c542, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, ior: 1.47, emissive: 0x7a4f00, emissiveIntensity: 0.45, transparent: true, opacity: 0.82 });
-  const bandMat = new MeshPhysicalMaterial({ color: 0x3f7fd0, roughness: 0.5, emissive: 0x0a2040, emissiveIntensity: 0.6, transparent: true });
+  const { rbcMat, ldlMat, hdlMat, tgMat, bandMat } = makeMats();
 
   // ----- กลุ่มอนุภาค -----
   const nR = mobile ? 30 : 56, nL = mobile ? 8 : 12, nH = mobile ? 8 : 12, nT = mobile ? 5 : 7;
-  const rbcGeo = rbcGeometry(mobile ? 28 : 44);
-  const ldlGeo = bumpySphere(mobile ? 3 : 4, 0.05), hdlGeo = bumpySphere(mobile ? 2 : 3, 0.06);
-  const tgGeo = new SphereGeometry(1, mobile ? 24 : 36, mobile ? 16 : 24);
-  const bandGeo = new TorusGeometry(1.02, 0.1, 8, mobile ? 28 : 40);
+  const { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo } = makeGeos(!mobile);
   const mk = (g: BufferGeometry, m: MeshPhysicalMaterial, n: number) => { const im = new InstancedMesh(g, m, n); im.frustumCulled = false; scene.add(im); return im; };
   const rbc = mk(rbcGeo, rbcMat, nR), ldl = mk(ldlGeo, ldlMat, nL), hdl = mk(hdlGeo, hdlMat, nH), tg = mk(tgGeo, tgMat, nT);
   const ldlBand = mk(bandGeo, bandMat, nL), hdlBand = mk(bandGeo, bandMat.clone(), nH);
