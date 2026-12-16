@@ -255,11 +255,13 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .sw-ldl, .sw-hdl { outline: 2px solid #4a8be0aa; outline-offset: -2px; }
   .sw-hdl { width: 10px; height: 10px; }
 
-  .info { position: relative; }
+  /* การ์ดทุกใบซ้อนอยู่ช่องเดียวกัน กล่องเลยสูงเท่าใบที่ยาวที่สุดตลอด: ตอนสลับชนิดอัตโนมัติ เนื้อหาด้านล่างไม่ขยับขึ้นลง
+     (iPhone ไม่ชดเชยตำแหน่งให้เหมือน Chrome คนที่อ่านส่วนถัดไปอยู่จะเห็นหน้าเด้ง) */
+  .info { position: relative; display: grid; }
+  .info > .pane { grid-area: 1 / 1; align-self: start; }
   .pane { display: grid; grid-template-columns: 108px 1fr; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0dcc, #0b0b0bcc); border: 1px solid #ffffff22; backdrop-filter: blur(16px); box-shadow: 0 18px 50px -20px #000; animation: rise .3s ease both; }
-  .pane[hidden] { display: none; }
+  .pane[hidden] { visibility: hidden; animation: none; }
   .pane.intro { display: block; }
-  .pane.intro[hidden] { display: none; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
   .fig { width: 100%; height: auto; }
   .pt { display: block; font-size: 17px; color: #ffd9a0; }
@@ -278,6 +280,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   @media (min-width: 900px) {
     .ui { position: absolute; z-index: 3; left: max(24px, 4vw); bottom: 28px; width: 440px; padding: 0; margin: 0; }
     .tabs { justify-self: start; }
+    .info > .pane { align-self: end; }
   }
   @media (max-width: 460px) {
     .pane { grid-template-columns: 84px 1fr; gap: 10px; padding: 12px; }

@@ -79,7 +79,7 @@ const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
   .cap-t span { font-weight: 300; font-size: clamp(14px, 1.4vw, 18px); }
 
   /* ฉากค้างจอ */
-  .anim { height: 420vh; position: relative; }
+  .anim { height: calc(var(--vh, 1vh) * 420); position: relative; }
   .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; }
   .anim .steps { position: absolute; inset: 0; padding: 0; display: block; }
   .anim .step { position: absolute; inset: 0; width: auto; display: block; pointer-events: none; }
