@@ -25,10 +25,10 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
                   ? <Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="(max-width: 719px) 92vw, 640px" alt="หลังกล่อง BETA OIL ตำแหน่งเลข อย." />
                   : <Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="(max-width: 719px) 92vw, 640px" alt={`เทียบของปลอมกับของแท้: ${s.title} ${s.em}`} />}
                 {s.fda
-                  ? <><i class="ring" style="left:3.5%;top:91.5%;width:28%;height:7.5%"></i><i class="ring" style="left:7%;top:17.5%;width:33%;height:5%"></i></>
+                  ? <i class="ring" style="left:3.5%;top:91.5%;width:28%;height:7.5%"></i>
                   : s.ring && <i class="ring" style={`left:${s.ring[0]}%;top:${s.ring[1]}%;width:${s.ring[2]}%;height:${s.ring[3]}%`}></i>}
                 <b class="badge" aria-hidden="true">{i + 1}</b>
-                <span class="zhint" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>แตะเพื่อซูม</span>
+                <span class={`zhint${s.fda ? ' zr' : ''}`} aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>แตะเพื่อซูม</span>
               </div>
               <div class="cap">
                 <i>จุดที่ {i + 1} จาก {n} · {s.short}</i>
@@ -259,7 +259,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   /* ไม่มี JS / ลดการเคลื่อนไหว: การ์ดเรียงลงมา */
   .slides { list-style: none; margin: 0; padding: 24px 16px 48px; display: grid; gap: 32px; justify-items: center; }
   .slide { display: grid; gap: 12px; justify-items: center; width: min(92vw, 520px); text-align: center; }
-  .card { position: relative; width: 100%; border-radius: 20px; border: 6px solid #fff; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 2px 6px rgb(90 62 10 / .12), 0 24px 48px -12px rgb(90 62 10 / .38); overflow: hidden; }
+  .card { position: relative; width: 100%; padding: 0; border-radius: 20px; border: 6px solid #fff; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 2px 6px rgb(90 62 10 / .12), 0 24px 48px -12px rgb(90 62 10 / .38); overflow: hidden; }
   .card :global(img) { display: block; width: 100%; height: auto; }
   .ring { position: absolute; border: 3px solid #e0271b; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(224 39 27 / .6); pointer-events: none; }
   .badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; font-size: 14px; box-shadow: 0 4px 10px rgb(211 23 15 / .4); }
@@ -376,6 +376,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .card[data-zoom] { cursor: zoom-in; }
   .card[data-zoom]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .zhint { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 999px; background: rgb(30 20 4 / .72); color: #fff; font-size: 12px; font-weight: 600; backdrop-filter: blur(4px); pointer-events: none; }
+  .zhint.zr { left: auto; right: 8px; }
   .anim .zhint { opacity: 0; transition: opacity .3s .5s; }
   .anim .slide.on .zhint { opacity: 1; }
   .anim .slide.on .card { pointer-events: auto; }
