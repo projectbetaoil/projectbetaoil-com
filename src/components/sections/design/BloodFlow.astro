@@ -154,27 +154,39 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting && !booted) { booted = true; boot(); }
     }, { rootMargin: '60% 0px' }).observe(band);
-    // ชี้ให้รู้ว่าแตะได้ (ครั้งเดียวต่อการเข้าเว็บ): ฉากเข้าจอเกินครึ่งแล้วผู้ใช้ยังไม่แตะ → เลือกเม็ดเลือดแดงที่อยู่กลางภาพให้
-    // วงแหวนบางๆ เกาะตัวนั้น และการ์ดเปิดข้อมูล · ไม่เลือก LDL เอง (จะมีคราบพอกขึ้นมาโดยไม่ได้ตั้งใจ)
-    const HINT = 'bf-hint';
-    let seen = false; try { seen = sessionStorage.getItem(HINT) === '1'; } catch { /* ไม่มี storage */ }
-    if (!seen) {
-      const io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        io.disconnect();
-        const tryHint = (n: number) => setTimeout(() => {
-          if (touched || mode !== 'none') return;
-          const w = band.clientWidth, h = band.clientHeight;
-          const pts = scene?.points().filter((q) => q.mode === 'rbc' && q.x > w * 0.3 && q.x < w * 0.7 && q.y > h * 0.25 && q.y < h * 0.75) ?? [];
-          if (!pts.length) { if (n < 6) tryHint(n + 1); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีเม็ดอยู่กลางภาพ ลองใหม่
-          const best = pts.reduce((a, b) => (b.r - Math.abs(b.x - w / 2) * 0.05 > a.r - Math.abs(a.x - w / 2) * 0.05 ? b : a));
-          set('rbc', best.idx);
-          try { sessionStorage.setItem(HINT, '1'); } catch { /* ไม่มี storage */ }
-        }, n ? 500 : 900);
-        tryHint(0);
-      }, { threshold: 0.55 });
-      io.observe(band);
-    }
+    // ชี้ให้รู้ว่าแตะได้ (ทุกครั้งที่เปิดหน้า): ฉากเข้าจอแล้วผู้ใช้ยังไม่แตะ → เลือกให้เอง แล้วสลับไปทีละชนิด
+    // เม็ดเลือดแดง → HDL → ไตรกลีเซอไรด์ (ตัวละ ~3.5 วินาที) วนไปเรื่อยๆ จนกว่าผู้ใช้จะแตะเอง · ไม่เลือก LDL เอง (คราบจะพอกขึ้นมาเอง)
+    // เลื่อนจอเร็ว (ลูกค้าส่วนใหญ่) = เริ่มทันทีตั้งแต่ฉากโผล่มาราว 30% · เลื่อนช้า = รอฉากเข้าจอครึ่งหนึ่ง แล้วรออีกนิด
+    const TOUR: Mode[] = ['rbc', 'hdl', 'tg'];
+    let tourAt = -1, tourT = 0, inView = false;
+    let lastY = scrollY, lastT = performance.now(), speed = 0; // px ต่อ ms
+    addEventListener('scroll', () => {
+      const now = performance.now(), dt = now - lastT;
+      if (dt > 16) { speed = speed * 0.5 + (Math.abs(scrollY - lastY) / dt) * 0.5; lastY = scrollY; lastT = now; }
+    }, { passive: true });
+    const pickCenter = (m: Mode) => { // ไม่เลือกตัวที่ชิดขวา (ป้ายชื่อล้นจอ) หรือใต้การ์ดข้อมูล (จอกว้าง)
+      const w = band.clientWidth, h = band.clientHeight;
+      const pts = scene?.points().filter((q) => q.mode === m && q.x > w * (w > 900 ? 0.38 : 0.22) && q.x < w * (w > 900 ? 0.75 : 0.6) && q.y > h * 0.2 && q.y < h * 0.8) ?? [];
+      return pts.length ? pts.reduce((a, b) => (b.r - Math.abs(b.x - w / 2) * 0.05 > a.r - Math.abs(a.x - w / 2) * 0.05 ? b : a)) : null;
+    };
+    const tourStep = () => {
+      clearTimeout(tourT);
+      if (touched || !inView) return;
+      const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
+      if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
+      tourAt++; set(m, q.idx);
+      tourT = window.setTimeout(tourStep, 3500);
+    };
+    const stopTour = () => { touched = true; clearTimeout(tourT); };
+    band.addEventListener('pointerdown', stopTour);
+    tabs.forEach((t) => t.addEventListener('pointerdown', stopTour));
+    new IntersectionObserver((es) => {
+      const e = es[es.length - 1], r = e.intersectionRatio;
+      const was = inView;
+      inView = e.isIntersecting && r >= (speed > 1 ? 0.3 : 0.55);
+      if (!inView) { clearTimeout(tourT); return; }
+      if (!was && !touched) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, speed > 1 ? 0 : 500); }
+    }, { threshold: [0, 0.3, 0.55] }).observe(band);
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting; band.classList.toggle('live', visible);
       if (visible) anim?.start(); else anim?.stop();
