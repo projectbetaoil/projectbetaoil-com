@@ -4,6 +4,7 @@
 // - ใช้ทันทีตอนฉากใกล้เข้าจอ (รูปเดียว ~16 KB) · เครื่องที่ไหว 3D จะสลับเป็นฉาก 3D เมื่อโหลดเสร็จ
 // - ตำแหน่ง ขนาด ความเร็ว และโหมด (เลือก / จาง / LDL เกาะผนัง) คิดแบบเดียวกับฉาก 3D
 import type { Mode } from './bloodScene';
+import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, type Bead } from './bloodPlaque';
 
 const ATLAS = '/images/design/flow/particles.webp';
 const CELL = 128, FILL = 0.69; // รัศมี 1 หน่วยในรูปแต่ละช่อง = 69% ของครึ่งช่อง (ดู renderSprites)
@@ -11,7 +12,7 @@ const FR = { rbc: [0, 1, 2, 3, 4, 5], ldl: [6, 7], hdl: [8], tg: [9] };
 const VH = 2 * 20 * Math.tan((15 * Math.PI) / 180), CAMZ = 20;
 
 type G = 'rbc' | 'ldl' | 'hdl' | 'tg';
-type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; sx?: number; sy?: number; sr?: number };
+type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number; sx?: number; sy?: number; sr?: number };
 
 export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
@@ -20,7 +21,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   img.onload = () => { if (!running) draw(0); };
 
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-  const n = { rbc: mobile ? 30 : 56, ldl: mobile ? 8 : 12, hdl: mobile ? 8 : 12, tg: mobile ? 5 : 7 };
+  const n = { rbc: mobile ? 30 : 56, ldl: mobile ? 10 : 15, hdl: mobile ? 8 : 12, tg: mobile ? 5 : 7 };
   const size = { rbc: [0.9, 1.1], ldl: [0.6, 0.68], hdl: [0.4, 0.46], tg: [0.85, 1.05] } as Record<G, number[]>;
   const speed = { rbc: 1, ldl: 0.8, hdl: 0.9, tg: 0.7 };
   const ps: P[] = [];
@@ -43,27 +44,80 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
 
   let mode: Mode = 'none';
   const level: Record<G, number> = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }, target = { ...level };
-  const setMode = (m: Mode) => {
+  let pin: P | null = null; // อนุภาคที่ผู้ใช้แตะ (วงแหวนเกาะตัวนี้)
+  const setMode = (m: Mode, idx = -1) => {
+    pin = idx >= 0 ? ps.find((p) => p.g === m && p.i === idx) ?? null : null;
+    if (m === mode) { if (still) draw(0); return; }
     mode = m;
     (Object.keys(target) as G[]).forEach((k) => (target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3));
-    ps.forEach((p) => { if (p.g !== 'ldl') return; if (m === 'ldl' && p.i % 2 === 0) { p.stick = 0.0001; p.tx = -0.75 + (p.i / n.ldl) * 1.5 + rnd(-0.05, 0.05); } else p.stick = undefined; });
+    const pl = m === 'ldl' ? plaqueSpots(n.ldl, sites(), rnd) : [];
+    ps.forEach((p) => { if (p.g !== 'ldl') return; const q = pl[p.i]; if (q) { p.stick = -q.delay; p.tx = q.tx; p.ty = q.ty; p.tz = q.tz; } else p.stick = undefined; });
     if (still) draw(0);
   };
 
   let boost = 0, last = 0, t = 0, running = false, raf = 0;
   const span = () => VW / 2 + 2;
+  let pq = 0, pqE = 0;
+  const sites = () => plaqueSites(VW > VH * 1.4);
+  // คราบ: ชั้นไขมันสีส้มเหลืองตามผนังบนและล่าง ขอบเป็นคลื่น + เม็ดไขมันกลมๆ อัดแน่น (คิดตำแหน่งแบบเดียวกับฉาก 3D)
+  // เม็ดใช้รูปเม็ดเดียวที่วาดเตรียมไว้ครั้งแรก แล้ววางซ้ำด้วย drawImage (เบาสำหรับมือถือ)
+  let beadImg: HTMLCanvasElement | null = null, beads: Bead[] = [], layout = '';
+  const beadSprite = () => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 48;
+    const g = cv.getContext('2d')!, gr = g.createRadialGradient(17, 16, 2, 24, 24, 23);
+    gr.addColorStop(0, '#fffbe2'); gr.addColorStop(0.3, '#fde27c'); gr.addColorStop(0.75, '#efbb45'); gr.addColorStop(1, '#b8741c');
+    g.fillStyle = gr; g.beginPath(); g.arc(24, 24, 23, 0, 6.283); g.fill();
+    return cv;
+  };
+  // วาดคราบลงภาพพักไว้ (offscreen) แล้วแปะทีเดียว: วาดใหม่เฉพาะตอนคราบกำลังหนาขึ้น/หายไป หรือขนาดจอเปลี่ยน
+  let off: HTMLCanvasElement | null = null, offKey = '';
+  function drawPlaque() {
+    if (pqE < 0.004) return;
+    const ss = sites(), sp = span(), vis = Math.min(1, (VW / 2 + 0.5) / sp), rB = half * (mobile ? 0.09 : 0.08);
+    const key = `${ss[0].x}|${VW.toFixed(2)}|${half.toFixed(3)}`;
+    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, mobile ? 240 : 640); }
+    const q = Math.round(pqE * 30) / 30; // ตอนคราบโต วาดภาพพักใหม่แค่ 30 ขั้น (ไม่ใช่ทุกเฟรม) ให้มือถือเบา
+    const d = Math.min(devicePixelRatio, 2), ok = `${key}|${q}|${W}x${H}`;
+    if (!off) off = document.createElement('canvas');
+    if (ok !== offKey) {
+      offKey = ok;
+      const ow = Math.round(W * d), oh = Math.round(H * d);
+      if (off.width !== ow || off.height !== oh) { off.width = ow; off.height = oh; } // ไม่จองหน่วยความจำใหม่ทุกเฟรม
+      const o = off.getContext('2d')!; o.setTransform(d, 0, 0, d, 0, 0); o.clearRect(0, 0, W, H);
+      beadImg ??= beadSprite();
+      const X = (xn: number) => W / 2 + xn * sp * ppw, Y = (y: number) => H / 2 - y * ppw, Mx = mobile ? 48 : 96;
+      for (const side of [1, -1]) {
+        o.beginPath(); o.moveTo(X(-vis), Y(side * (wallY + 0.04)));
+        for (let j = 0; j <= Mx; j++) { const xn = -vis + (2 * vis * j) / Mx; o.lineTo(X(xn), Y(plaqueY(xn, side, 0.88, q, ss, half, wallY))); }
+        o.lineTo(X(vis), Y(side * (wallY + 0.04))); o.closePath();
+        const g = o.createLinearGradient(0, Y(side * wallY), 0, Y(side * half * 0.3));
+        g.addColorStop(0, '#a85a12'); g.addColorStop(0.5, '#d98a1c'); g.addColorStop(1, '#eba43a');
+        o.fillStyle = g; o.fill();
+      }
+      const grow = Math.min(1, 0.3 + q * 0.9);
+      for (const b of beads) {
+        const r = rB * b.r * grow * ppw * (CAMZ / (CAMZ - b.z));
+        o.globalAlpha = 0.86 + b.c * 0.14;
+        o.drawImage(beadImg, X(b.x) - r, Y(plaqueY(b.x, b.side, b.f, q, ss, half, wallY)) - r, 2 * r, 2 * r);
+      }
+    }
+    c.drawImage(off, 0, 0, W, H);
+  }
+
   function step(p: P, dt: number) {
     const depth = 0.55 + ((p.z + 6) / 9.5) * 0.6;
     if (p.stick !== undefined) {
-      p.stick = Math.min(1, p.stick + dt * 0.5);
-      const e = 1 - Math.pow(1 - p.stick, 3);
-      p.x += ((p.tx ?? 0) - p.x) * Math.min(1, dt * 1.8);
-      p.y += (1.08 - p.y) * e * Math.min(1, dt * 2.2);
-      p.z += (1.5 - p.z) * Math.min(1, dt * 1.5);
+      p.stick = Math.min(1, p.stick + dt * 0.45);
+      const e = p.stick <= 0 ? 0 : 1 - Math.pow(1 - p.stick, 3);
+      p.x += ((p.tx ?? 0) - p.x) * e * Math.min(1, dt * 1.6);
+      const side = Math.sign(p.ty ?? 1), yT = side * (Math.abs(p.ty ?? 1) - bulge(p.x, side, pqE, sites()));
+      p.y += (yT - p.y) * e * Math.min(1, dt * 2);
+      p.z += ((p.tz ?? 1.5) - p.z) * e * Math.min(1, dt * 1.4);
+      p.rz += p.wz * dt * 0.15;
     } else {
-      p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * dt * 4) / span();
+      p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * flowSpeed(p.x, pqE, sites()) * dt * 4) / span();
       if (p.x > 1) { p.x = -1; p.y = rnd(-1, 1); }
-      if (p.y > 1) p.y += (0.6 - p.y) * dt;
+      if (Math.abs(p.y) > 1) p.y += (Math.sign(p.y) * 0.6 - p.y) * dt;
       p.rx += p.wx * dt; p.ry += p.wy * dt; p.rz += p.wz * dt;
     }
   }
@@ -72,13 +126,18 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     boost *= Math.pow(0.25, dt);
     (Object.keys(level) as G[]).forEach((k) => (level[k] += (target[k] - level[k]) * (still ? 1 : Math.min(1, dt * 5))));
     c.clearRect(0, 0, W, H);
+    pq = still ? (mode === 'ldl' ? 1 : 0) : stepPlaque(pq, mode === 'ldl', dt); pqE = ease(pq);
+    drawPlaque();
     ps.sort((a, b) => a.z - b.z);
     const ready = img.complete && img.naturalWidth > 0;
     for (const p of ps) {
       step(p, dt);
       const lv = level[p.g], f = CAMZ / (CAMZ - p.z);
-      const wob = Math.sin(t * 1.1 + p.ph) * 0.06;
-      const yw = Math.max(-1.1, Math.min(1.1, p.y + wob)) * (p.g === 'ldl' && p.stick !== undefined ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
+      const wob = Math.sin(t * 1.1 + p.ph) * 0.06 * (p.stick !== undefined && p.stick > 0 ? 1 - p.stick : 1);
+      const stuck = p.g === 'ldl' && p.stick !== undefined;
+      let yn = Math.max(-1.1, Math.min(1.1, p.y + wob));
+      if (!stuck && pqE > 0) { const L = lumen(p.x, pqE, sites()); yn = L.lo + ((yn / 1.1 + 1) / 2) * (L.hi - L.lo); } // บีบเข้าช่องที่เหลือ
+      const yw = yn * (stuck ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
       const x = W / 2 + p.x * span() * ppw * f, y = H / 2 - yw * ppw * f;
       const r = R * p.s * (lv > 1 ? 1 + (lv - 1) * (p.g === 'rbc' ? 0.2 : 0.6) : 1) * ppw * f;
       p.sx = x; p.sy = y; p.sr = r;
@@ -109,19 +168,28 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (mode === 'none') { opt.onFocus(0, 0, 0, false); return; }
     let best: P | null = null, bd = 1e9;
     const aim = VW > VH * 1.4 ? 0.3 : 0;
-    for (const p of ps) if (p.g === mode) { const d = Math.abs(p.x - aim) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = p; } }
+    if (pin && pin.g === mode && Math.abs(pin.x) < 0.97) best = pin; else { pin = null;
+    for (const p of ps) if (p.g === mode) { const d = Math.abs(p.x - aim) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = p; } } }
     if (best?.sx !== undefined) opt.onFocus(best.sx, best.sy!, best.sr! * 1.25, true);
   }
   const loop = (ms: number) => { if (!running) return; draw(ms); raf = requestAnimationFrame(loop); };
-  const pick = (cx: number, cy: number): Mode | null => {
-    const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
-    for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; if (p.sx !== undefined && Math.hypot(p.sx - x, p.sy! - y) < Math.max(p.sr!, 14)) return p.g; }
-    return null;
+  // แตะ: ดูทุกตัวบนจอ ซ้อนกันเลือกตัวหน้าสุด · ตัวเล็ก/ไกลได้ระยะแตะขั้นต่ำ 22px (มือถือ 26px)
+  const pick = (cx: number, cy: number): { mode: Mode; idx: number } | null => {
+    const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, minR = mobile ? 26 : 22;
+    let best: P | null = null, bn = 1e9, inside = false;
+    for (let i = ps.length - 1; i >= 0; i--) { // วาดจากไกลไปใกล้ ไล่จากท้าย = ตัวหน้าสุดก่อน
+      const p = ps[i]; if (p.sx === undefined) continue;
+      const d = Math.hypot(p.sx - x, p.sy! - y);
+      if (d < p.sr!) { best = p; inside = true; break; }
+      if (!inside && d < Math.max(minR, p.sr! * 1.3) && d - p.sr! < bn) { bn = d - p.sr!; best = p; }
+    }
+    return best ? { mode: best.g, idx: best.i } : null;
   };
 
   draw(0);
   return {
     setMode, pick,
+    points: () => ps.filter((p) => p.sx !== undefined).map((p) => ({ mode: p.g as Mode, idx: p.i, x: p.sx!, y: p.sy!, r: p.sr! })),
     kick() { boost = 1; },
     start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
     stop() { running = false; cancelAnimationFrame(raf); },
