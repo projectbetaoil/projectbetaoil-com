@@ -115,14 +115,20 @@ export const marquee = ['ข้าวสีนิล', 'งานวิจัย
 // เช็กของแท้ทีละจุด (GenuineSteps) · img = รูปเทียบของปลอม/ของแท้ใน public/images/design/genuine/
 // fda: true = ขั้นนี้แสดงเลข อย. พร้อมลิงก์ตรวจ แทนรูป
 export const genuineSteps = [
-  { img: 'box-color', title: 'กล่องของแท้', em: 'สีอ่อนกว่า', sub: 'ของปลอมสีเหลืองเข้มกว่า' },
-  { img: 'box-back-text', title: 'พลิกหลังกล่อง ของปลอมพิมพ์', em: '“ร่า” แทน “รำ”', sub: 'ดูบรรทัดน้ำมันรำข้าว' },
-  { fda: true, title: 'เลข อย.', em: '13-1-01566-5-0001', sub: 'นำเลขไปตรวจกับ อย. ได้เอง' },
-  { img: 'inner-pouch', title: 'ซองด้านในของแท้', em: 'สีเข้มกว่า', sub: 'สังเกตสีเหลืองและตัวหนังสือ OIL' },
-  { img: 'desiccant', title: 'ซองกันชื้นของแท้', em: 'เป็นซองใส', sub: 'ของปลอมเป็นซองขาวตัวหนังสือเขียว' },
-  { img: 'blister-emboss', title: 'แผงของแท้', em: 'ปั๊มนูนวันหมดอายุ', sub: 'ลูบแล้วรู้สึกได้' },
-  { img: 'parcel-compare', title: 'ของแท้ส่งด้วย', em: 'กล่อง HOPEFUL', sub: 'ได้ซองไปรษณีย์ธรรมดา ให้เช็กกับผู้ขายทันที', after: 'เท่านั้น' },
-] as { img?: string; fda?: boolean; title: string; em: string; sub: string; after?: string }[];
+  { short: 'สีกล่อง', img: 'box-color', title: 'กล่องของแท้', em: 'สีอ่อนกว่า', sub: 'ของปลอมสีเหลืองเข้มกว่า', ring: [51, 26, 47, 62] },
+  { short: 'ตัวอักษร', img: 'box-back-text', title: 'พลิกหลังกล่อง ของปลอมพิมพ์', em: '“ร่า” แทน “รำ”', sub: 'ดูบรรทัดน้ำมันรำข้าว', ring: [63, 48, 16, 28] },
+  { short: 'เลข อย.', fda: true, title: 'เลข อย.', em: '13-1-01566-5-0001', sub: 'นำเลขไปตรวจกับ อย. ได้เอง' },
+  { short: 'ซองใน', img: 'inner-pouch', title: 'ซองด้านในของแท้', em: 'สีเข้มกว่า', sub: 'สังเกตสีเหลืองและตัวหนังสือ OIL', ring: [54, 46, 20, 34] },
+  { short: 'ซองกันชื้น', img: 'desiccant', title: 'ซองกันชื้นของแท้', em: 'เป็นซองใส', sub: 'ของปลอมเป็นซองขาวตัวหนังสือเขียว', ring: [48, 17, 27, 79] },
+  { short: 'แผงยา', img: 'blister-emboss', title: 'แผงของแท้', em: 'ปั๊มนูนวันหมดอายุ', sub: 'ลูบแล้วรู้สึกได้', ring: [58, 78, 36, 15] },
+  { short: 'กล่องส่ง', img: 'parcel-compare', title: 'ของแท้ส่งด้วย', em: 'กล่อง HOPEFUL', sub: 'ได้ซองไปรษณีย์ธรรมดา ให้เช็กกับผู้ขายทันที', after: 'เท่านั้น', ring: [51, 20, 44, 58] },
+] as { short: string; img?: string; fda?: boolean; title: string; em: string; sub: string; after?: string; ring?: [number, number, number, number] }[];
+// ring = กรอบชี้จุดที่ต่างบนฝั่งของแท้ [ซ้าย, บน, กว้าง, สูง] เป็น % ของรูป
+// ขั้นตรวจเลข อย. ด้วยตัวเอง (ช่องทางจากเว็บ อย.: oryor.com, แอป ORYOR Smart, LINE @FDAthai, สายด่วน 1556)
+export const fdaVerify = {
+  steps: ['เปิดหน้าตรวจเลขผลิตภัณฑ์ของ อย.', 'วางเลข อย. ที่คัดลอกไว้ แล้วกดค้นหา', 'ดูว่าชื่อสินค้าและผู้ผลิตตรงกับบนกล่อง'],
+  other: 'หรือแอดไลน์ @FDAthai · โทรสายด่วน อย. 1556',
+};
 export const oryorCheckUrl = 'https://oryor.com/check-product-serial';
 
 // เทียบไขมันในน้ำมันที่ใช้ทำอาหาร (FatCompare) · เลื่อนจอแล้วกราฟเปลี่ยนเอง แตะชื่อน้ำมันเพื่อข้ามไปได้
