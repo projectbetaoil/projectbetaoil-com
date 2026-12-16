@@ -65,6 +65,21 @@ export const labReport = {
 // ลิงก์ตรวจเลข อย. ด้วยตัวเอง (ปุ่ม "เช็คผ่านเว็บไซต์ด้วยตัวเอง") TODO: ยืนยันลิงก์หน้าค้นหาของ อย.
 export const fdaCheckUrl = null as string | null;
 
+// ผลค้นเลข อย. จากหน้าตรวจเลขผลิตภัณฑ์ของ อย. (oryor.com/check-product-serial) คัดลอกตามที่ระบบ อย. แสดง
+// รูปหน้าจอผลค้น: public/images/design/fda/oryor-result.* (ไม่รวมแถวที่อยู่/เบอร์โทรผู้ผลิต)
+// ตรวจซ้ำเป็นระยะ แล้วแก้ checkedAt + ถ่ายรูปใหม่ ถ้าสถานะเปลี่ยนต้องแก้ทันที
+export const fdaRecord = {
+  number: '13-1-01566-5-0001',
+  status: 'สถานะผลิตภัณฑ์ (คงอยู่) · สถานะสถานที่ (คงอยู่)',
+  statusShort: 'คงอยู่',
+  type: 'อาหาร (สบ.5/สบ.7)',
+  nameTh: 'ผลิตภัณฑ์เสริมอาหาร เบต้า ออยล์',
+  nameEn: 'Beta Oil Dietary Supplement Product',
+  licensee: 'บริษัท โอดี อินโนวาคอสเม็กซ์ จำกัด',
+  checkedAt: '16 ธันวาคม 2569',
+  source: 'oryor.com (สำนักงานคณะกรรมการอาหารและยา)',
+};
+
 export const product = {
   slug: 'beta-oil',
   name: 'BetaOil ผลิตภัณฑ์เสริมอาหาร เบต้าออยล์',
