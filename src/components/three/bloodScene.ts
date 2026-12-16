@@ -1,0 +1,264 @@
+// ฉาก 3D ในเส้นเลือด (Three.js ล้วน) วางทับรูปเส้นเลือดของทีมดีไซน์ (พื้นหลังโปร่งใส)
+// - เม็ดเลือดแดง = โมเดลจานเว้าสองด้าน (สมการ Evans–Fung) ใช้ InstancedMesh วาดทีเดียวทั้งหมด
+// - LDL / HDL = อนุภาคกลมผิวขรุขระ มีแถบโปรตีนพันรอบ (HDL เล็กกว่า) · ไตรกลีเซอไรด์ = หยดไขมันใสสีทอง
+// - setMode(): อันที่เลือกสว่างขึ้น อันอื่นจางลง · โหมด LDL: อนุภาคครึ่งหนึ่งลอยไปเกาะผนังด้านบน (เห็นการพอก)
+// - วาดเฉพาะตอนอยู่บนจอ (start/stop) · มือถือลดจำนวนและความละเอียด · ลดการเคลื่อนไหว = วาดภาพนิ่งภาพเดียว
+// skill ที่ใช้: threejs-fundamentals, threejs-performance
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
+  Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
+  PMREMGenerator, Raycaster, Fog, Mesh, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
+} from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
+type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number };
+
+/** โปรไฟล์เม็ดเลือดแดง (ครึ่งตัด) รัศมี 1 หนา ~0.28 เว้ากลาง ~0.1 แล้วหมุนรอบแกนเป็นจาน */
+function rbcGeometry(seg: number) {
+  const pts: Vector2[] = [];
+  const h = (r: number) => 0.5 * Math.sqrt(Math.max(0, 1 - r * r)) * (0.207 + 2.003 * r * r - 1.123 * r ** 4);
+  const N = 22;
+  for (let i = 0; i <= N; i++) { const r = Math.sin((i / N) * Math.PI / 2); pts.push(new Vector2(r, h(r))); }
+  for (let i = N - 1; i >= 0; i--) { const r = Math.sin((i / N) * Math.PI / 2); pts.push(new Vector2(r, -h(r))); }
+  pts[0].x = 0.0001; pts[pts.length - 1].x = 0.0001;
+  const g = new LatheGeometry(pts, seg);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** ทรงกลมผิวขรุขระเล็กน้อย (หัวฟอสโฟลิพิดรอบอนุภาค) */
+function bumpySphere(detail: number, amp: number) {
+  const g = new IcosahedronGeometry(1, detail);
+  const p = g.attributes.position, v = new Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const n = Math.sin(v.x * 17.1 + v.y * 3.3) * Math.sin(v.y * 15.7 + v.z * 5.1) * Math.sin(v.z * 16.3 + v.x * 4.7);
+    v.multiplyScalar(1 + amp * n);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+
+/** แสงและแสงสะท้อนที่ใช้ร่วมกัน (ฉากจริง + ตอนเรนเดอร์รูปสำรอง) */
+function setupLook(renderer: WebGLRenderer, scene: Scene) {
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  scene.environmentIntensity = 0.35;
+  scene.add(new HemisphereLight(0xffd6c8, 0x3a0204, 1.1));
+  const key = new DirectionalLight(0xfff0e0, 2.2); key.position.set(-4, 6, 8); scene.add(key);
+  const rim = new DirectionalLight(0xff6a5a, 1.6); rim.position.set(5, -2, -6); scene.add(rim);
+}
+function makeMats() {
+  const rbcMat = new MeshPhysicalMaterial({ color: 0xb0141b, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 1, sheenColor: new Color(0xff7a6a), sheenRoughness: 0.45, emissive: 0x2a0000, emissiveIntensity: 1, transparent: true });
+  const lipid = (c: number, e: number, rough: number) => new MeshPhysicalMaterial({ color: c, roughness: rough, clearcoat: 0.9, clearcoatRoughness: 0.15, emissive: e, emissiveIntensity: 0.35, transparent: true, opacity: 0.95 });
+  const ldlMat = lipid(0xe39a2d, 0x6a3a00, 0.45);
+  const hdlMat = lipid(0xf3e3a6, 0x5a4a20, 0.4);
+  const tgMat = new MeshPhysicalMaterial({ color: 0xf5c542, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, ior: 1.47, emissive: 0x7a4f00, emissiveIntensity: 0.45, transparent: true, opacity: 0.82 });
+  const bandMat = new MeshPhysicalMaterial({ color: 0x3f7fd0, roughness: 0.5, emissive: 0x0a2040, emissiveIntensity: 0.6, transparent: true });
+  return { rbcMat, ldlMat, hdlMat, tgMat, bandMat };
+}
+function makeGeos(hi: boolean) {
+  const mobile = !hi;
+  const rbcGeo = rbcGeometry(mobile ? 28 : 44);
+  const ldlGeo = bumpySphere(mobile ? 3 : 4, 0.05), hdlGeo = bumpySphere(mobile ? 2 : 3, 0.06);
+  const tgGeo = new SphereGeometry(1, mobile ? 24 : 36, mobile ? 16 : 24);
+  const bandGeo = new TorusGeometry(1.02, 0.1, 8, mobile ? 28 : 40);
+  return { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo };
+}
+
+/** รูปสำรองสำหรับเครื่องที่ไม่ใช้ 3D: เรนเดอร์อนุภาคจากฉากนี้ทีละตัวบนพื้นโปร่งใส เรียงเป็นแถวเดียว
+ *  เม็ดเลือดแดง 6 มุม (หน้าตรง → ด้านข้าง), LDL 2 มุม, HDL 1, ไตรกลีเซอไรด์ 1 · ใช้ผ่านหน้า /lab/blood-sprites/ + scripts/blood-sprites.mjs */
+export const SPRITES = { size: 128, rbc: [0, 1, 2, 3, 4, 5], ldl: [6, 7], hdl: [8], tg: [9], count: 10 };
+export function renderSprites() {
+  const S = SPRITES.size, canvas = document.createElement('canvas');
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(S * SPRITES.count, S, false);
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = SRGBColorSpace;
+  renderer.setScissorTest(true);
+  const scene = new Scene(); setupLook(renderer, scene);
+  const m = makeMats(), g = makeGeos(true);
+  for (const k of ['rbcMat', 'ldlMat', 'hdlMat', 'tgMat', 'bandMat'] as const) { m[k].transparent = false; m[k].opacity = 1; }
+  m.tgMat.transparent = true; m.tgMat.opacity = 0.88;
+  const cam = new PerspectiveCamera(20, 1, 0.1, 50); cam.position.set(0, 0, 8.2); // รัศมี 1 หน่วย = 69% ของครึ่งช่อง (ฉากสำรองใช้ค่านี้คำนวณขนาด)
+  const frames: [BufferGeometry, MeshPhysicalMaterial, number, boolean][] = [
+    ...[0, 22, 42, 60, 75, 88].map((a) => [g.rbcGeo, m.rbcMat, a, false] as [BufferGeometry, MeshPhysicalMaterial, number, boolean]),
+    [g.ldlGeo, m.ldlMat, 20, true], [g.ldlGeo, m.ldlMat, 70, true], [g.hdlGeo, m.hdlMat, 35, true], [g.tgGeo, m.tgMat, 0, false],
+  ];
+  frames.forEach(([geo, mat, deg, band], i) => {
+    scene.clear(); setupLook(renderer, scene);
+    const mesh = new Mesh(geo, mat); mesh.rotation.set(MathUtils.degToRad(deg) - Math.PI / 2, 0, 0.25); scene.add(mesh);
+    // เม็ดเลือดแดง: แกนจานชี้เข้าหากล้องที่มุม 0 (เห็นหน้าเว้า) แล้วค่อยๆ เอียงจนเห็นด้านข้าง
+    if (geo === g.rbcGeo) mesh.rotation.set(MathUtils.degToRad(90 - deg), 0, 0);
+    if (band) { const b = new Mesh(g.bandGeo, m.bandMat); b.rotation.copy(mesh.rotation); scene.add(b); }
+    renderer.setViewport(i * S, 0, S, S); renderer.setScissor(i * S, 0, S, S);
+    renderer.render(scene, cam);
+  });
+  return canvas.toDataURL('image/png');
+}
+
+export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
+  const { mobile, still } = opt;
+  const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: 'default' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = SRGBColorSpace;
+
+  const scene = new Scene();
+  setupLook(renderer, scene);
+  scene.fog = new Fog(0x2a0405, 18, 34); // ยิ่งไกลยิ่งกลืนเป็นสีเลือดเข้ม ให้ความลึก
+  const glow = new PointLight(0xffb070, 0, 14, 1.6); glow.position.set(0, 0, 5); scene.add(glow);
+
+  const camera = new PerspectiveCamera(30, 1, 0.1, 60);
+  camera.position.set(0, 0, 20);
+  const VH = 2 * 20 * Math.tan(MathUtils.degToRad(15)); // ความสูงภาพที่ระนาบ z=0 (หน่วยโลก)
+
+  // ----- วัสดุ -----
+  const { rbcMat, ldlMat, hdlMat, tgMat, bandMat } = makeMats();
+
+  // ----- กลุ่มอนุภาค -----
+  const nR = mobile ? 30 : 56, nL = mobile ? 8 : 12, nH = mobile ? 8 : 12, nT = mobile ? 5 : 7;
+  const { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo } = makeGeos(!mobile);
+  const mk = (g: BufferGeometry, m: MeshPhysicalMaterial, n: number) => { const im = new InstancedMesh(g, m, n); im.frustumCulled = false; scene.add(im); return im; };
+  const rbc = mk(rbcGeo, rbcMat, nR), ldl = mk(ldlGeo, ldlMat, nL), hdl = mk(hdlGeo, hdlMat, nH), tg = mk(tgGeo, tgMat, nT);
+  const ldlBand = mk(bandGeo, bandMat, nL), hdlBand = mk(bandGeo, bandMat.clone(), nH);
+
+  let VW = VH, half = 2, wallY = 2.3, R = 0.45;
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const spawn = (n: number, size: () => number, speed: number): P[] => Array.from({ length: n }, () => {
+    const z = rnd(-6, 3.5);
+    return { x: rnd(-1, 1), y: rnd(-1, 1), z, s: size(), v: speed * rnd(0.75, 1.25), rx: rnd(0, 6.3), ry: rnd(0, 6.3), rz: rnd(0, 6.3), wx: rnd(-0.6, 0.6), wy: rnd(-0.5, 0.5), ph: rnd(0, 6.3) };
+  });
+  const groups = {
+    rbc: { mesh: rbc, ps: spawn(nR, () => rnd(0.9, 1.1), 1), mat: rbcMat },
+    ldl: { mesh: ldl, ps: spawn(nL, () => rnd(0.6, 0.68), 0.8), mat: ldlMat, band: ldlBand },
+    hdl: { mesh: hdl, ps: spawn(nH, () => rnd(0.4, 0.46), 0.9), mat: hdlMat, band: hdlBand },
+    tg: { mesh: tg, ps: spawn(nT, () => rnd(0.85, 1.05), 0.7), mat: tgMat },
+  };
+  // x, y ของอนุภาคเก็บเป็นสัดส่วน -1..1 แล้วค่อยแปลงเป็นหน่วยโลกตามขนาดจอ (ปรับขนาดจอแล้วไม่ต้องสุ่มใหม่)
+  for (const g of Object.values(groups)) g.ps.forEach((p) => (p.x = rnd(-1, 1)));
+
+  const size = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    VW = VH * camera.aspect;
+    // รูปเส้นเลือด (1672×941) ครอปแบบ cover: ช่องในท่อกว้าง ~±16% ของความสูงรูป
+    const ihFrac = Math.max(1, (w * 941 / 1672) / h);
+    half = 0.155 * ihFrac * VH; wallY = 0.175 * ihFrac * VH;
+    R = Math.min(0.7, half * 0.23);
+  };
+  size();
+  const ro = new ResizeObserver(() => { size(); if (!running) draw(0); });
+  ro.observe(canvas);
+
+  // ----- โหมด / ไฮไลต์ -----
+  let mode: Mode = 'none';
+  const level = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }; // 1 = ปกติ, >1 = ถูกเลือก, <1 = จาง
+  const target = { ...level };
+  const setMode = (m: Mode) => {
+    mode = m;
+    for (const k of Object.keys(target) as (keyof typeof target)[]) target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3;
+    // LDL: ครึ่งหนึ่งไปเกาะผนังด้านบน (กระจายตามแนวยาวบนจอ)
+    groups.ldl.ps.forEach((p, i) => { if (m === 'ldl' && i % 2 === 0) { p.stick = 0.0001; p.tx = -0.75 + (i / nL) * 1.5 + rnd(-0.05, 0.05); } else p.stick = undefined; });
+    if (still) draw(0);
+  };
+
+  // ----- วาด -----
+  const o = new Object3D(), v3 = new Vector3();
+  let boost = 0, last = 0, t = 0, running = false, raf = 0;
+  const span = () => VW / 2 + 2;
+  function place(g: keyof typeof groups, dt: number) {
+    const G = groups[g], lv = level[g], ps = G.ps;
+    const sc = g === 'rbc' ? R : R * 1.0;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      const depth = MathUtils.mapLinear(p.z, -6, 3.5, 0.55, 1.15);
+      if (p.stick !== undefined) {
+        // ลอยไปเกาะผนังด้านบนแล้วนิ่ง
+        p.stick = Math.min(1, p.stick + dt * 0.5);
+        const e = 1 - Math.pow(1 - p.stick, 3);
+        p.x += ((p.tx ?? 0) - p.x) * Math.min(1, dt * 1.8);
+        p.y += (1.08 - p.y) * e * Math.min(1, dt * 2.2);
+        p.z += (1.5 - p.z) * Math.min(1, dt * 1.5);
+      } else {
+        p.x += (p.v * (0.11 + depth * 0.05) * (1 + boost * 2.2) * dt * 4) / span();
+        if (p.x > 1) { p.x = -1; p.y = rnd(-1, 1); }
+        if (p.y > 1) p.y += (0.6 - p.y) * dt; // กลับเข้าท่อหลังปล่อยจากผนัง
+        p.rx += p.wx * dt; p.ry += p.wy * dt;
+      }
+      const wob = Math.sin(t * 1.1 + p.ph) * 0.06;
+      const x = p.x * span(), y = MathUtils.clamp(p.y + wob, -1.1, 1.1) * (g === 'ldl' && p.stick !== undefined ? wallY - R * p.s * 0.9 : half - R * p.s * 0.5);
+      const s = sc * p.s * (lv > 1 ? 1 + (lv - 1) * (g === 'rbc' ? 0.2 : 0.6) : 1);
+      o.position.set(x, y, p.z);
+      o.rotation.set(p.rx, p.ry, p.rz);
+      o.scale.setScalar(s);
+      if (g === 'rbc') o.scale.set(s, s, s);
+      o.updateMatrix();
+      G.mesh.setMatrixAt(i, o.matrix);
+      if ('band' in G && G.band) G.band.setMatrixAt(i, o.matrix);
+    }
+    G.mesh.instanceMatrix.needsUpdate = true;
+    if ('band' in G && G.band) G.band.instanceMatrix.needsUpdate = true;
+  }
+  function tint(dt: number) {
+    for (const k of Object.keys(level) as (keyof typeof level)[]) {
+      level[k] += (target[k] - level[k]) * Math.min(1, dt * 5);
+      const G = groups[k], lv = level[k];
+      G.mat.opacity = k === 'rbc' ? Math.min(1, 0.25 + lv * 0.75) : Math.min(k === 'tg' ? 0.82 : 0.95, 0.15 + lv * 0.8);
+      G.mat.emissiveIntensity = (k === 'rbc' ? 1 : 0.35) * (lv > 1 ? 1 + (lv - 1) * 3 : lv);
+      if ('band' in G && G.band) (G.band.material as MeshPhysicalMaterial).opacity = Math.min(1, 0.15 + lv * 0.85);
+    }
+    glow.intensity += ((mode === 'none' || mode === 'rbc' ? 0 : 1.2) - glow.intensity) * Math.min(1, dt * 4);
+  }
+  // หาอนุภาคที่เลือกซึ่งอยู่ใกล้กลางจอที่สุด เพื่อวางวงแหวนป้ายชื่อ
+  function focus() {
+    if (!opt.onFocus) return;
+    if (mode === 'none') { opt.onFocus(0, 0, 0, false); return; }
+    const G = groups[mode];
+    let best = -1, bd = 1e9;
+    G.ps.forEach((p, i) => { const d = Math.abs(p.x - (VW > VH * 1.4 ? 0.3 : 0)) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = i; } });
+    if (best < 0) return;
+    const m = new Object3D(); G.mesh.getMatrixAt(best, m.matrix); m.matrix.decompose(m.position, m.quaternion, m.scale);
+    v3.copy(m.position).project(camera);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const dist = camera.position.z - m.position.z, pxPerUnit = h / (2 * dist * Math.tan(MathUtils.degToRad(15)));
+    opt.onFocus((v3.x * 0.5 + 0.5) * w, (-v3.y * 0.5 + 0.5) * h, m.scale.x * pxPerUnit * 1.25, true);
+  }
+  function draw(ms: number) {
+    const dt = last ? Math.min(0.05, (ms - last) / 1000) : 0.016; last = ms; t += dt;
+    boost *= Math.pow(0.25, dt);
+    tint(still ? 1 : dt);
+    (['rbc', 'tg', 'ldl', 'hdl'] as const).forEach((g) => place(g, still ? 0 : dt));
+    renderer.render(scene, camera);
+    focus();
+  }
+  const loop = (ms: number) => { if (!running) return; draw(ms); raf = requestAnimationFrame(loop); };
+
+  // แตะอนุภาคในฉาก = เลือกชนิดนั้น
+  const ray = new Raycaster(), ndc = new Vector2();
+  const pick = (cx: number, cy: number): Mode | null => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects([tg, ldl, hdl, rbc], false)[0];
+    if (!hit) return null;
+    return hit.object === tg ? 'tg' : hit.object === ldl ? 'ldl' : hit.object === hdl ? 'hdl' : 'rbc';
+  };
+
+  // วาดภาพแรกทันที
+  draw(0);
+  return {
+    setMode,
+    pick,
+    kick() { boost = 1; },
+    start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
+    stop() { running = false; cancelAnimationFrame(raf); },
+    dispose() { this.stop(); ro.disconnect(); renderer.dispose(); },
+  };
+}
