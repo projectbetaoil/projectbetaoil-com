@@ -78,13 +78,13 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     </div>
   </div>
 
-  <dialog class="zoom" aria-label="ซูมดูรายละเอียด" data-src={JSON.stringify(genuineSteps.map((s) => ({ src: s.fda ? '/images/design/unbox/box-back-zoom' : `/images/design/genuine/${s.img}@3x`, t: `${s.title} ${s.em}${s.after ? ` ${s.after}` : ''}`, fda: !!s.fda })))}>
+  <dialog class="zoom" aria-label="ซูมดูรายละเอียด" data-src={JSON.stringify(genuineSteps.map((s) => ({ src: s.fda ? '/images/design/unbox/box-back-zoom' : `/images/design/genuine/${s.img}@3x`, t: `${s.title} ${s.em}${s.after ? ` ${s.after}` : ''}`, fda: !!s.fda, ring: s.fda ? [3.5, 91.5, 28, 7.5] : s.ring })))}>
     <div class="zbar"><b class="zt"></b><button type="button" class="x" data-zclose aria-label="ปิด">✕</button></div>
-    <div class="zv"><picture><source type="image/avif" /><img alt="" draggable="false" /></picture></div>
+    <div class="zv"><div class="zin"><picture><source type="image/avif" /><img alt="" draggable="false" /></picture><i class="zring"></i></div></div>
     <div class="zctl">
       <span class="zside"><button type="button" data-zside="0">✕ ของปลอม</button><button type="button" data-zside="1">✓ ของแท้</button></span>
-      <span class="zpm"><button type="button" data-zstep="-1" aria-label="ซูมออก">−</button><button type="button" data-zfit aria-label="ดูทั้งภาพ">ทั้งภาพ</button><button type="button" data-zstep="1" aria-label="ซูมเข้า">+</button></span>
-      <small>ถ่างนิ้ว หรือแตะสองครั้งเพื่อซูม · ลากเพื่อเลื่อนดู</small>
+      <span class="zpm"><button type="button" data-zstep="-1" aria-label="ซูมออก">−</button><button type="button" data-zfit aria-label="ดูทั้งภาพ">ดูทั้งภาพ</button><button type="button" data-zstep="1" aria-label="ซูมเข้า">+</button></span>
+      <small>เปิดมาที่จุดสังเกตให้แล้ว · ถ่างนิ้วหรือแตะสองครั้งเพื่อซูม · ลากเพื่อเลื่อนดู</small>
     </div>
   </dialog>
 
@@ -126,8 +126,8 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     });
     // หน้าต่างซูมรูป: แตะการ์ดเพื่อเปิด · ถ่างนิ้ว / แตะสองครั้ง / ปุ่ม +− · เลื่อนดูด้วยการลาก (scroll ของเบราว์เซอร์เอง ลื่นบนมือถือ)
     const zd = sec.querySelector<HTMLDialogElement>('.zoom')!;
-    const items = JSON.parse(zd.dataset.src!) as { src: string; t: string; fda: boolean }[];
-    const zv = zd.querySelector<HTMLElement>('.zv')!, zimg = zd.querySelector('img')!, zsrc = zd.querySelector('source')!;
+    const items = JSON.parse(zd.dataset.src!) as { src: string; t: string; fda: boolean; ring?: number[] }[];
+    const zv = zd.querySelector<HTMLElement>('.zv')!, zin = zd.querySelector<HTMLElement>('.zin')!, zimg = zd.querySelector('img')!, zsrc = zd.querySelector('source')!, zring = zd.querySelector<HTMLElement>('.zring')!;
     const MAX = 3;
     let z = 1, base = 0;
     // ขนาดตอนดูทั้งภาพ: พอดีกรอบ แต่ไม่ขยายเกิน 2.2 เท่าของไฟล์จริง (รูปจากดีไซเนอร์ไฟล์เล็ก ขยายมากจะแตก)
@@ -137,9 +137,9 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     };
     const setZ = (nz: number, cx = zv.clientWidth / 2, cy = zv.clientHeight / 2) => {
       nz = Math.max(1, Math.min(MAX, nz));
-      const fx = (zv.scrollLeft + cx) / zimg.offsetWidth, fy = (zv.scrollTop + cy) / zimg.offsetHeight;
-      z = nz; zimg.style.width = `${Math.round(base * z)}px`;
-      zv.scrollLeft = fx * zimg.offsetWidth - cx; zv.scrollTop = fy * zimg.offsetHeight - cy;
+      const fx = (zv.scrollLeft + cx) / zin.offsetWidth, fy = (zv.scrollTop + cy) / zin.offsetHeight;
+      z = nz; zin.style.width = `${Math.round(base * z)}px`;
+      zv.scrollLeft = fx * zin.offsetWidth - cx; zv.scrollTop = fy * zin.offsetHeight - cy;
       zd.classList.toggle('zoomed', z > 1.01);
     };
     const openZoom = (i: number) => {
@@ -149,11 +149,25 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       zd.classList.toggle('nofk', it.fda);
       z = 1; zd.classList.remove('zoomed');
       zd.showModal();
-      const show = () => { fit(); zimg.style.width = `${Math.round(base)}px`; zv.scrollTo(0, 0); };
+      // เปิดมาแล้วซูมไปที่จุดไฮไลต์ (กรอบแดง) ทันที ให้กรอบกินราว 60% ของจอ แล้วเลื่อนให้อยู่กลาง
+      const r = it.ring;
+      zring.hidden = !r;
+      if (r) Object.assign(zring.style, { left: `${r[0]}%`, top: `${r[1]}%`, width: `${r[2]}%`, height: `${r[3]}%` });
+      const show = () => {
+        fit(); z = 1; zin.style.width = `${Math.round(base)}px`;
+        if (r) {
+          const h = base * zimg.naturalHeight / zimg.naturalWidth;
+          const zz = Math.max(1.6, Math.min(MAX, 0.6 * Math.min(zv.clientWidth / (base * r[2] / 100), zv.clientHeight / (h * r[3] / 100))));
+          z = zz; zin.style.width = `${Math.round(base * z)}px`;
+          zv.scrollLeft = (r[0] + r[2] / 2) / 100 * zin.offsetWidth - zv.clientWidth / 2;
+          zv.scrollTop = (r[1] + r[3] / 2) / 100 * zin.offsetHeight - zv.clientHeight / 2;
+        } else zv.scrollTo(0, 0);
+        zd.classList.toggle('zoomed', z > 1.01);
+      };
       zimg.complete && zimg.naturalWidth ? show() : zimg.addEventListener('load', show, { once: true });
     };
     // ปุ่มไปฝั่งของปลอม (ซ้าย) / ของแท้ (ขวา): ซูม 2 เท่าแล้วเลื่อนไปครึ่งนั้น
-    const toSide = (k: number) => { if (z < 2) setZ(2); zv.scrollTo({ left: k ? zimg.offsetWidth - zv.clientWidth : 0, top: (zimg.offsetHeight - zv.clientHeight) / 2, behavior: 'smooth' }); };
+    const toSide = (k: number) => { if (z < 2) setZ(2); zv.scrollTo({ left: k ? zin.offsetWidth - zv.clientWidth : 0, top: (zin.offsetHeight - zv.clientHeight) / 2, behavior: 'smooth' }); };
     zd.addEventListener('click', (ev) => {
       const t = ev.target as HTMLElement;
       if (t === zd || t.closest('[data-zclose]')) zd.close();
@@ -374,8 +388,11 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .zoom .x { position: static; flex: none; background: rgb(255 255 255 / .14); color: #fff; }
   .zv { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: safe center; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; cursor: zoom-in; }
   .zoomed .zv { cursor: grab; }
+  .zin { position: relative; flex: none; }
   .zv picture { display: contents; }
   .zv img { display: block; width: 100%; max-width: none; height: auto; user-select: none; -webkit-user-select: none; }
+  .zring { position: absolute; border: 3px solid #ff3b2f; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .8), 0 0 24px rgb(255 59 47 / .7); pointer-events: none; animation: zr 1.4s ease-in-out 2; }
+  @keyframes zr { 50% { opacity: .35; } }
   .zctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; padding: 12px 12px max(14px, env(safe-area-inset-bottom)); }
   .zctl button { font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; }
   .zside { display: flex; gap: 8px; }
