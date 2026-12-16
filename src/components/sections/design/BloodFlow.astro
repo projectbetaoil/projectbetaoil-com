@@ -20,7 +20,7 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
 const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${y + (i % 2 ? 5 : -5)}`).join(' ');
 ---
 <section class="flow" data-flow aria-labelledby="flow-h">
-  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint">{flow.hint}</p></div>
+  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint"><span class="h-touch">{flow.hint}</span><span class="h-mouse">{flow.hintMouse}</span></p></div>
   <div class="stage">
     <div class="band">
       <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt="ภาพจำลองเส้นเลือด" class="vessel" />
@@ -172,7 +172,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     };
     const tourStep = () => {
       clearTimeout(tourT);
-      if (touched || !inView) return;
+      if (touched || !inView || hovering) return;
       const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
       if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
       tourAt++; set(m, q.idx);
@@ -182,6 +182,31 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const stopTour = () => { touched = true; clearTimeout(tourT); };
     band.addEventListener('click', stopTour);
     tabs.forEach((t) => t.addEventListener('click', stopTour));
+    // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ + การ์ดข้อมูลของตัวนั้น และพักการสลับอัตโนมัติไว้ระหว่างชี้
+    // คลิกยังเลือกค้างไว้เหมือนเดิม · ตรวจตำแหน่งเมาส์อย่างมากเฟรมละครั้ง (เบา) · มือถือไม่มีผล
+    let hovering = false;
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let hx = 0, hy = 0, queued = false, hk = '';
+      const check = () => {
+        queued = false;
+        const hit = scene?.pick(hx, hy);
+        band.style.cursor = hit ? 'pointer' : '';
+        if (!hit) return;
+        hovering = true; clearTimeout(tourT);
+        const k = hit.mode + hit.idx;
+        if (k !== hk) { hk = k; set(hit.mode, hit.idx); }
+      };
+      band.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        hx = e.clientX; hy = e.clientY;
+        if (!queued) { queued = true; requestAnimationFrame(check); }
+      });
+      band.addEventListener('pointerleave', () => {
+        band.style.cursor = ''; hk = '';
+        if (hovering && !touched && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 1500); }
+        hovering = false;
+      });
+    }
     new IntersectionObserver((es) => {
       const e = es[es.length - 1], r = e.intersectionRatio;
       const was = inView;
@@ -202,6 +227,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .fh h2 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.35; padding: 0 5vw; }
   .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
   .fh .hint { margin: 10px 0 0; font-size: 14px; color: #ffffffa6; }
+  .h-mouse { display: none; }
+  @media (hover: hover) and (pointer: fine) { .h-touch { display: none; } .h-mouse { display: inline; } }
   .stage { position: relative; margin-top: 20px; }
   .band { position: relative; height: clamp(320px, 46vw, 660px); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .band canvas, .vessel, .vessel :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
