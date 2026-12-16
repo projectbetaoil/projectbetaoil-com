@@ -105,22 +105,23 @@ const legend: Record<string, string> = {
     const panes = [...sec.querySelectorAll<HTMLElement>('.pane')];
     const ring = band.querySelector<HTMLElement>('.ring')!, rl = ring.querySelector<HTMLElement>('.rl')!;
     const names: Record<string, string> = Object.fromEntries(tabs.map((t) => [t.dataset.k, t.textContent!.trim()]));
-    let scene: { setMode(m: Mode): void; pick(x: number, y: number): Mode | null; kick(): void; start(): void; stop(): void } | null = null;
+    let scene: { setMode(m: Mode, idx?: number): void; pick(x: number, y: number): { mode: Mode; idx: number } | null; kick(): void; start(): void; stop(): void } | null = null;
     let mode: Mode = 'none';
 
-    const set = (m: Mode) => {
+    const set = (m: Mode, idx = -1) => {
       mode = m;
       tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.k === m)));
       panes.forEach((p) => (p.hidden = p.dataset.p !== m));
       sec.dataset.mode = m;
       rl.textContent = names[m] ?? '';
-      scene?.setMode(m);
+      scene?.setMode(m, idx);
       if (!scene) ring.hidden = true;
     };
     tabs.forEach((t) => t.addEventListener('click', () => set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode))));
     band.addEventListener('click', (e) => {
       const hit = scene?.pick(e.clientX, e.clientY);
-      if (hit) set(hit === mode ? 'none' : hit);
+      // แตะโดนตัวไหนก็ได้ = เลือกชนิดนั้นและให้วงแหวนเกาะตัวที่แตะ (แตะตัวชนิดเดิมซ้ำก็ยังแสดงข้อมูล ไม่ปิด)
+      if (hit) set(hit.mode, hit.idx);
       else scene?.kick();
     });
 
@@ -135,7 +136,7 @@ const legend: Record<string, string> = {
     const boot = async () => {
       const { createBloodFlat } = await import('@/components/three/bloodFlat');
       const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, still, onFocus: focusRing });
-      flat.setMode(mode); scene = flat; anim = flat; band.classList.add('flat');
+      flat.setMode(mode); scene = flat; (band as HTMLElement & { _blood?: unknown })._blood = flat; anim = flat; band.classList.add('flat');
       if (visible) flat.start();
 
       const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
@@ -147,7 +148,7 @@ const legend: Record<string, string> = {
         const { createBloodScene } = await import('@/components/three/bloodScene');
         const s3 = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, still, onFocus: focusRing });
         s3.setMode(mode);
-        flat.stop(); scene = s3; anim = s3; band.classList.add('gl');
+        flat.stop(); scene = s3; (band as HTMLElement & { _blood?: unknown })._blood = s3; anim = s3; band.classList.add('gl');
         if (visible) s3.start();
       } catch { /* ใช้ฉากสำรองต่อ */ }
     };

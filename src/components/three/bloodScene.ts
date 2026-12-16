@@ -7,7 +7,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
   Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
-  PMREMGenerator, Raycaster, Fog, Mesh, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
+  PMREMGenerator, Fog, Mesh, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
@@ -161,7 +161,10 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   let mode: Mode = 'none';
   const level = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }; // 1 = ปกติ, >1 = ถูกเลือก, <1 = จาง
   const target = { ...level };
-  const setMode = (m: Mode) => {
+  let pin = -1; // อนุภาคที่ผู้ใช้แตะ: วงแหวนป้ายชื่อเกาะตัวนี้จนกว่าจะไหลพ้นจอหรือเปลี่ยนโหมด
+  const setMode = (m: Mode, idx = -1) => {
+    pin = idx;
+    if (m === mode) { if (still) draw(0); return; }
     mode = m;
     for (const k of Object.keys(target) as (keyof typeof target)[]) target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3;
     // LDL: ครึ่งหนึ่งไปเกาะผนังด้านบน (กระจายตามแนวยาวบนจอ)
@@ -222,7 +225,8 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     if (mode === 'none') { opt.onFocus(0, 0, 0, false); return; }
     const G = groups[mode];
     let best = -1, bd = 1e9;
-    G.ps.forEach((p, i) => { const d = Math.abs(p.x - (VW > VH * 1.4 ? 0.3 : 0)) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = i; } });
+    if (pin >= 0 && pin < G.ps.length && Math.abs(G.ps[pin].x) < 0.97) best = pin; else pin = -1;
+    if (best < 0) G.ps.forEach((p, i) => { const d = Math.abs(p.x - (VW > VH * 1.4 ? 0.3 : 0)) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = i; } });
     if (best < 0) return;
     const m = new Object3D(); G.mesh.getMatrixAt(best, m.matrix); m.matrix.decompose(m.position, m.quaternion, m.scale);
     v3.copy(m.position).project(camera);
@@ -240,15 +244,39 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   }
   const loop = (ms: number) => { if (!running) return; draw(ms); raf = requestAnimationFrame(loop); };
 
-  // แตะอนุภาคในฉาก = เลือกชนิดนั้น
-  const ray = new Raycaster(), ndc = new Vector2();
-  const pick = (cx: number, cy: number): Mode | null => {
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects([tg, ldl, hdl, rbc], false)[0];
-    if (!hit) return null;
-    return hit.object === tg ? 'tg' : hit.object === ldl ? 'ldl' : hit.object === hdl ? 'hdl' : 'rbc';
+  // แตะอนุภาคในฉาก = เลือกชนิดนั้น · ตรวจบนจอ (ฉายจุดกลางทุกตัวลงจอ) ไม่ใช้ raycast ของ InstancedMesh
+  // เพราะขอบเขตของ InstancedMesh ถูกคำนวณครั้งเดียวแล้วไม่อัปเดตเมื่ออนุภาคไหล ทำให้แตะโดนแค่บางตัว
+  // ตัวเล็ก/อยู่ไกลได้ระยะแตะขั้นต่ำ 22px (มือถือ 26px) · ซ้อนกันเลือกตัวที่อยู่หน้าสุด
+  const mm = new Object3D();
+  const pick = (cx: number, cy: number): { mode: Mode; idx: number } | null => {
+    const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    const w = canvas.clientWidth, h = canvas.clientHeight, minR = mobile ? 26 : 22;
+    let best: { mode: Mode; idx: number } | null = null, bz = -1e9, bn = 1e9;
+    (['rbc', 'tg', 'ldl', 'hdl'] as const).forEach((g) => {
+      const G = groups[g];
+      for (let i = 0; i < G.ps.length; i++) {
+        G.mesh.getMatrixAt(i, mm.matrix); mm.matrix.decompose(mm.position, mm.quaternion, mm.scale);
+        v3.copy(mm.position).project(camera);
+        const sx = (v3.x * 0.5 + 0.5) * w, sy = (-v3.y * 0.5 + 0.5) * h;
+        const pxu = h / (2 * (camera.position.z - mm.position.z) * Math.tan(MathUtils.degToRad(15)));
+        const rad = mm.scale.x * pxu * (g === 'ldl' || g === 'hdl' ? 1.12 : 1);
+        const d = Math.hypot(sx - x, sy - y);
+        if (d < rad) { if (mm.position.z > bz) { bz = mm.position.z; best = { mode: g, idx: i }; bn = -1; } }
+        else if (bn >= 0 && d < Math.max(minR, rad * 1.3) && d - rad < bn) { bn = d - rad; best = { mode: g, idx: i }; }
+      }
+    });
+    return best;
+  };
+  /** จุดกลางบนจอของทุกอนุภาค (ใช้ทดสอบการแตะ) */
+  const points = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight, out: { mode: Mode; idx: number; x: number; y: number; r: number }[] = [];
+    (['rbc', 'tg', 'ldl', 'hdl'] as const).forEach((g) => groups[g].ps.forEach((_, i) => {
+      groups[g].mesh.getMatrixAt(i, mm.matrix); mm.matrix.decompose(mm.position, mm.quaternion, mm.scale);
+      v3.copy(mm.position).project(camera);
+      const pxu = h / (2 * (camera.position.z - mm.position.z) * Math.tan(MathUtils.degToRad(15)));
+      out.push({ mode: g, idx: i, x: (v3.x * 0.5 + 0.5) * w, y: (-v3.y * 0.5 + 0.5) * h, r: mm.scale.x * pxu });
+    }));
+    return out;
   };
 
   // วาดภาพแรกทันที
@@ -256,6 +284,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   return {
     setMode,
     pick,
+    points,
     kick() { boost = 1; },
     start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
     stop() { running = false; cancelAnimationFrame(raf); },

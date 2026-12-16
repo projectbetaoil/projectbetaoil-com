@@ -43,7 +43,10 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
 
   let mode: Mode = 'none';
   const level: Record<G, number> = { rbc: 1, ldl: 1, hdl: 1, tg: 1 }, target = { ...level };
-  const setMode = (m: Mode) => {
+  let pin: P | null = null; // อนุภาคที่ผู้ใช้แตะ (วงแหวนเกาะตัวนี้)
+  const setMode = (m: Mode, idx = -1) => {
+    pin = idx >= 0 ? ps.find((p) => p.g === m && p.i === idx) ?? null : null;
+    if (m === mode) { if (still) draw(0); return; }
     mode = m;
     (Object.keys(target) as G[]).forEach((k) => (target[k] = m === 'none' ? 1 : k === m ? 1.6 : 0.3));
     ps.forEach((p) => { if (p.g !== 'ldl') return; if (m === 'ldl' && p.i % 2 === 0) { p.stick = 0.0001; p.tx = -0.75 + (p.i / n.ldl) * 1.5 + rnd(-0.05, 0.05); } else p.stick = undefined; });
@@ -109,19 +112,28 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (mode === 'none') { opt.onFocus(0, 0, 0, false); return; }
     let best: P | null = null, bd = 1e9;
     const aim = VW > VH * 1.4 ? 0.3 : 0;
-    for (const p of ps) if (p.g === mode) { const d = Math.abs(p.x - aim) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = p; } }
+    if (pin && pin.g === mode && Math.abs(pin.x) < 0.97) best = pin; else { pin = null;
+    for (const p of ps) if (p.g === mode) { const d = Math.abs(p.x - aim) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = p; } } }
     if (best?.sx !== undefined) opt.onFocus(best.sx, best.sy!, best.sr! * 1.25, true);
   }
   const loop = (ms: number) => { if (!running) return; draw(ms); raf = requestAnimationFrame(loop); };
-  const pick = (cx: number, cy: number): Mode | null => {
-    const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
-    for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; if (p.sx !== undefined && Math.hypot(p.sx - x, p.sy! - y) < Math.max(p.sr!, 14)) return p.g; }
-    return null;
+  // แตะ: ดูทุกตัวบนจอ ซ้อนกันเลือกตัวหน้าสุด · ตัวเล็ก/ไกลได้ระยะแตะขั้นต่ำ 22px (มือถือ 26px)
+  const pick = (cx: number, cy: number): { mode: Mode; idx: number } | null => {
+    const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, minR = mobile ? 26 : 22;
+    let best: P | null = null, bn = 1e9, inside = false;
+    for (let i = ps.length - 1; i >= 0; i--) { // วาดจากไกลไปใกล้ ไล่จากท้าย = ตัวหน้าสุดก่อน
+      const p = ps[i]; if (p.sx === undefined) continue;
+      const d = Math.hypot(p.sx - x, p.sy! - y);
+      if (d < p.sr!) { best = p; inside = true; break; }
+      if (!inside && d < Math.max(minR, p.sr! * 1.3) && d - p.sr! < bn) { bn = d - p.sr!; best = p; }
+    }
+    return best ? { mode: best.g, idx: best.i } : null;
   };
 
   draw(0);
   return {
     setMode, pick,
+    points: () => ps.filter((p) => p.sx !== undefined).map((p) => ({ mode: p.g as Mode, idx: p.i, x: p.sx!, y: p.sy!, r: p.sr! })),
     kick() { boost = 1; },
     start() { if (still || running) return; running = true; last = 0; raf = requestAnimationFrame(loop); },
     stop() { running = false; cancelAnimationFrame(raf); },
