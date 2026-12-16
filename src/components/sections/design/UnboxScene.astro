@@ -10,8 +10,8 @@ interface Props { orderHref?: string }
 const { orderHref = '#order' } = Astro.props;
 const u = (n: string) => designImg('unbox', n);
 const o = (n: string) => designImg('oils', n);
-// รูปในฉาก: ยังไม่โหลดตอนเปิดหน้า (data-src) โหลดเมื่อผู้ใช้เริ่มเลื่อน/แตะ แล้ว JS ตั้ง sizes ตามขนาดที่วาดจริง
-// ให้เบราว์เซอร์เลือก AVIF/WebP ขนาด 1x หรือ @3x ที่พอดีจอเอง
+// รูปในฉาก: ใส่ src/srcset จริงใน HTML + loading="lazy" ให้เบราว์เซอร์โหลดเองเมื่อใกล้จอ (เดิมรอ JS สลับ data-srcset ตอนผู้ใช้เลื่อน
+// ทำให้ iPhone บางครั้งไม่โหลด และเม็ดลอยใช้ src="data:," ซึ่ง Safari แสดงเป็นไอคอนรูปเสีย) · JS แค่ปรับ sizes ให้พอดีขนาดที่วาดจริง
 const pic = (b: string, w: number, h: number, alt = '') => ({ b, w, h, alt });
 const imgs = {
   blister: pic(u('blister'), 380, 606, 'แผง BETA OIL'), hole: pic(u('blister-empty'), 380, 606),
@@ -19,6 +19,8 @@ const imgs = {
   halfL: pic(u('softgel-half-left'), 190, 265), halfR: pic(u('softgel-half-right'), 190, 268),
   cap: pic(u('softgel'), 380, 238, 'เม็ดซอฟเจล'), cap2: pic(u('softgel'), 380, 238),
 };
+// sizes เริ่มต้น (JS ปรับให้พอดีขนาดที่วาดจริงทีหลัง) · รูปโหลดเองแบบ lazy ของเบราว์เซอร์ ไม่ต้องรอ JS
+const SZ = '(max-width: 719px) 60vw, 380px';
 const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3x.avif ${Math.round(x.w * 1.5)}w`, webp: `${x.b}.webp ${x.w}w, ${x.b}@3x.webp ${Math.round(x.w * 1.5)}w` });
 ---
 <section class="ubx" data-ubx aria-label="แกะดูข้างในกล่อง BETA OIL" >
@@ -28,17 +30,17 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     {unboxHeads.map((h) => <div class="head"><b>{h.title}</b><span>{h.sub}</span></div>)}
     <div class="scene"><div class="box" role="img" aria-label="กล่อง BETA OIL"></div></div>
     <div class="o" id="ubx-blister">
-      <picture><source type="image/avif" data-srcset={L(imgs.blister).avif} /><img data-srcset={L(imgs.blister).webp} alt={imgs.blister.alt} width={imgs.blister.w} height={imgs.blister.h} decoding="async" /></picture>
-      <picture class="hole"><source type="image/avif" data-srcset={L(imgs.hole).avif} /><img data-srcset={L(imgs.hole).webp} alt="" width={imgs.hole.w} height={imgs.hole.h} decoding="async" /></picture>
+      <picture><source type="image/avif" srcset={L(imgs.blister).avif} sizes={SZ} /><img src={`${imgs.blister.b}.webp`} srcset={L(imgs.blister).webp} sizes={SZ} loading="lazy" alt={imgs.blister.alt} width={imgs.blister.w} height={imgs.blister.h} decoding="async" /></picture>
+      <picture class="hole"><source type="image/avif" srcset={L(imgs.hole).avif} sizes={SZ} /><img src={`${imgs.hole.b}.webp`} srcset={L(imgs.hole).webp} sizes={SZ} loading="lazy" alt="" width={imgs.hole.w} height={imgs.hole.h} decoding="async" /></picture>
       <div class="sheen"></div>
     </div>
-    {unboxOils.map((x) => <div class="o oil"><picture><source type="image/avif" data-srcset={`${o(x.img)}.avif 360w, ${o(x.img)}@3x.avif 540w`} /><img data-srcset={`${o(x.img)}.webp 360w, ${o(x.img)}@3x.webp 540w`} alt={x.name} width="360" height="347" decoding="async" /></picture></div>)}
-    <div class="o splash"><picture><source type="image/avif" data-srcset={L(imgs.splash).avif} /><img data-srcset={L(imgs.splash).webp} alt={imgs.splash.alt} width={imgs.splash.w} height={imgs.splash.h} decoding="async" /></picture></div>
-    <div class="o half"><picture><source type="image/avif" data-srcset={L(imgs.halfL).avif} /><img data-srcset={L(imgs.halfL).webp} alt={imgs.halfL.alt} width={imgs.halfL.w} height={imgs.halfL.h} decoding="async" /></picture></div>
-    <div class="o half"><picture><source type="image/avif" data-srcset={L(imgs.halfR).avif} /><img data-srcset={L(imgs.halfR).webp} alt={imgs.halfR.alt} width={imgs.halfR.w} height={imgs.halfR.h} decoding="async" /></picture></div>
-    <div class="o" id="ubx-cap"><picture><source type="image/avif" data-srcset={L(imgs.cap).avif} /><img data-srcset={L(imgs.cap).webp} alt={imgs.cap.alt} width={imgs.cap.w} height={imgs.cap.h} decoding="async" /></picture></div>
+    {unboxOils.map((x) => <div class="o oil"><picture><source type="image/avif" srcset={`${o(x.img)}.avif 360w, ${o(x.img)}@3x.avif 540w`} sizes={SZ} /><img src={`${o(x.img)}.webp`} srcset={`${o(x.img)}.webp 360w, ${o(x.img)}@3x.webp 540w`} sizes={SZ} loading="lazy" alt={x.name} width="360" height="347" decoding="async" /></picture></div>)}
+    <div class="o splash"><picture><source type="image/avif" srcset={L(imgs.splash).avif} sizes={SZ} /><img src={`${imgs.splash.b}.webp`} srcset={L(imgs.splash).webp} sizes={SZ} loading="lazy" alt={imgs.splash.alt} width={imgs.splash.w} height={imgs.splash.h} decoding="async" /></picture></div>
+    <div class="o half"><picture><source type="image/avif" srcset={L(imgs.halfL).avif} sizes={SZ} /><img src={`${imgs.halfL.b}.webp`} srcset={L(imgs.halfL).webp} sizes={SZ} loading="lazy" alt={imgs.halfL.alt} width={imgs.halfL.w} height={imgs.halfL.h} decoding="async" /></picture></div>
+    <div class="o half"><picture><source type="image/avif" srcset={L(imgs.halfR).avif} sizes={SZ} /><img src={`${imgs.halfR.b}.webp`} srcset={L(imgs.halfR).webp} sizes={SZ} loading="lazy" alt={imgs.halfR.alt} width={imgs.halfR.w} height={imgs.halfR.h} decoding="async" /></picture></div>
+    <div class="o" id="ubx-cap"><picture><source type="image/avif" srcset={L(imgs.cap).avif} sizes={SZ} /><img src={`${imgs.cap.b}.webp`} srcset={L(imgs.cap).webp} sizes={SZ} loading="lazy" alt={imgs.cap.alt} width={imgs.cap.w} height={imgs.cap.h} decoding="async" /></picture></div>
     {unboxOils.map((x) => <div class="tag"><b>{x.name}</b><span>{x.mg} มก.</span></div>)}
-    <div class="o" id="ubx-cap2"><picture><source type="image/avif" data-srcset={L(imgs.cap2).avif} /><img data-srcset={L(imgs.cap2).webp} alt={imgs.cap2.alt} width={imgs.cap2.w} height={imgs.cap2.h} decoding="async" /></picture></div>
+    <div class="o" id="ubx-cap2"><picture><source type="image/avif" srcset={L(imgs.cap2).avif} sizes={SZ} /><img src={`${imgs.cap2.b}.webp`} srcset={L(imgs.cap2).webp} sizes={SZ} loading="lazy" alt={imgs.cap2.alt} width={imgs.cap2.w} height={imgs.cap2.h} decoding="async" /></picture></div>
     <div class="grab" aria-hidden="true"></div>
     <div class="spin" aria-hidden="true">⟲ ลากเพื่อหมุนกล่อง</div>
     <a class="cta" href={orderHref}>สั่งซื้อ BETA OIL</a>
@@ -71,11 +73,13 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
     const mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const END = 1.2;
+    // รูปไหนโหลดไม่ได้ (เน็ตหลุด) ซ่อนไว้ ไม่ให้เห็นไอคอนรูปเสีย
+    sec.addEventListener('error', (e) => { const t = e.target as HTMLElement; if (t.tagName === 'IMG') t.style.visibility = 'hidden'; }, true);
     const drops = Array.from({ length: 14 }, () => { const d = document.createElement('div'); d.className = 'drop'; stage.append(d); return d; });
     // ซอฟต์เจลลอยหลายระยะ ใกล้ = ใหญ่ ชัด เร็ว
     const beans = Array.from({ length: 11 }, (_, i) => {
       const d = rnd(i + 3), el = document.createElement('div'); el.className = 'bean';
-      el.innerHTML = `<img src="data:," data-src="${img('softgel')}.webp" alt="" width="380" height="238" decoding="async">`;
+      el.innerHTML = `<img src="${img('softgel')}.webp" alt="" width="380" height="238" loading="lazy" decoding="async">`;
       el.style.filter = `blur(${d < 0.3 ? 5 : d < 0.55 ? 2 : 0}px)`; el.style.zIndex = d > 0.72 ? '7' : '0';
       dark.after(el); return { el, d, x: (i % 2 ? 0.04 : 0.74) + rnd(i + 20) * 0.2, y: (i + rnd(i)) / 11 };
     });
@@ -88,14 +92,16 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       const faces: [string, number, number, string][] = [['front', W, H, `translateZ(${D / 2}px)`], ['back', W, H, `rotateY(180deg) translateZ(${D / 2}px)`],
         ['left', D, H, `rotateY(-90deg) translateZ(${W / 2}px)`], ['right', D, H, `rotateY(90deg) translateZ(${W / 2}px)`],
         ['top', W, D, `rotateX(90deg) translateZ(${H / 2}px)`], ['bottom', W, D, `rotateX(-90deg) translateZ(${H / 2}px)`]];
-      box.innerHTML = faces.map(([n, w, h, t]) => `<div data-f="${n}" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;transform:${t};background-image:${face(`box-${n}${n === 'front' || n === 'back' ? '@3x' : ''}`)}"></div>`).join('');
+      box.innerHTML = faces.map(([n, w, h, t]) => `<div data-f="${n}" data-img="box-${n}${n === 'front' || n === 'back' ? '@3x' : ''}" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;transform:${t}"></div>`).join('');
       box.insertAdjacentHTML('afterbegin', `<div style="width:${D}px;height:${H}px;left:${-D / 2}px;top:${-H / 2}px;transform:rotateY(90deg) translateZ(${W / 2 - 1}px);background:linear-gradient(90deg,#6d5510,#b9941f 60%,#4f3d0b)"></div>`);
       len = W * 0.8; hinge = D / 2;
-      box.insertAdjacentHTML('beforeend', `<div class="in" style="width:${len * 0.627}px;height:${len}px;left:${-len * 0.627 / 2}px;top:${-len / 2}px;background-image:${face('blister')};backface-visibility:visible"></div>`);
+      box.insertAdjacentHTML('beforeend', `<div class="in" style="width:${len * 0.627}px;height:${len}px;left:${-len * 0.627 / 2}px;top:${-len / 2}px;backface-visibility:visible" data-img="blister"></div>`);
       inner = box.querySelector<HTMLElement>('.in')!;
+      // ใส่ WebP ก่อน แล้วค่อยลอง image-set (AVIF) · Safari รุ่นเก่าที่ไม่รู้จัก image-set แบบมี type() จะเก็บ WebP ไว้ ไม่เป็นช่องว่าง
+      box.querySelectorAll<HTMLElement>('[data-img]').forEach((el) => { el.style.backgroundImage = `url(${img(el.dataset.img!)}.webp)`; el.style.backgroundImage = face(el.dataset.img!); });
       flap = box.querySelector<HTMLElement>('[data-f=right]')!; flapAt = `rotateY(90deg) translateZ(${W / 2}px)`;
     };
-    // โหลดรูปของฉากเมื่อผู้ใช้เริ่มเลื่อน/แตะ (ไม่ถ่วงการเปิดหน้า) · sizes = ความกว้างที่วาดจริง เบราว์เซอร์เลือกไฟล์พอดีจอเอง
+    // sizes = ความกว้างที่วาดจริง เบราว์เซอร์เลือกไฟล์ 1x/@3x ที่พอดีจอเอง (ตัวรูปโหลดเองแบบ lazy)
     let loaded = false;
     const hydrate = () => {
       if (loaded) return; loaded = true;
@@ -103,14 +109,10 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       const os = Math.min(vw * (phone ? 0.5 : 0.27), vh * 0.38, 360), sp = Math.min(vw * (phone ? 1.15 : 0.6), vh * 0.85, 760);
       const want: [string, number][] = [['#ubx-blister', bh * 0.627], ['.splash', sp * 1.25], ['.half', big * 0.55], ['#ubx-cap', big * 1.1], ['#ubx-cap2', 100], ['.oil', os]];
       for (const [sel, w] of want) sec.querySelectorAll(`${sel} picture`).forEach((p) => {
-        p.querySelectorAll<HTMLSourceElement | HTMLImageElement>('[data-srcset]').forEach((e) => { e.sizes = `${Math.ceil(w)}px`; e.srcset = e.dataset.srcset!; });
+        p.querySelectorAll<HTMLSourceElement | HTMLImageElement>('source, img').forEach((e) => (e.sizes = `${Math.ceil(w)}px`));
       });
-      stage.querySelectorAll<HTMLImageElement>('.bean img').forEach((i) => (i.src = i.dataset.src!));
       stage.style.setProperty('--mask', `url(${img('blister@3x')}.webp)`);
     };
-    const kick = () => { hydrate(); for (const ev of ['scroll', 'pointerdown', 'keydown']) removeEventListener(ev, kick); };
-    if (scrollY > 0) requestAnimationFrame(kick);
-    else for (const ev of ['scroll', 'pointerdown', 'keydown']) addEventListener(ev, kick, { passive: true });
 
     const put = (el: HTMLElement, w: number, x: number, y: number, s: number, r: number, o: number) => {
       el.style.width = `${w}px`; el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`; el.style.opacity = String(o);
@@ -230,7 +232,13 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       cancelAnimationFrame(raf); raf = 0;
       if (e.isIntersecting) raf = requestAnimationFrame(loop);
     }).observe(sec);
-    build(); draw(0);
+    build(); hydrate(); draw(0);
+    // ใกล้ถึงฉาก (1.5 จอ) เปลี่ยนเป็นโหลดทันทีทุกรูป ให้พร้อมก่อนเลื่อนถึงจังหวะที่รูปโผล่ (ไม่ใช่โผล่มาแล้วยังว่าง)
+    const near = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return; near.disconnect();
+      sec.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((i) => (i.loading = 'eager'));
+    }, { rootMargin: '150% 0px' });
+    near.observe(sec);
     addEventListener('resize', () => { build(); draw(performance.now()); }, { passive: true });
 
     whenNear(sec, async () => {
