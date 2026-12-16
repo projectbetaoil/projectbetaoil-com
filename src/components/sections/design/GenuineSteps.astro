@@ -40,30 +40,29 @@ const n = genuineSteps.length;
   </div>
 
   <div class="after">
-    <div class="sum">
-      <h3>สรุป {n} จุด เช็กก่อนทานทุกกล่อง</h3>
-      <ul>
-        {genuineSteps.map((s, i) => (
-          <li><button type="button" data-go={i}>
-            {s.fda
-              ? <Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="96px" alt="" />
-              : <Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="96px" alt="" />}
-            <span><small>{i + 1}. {s.short}</small>{s.title} <em>{s.em}</em>{s.after && ` ${s.after}`}</span>
-          </button></li>
-        ))}
-      </ul>
-    </div>
+    <div class="panel">
+      <div class="recap">
+        <p class="lbl">ครบ {n} จุดที่ต้องเช็ก <small>แตะเพื่อดูซ้ำ</small></p>
+        <ul>{genuineSteps.map((s, i) => <li><button type="button" data-go={i}><i>✓</i>{s.short}</button></li>)}</ul>
+      </div>
 
-    <div class="verify">
-      <h3>ตรวจเลข อย. ด้วยตัวเอง</h3>
-      <div class="num"><span><small>เลข อย. BETA OIL</small><b>{product.fdaNumber}</b></span><button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button></div>
-      <ol>{fdaVerify.steps.map((t, i) => <li>{i === 0 ? <a href={checkUrl} target="_blank" rel="noopener">{t} ↗</a> : t}{i === 2 && <small>ผลิตโดย {product.manufacturer.name}</small>}</li>)}</ol>
-      <p class="other">{fdaVerify.other}</p>
-    </div>
+      <div class="verify">
+        <p class="lbl">ตรวจเลข อย. ด้วยตัวเอง</p>
+        <div class="num">
+          <b>{product.fdaNumber}</b>
+          <span class="acts"><button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button><a class="chk" href={checkUrl} target="_blank" rel="noopener">ตรวจกับ อย. ↗</a></span>
+        </div>
+        <details>
+          <summary>วิธีตรวจ 3 ขั้น</summary>
+          <ol>{fdaVerify.steps.map((t, i) => <li>{t}{i === 2 && <small>ผลิตโดย {product.manufacturer.name}</small>}</li>)}</ol>
+          <p class="other">{fdaVerify.other}</p>
+        </details>
+      </div>
 
-    <div class="cta">
-      <p><b>สั่งกับตัวแทนจำหน่ายที่ถูกต้อง</b> {store.legalName} · รหัสตัวแทน {store.dealerId}</p>
-      <div class="btns"><a class="buy" href="#order">เลือกชุดและสั่งซื้อ</a><a class="ln" href={brand.line.url} rel="noopener">ไม่แน่ใจ ส่งรูปให้เราช่วยดูทาง LINE</a></div>
+      <div class="cta">
+        <a class="buy" href="#order">เลือกชุดและสั่งซื้อ</a>
+        <p>สั่งกับตัวแทนที่ถูกต้อง {store.legalName} · รหัส {store.dealerId}<br /><a href={brand.line.url} rel="noopener">ไม่แน่ใจ ส่งรูปให้เราช่วยดูทาง LINE</a></p>
+      </div>
     </div>
   </div>
 </section>
@@ -203,44 +202,38 @@ const n = genuineSteps.length;
     .anim .cap-t { bottom: 2svh; } .cap-t b { font-size: 16px; } .anim .cap-t span, .anim .cap-t i { display: none; }
   }
 
-  /* ท้ายฉาก: สรุป + ตรวจเลข อย. + สั่งซื้อ */
-  .after { display: grid; gap: 20px; width: min(1080px, 92vw); margin: 0 auto; padding: 8px 0 64px; grid-template-columns: 1fr; }
-  .after h3 { margin: 0 0 12px; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.3; }
-  .sum, .verify, .cta { background: rgb(255 255 255 / .82); border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgb(90 62 10 / .14); }
-  .sum ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: 1fr; }
-  .sum button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 6px; border: 0; border-radius: 12px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-  .sum button:hover { background: #fff6dc; }
-  .sum :global(picture) { flex: none; width: 84px; }
-  .sum :global(img) { display: block; width: 84px; height: 56px; object-fit: cover; border-radius: 8px; }
-  .sum span { font-size: 15px; line-height: 1.4; }
-  .sum small { display: block; font-size: 12px; opacity: .6; }
-  .sum em, .cta b { font-style: normal; color: #d3170f; }
-  .real:not(.anim) .sum { display: none; }
-  @media (max-width: 899px) {
-    .sum ul { gap: 2px; }
-    .sum button { padding: 4px; gap: 10px; }
-    .sum :global(picture) { width: 64px; } .sum :global(img) { width: 64px; height: 42px; }
-    .sum span { font-size: 14px; } .sum small { display: none; }
-    .sum, .verify, .cta { padding: 16px; }
-  }
-  .num { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: #fff6dc; border: 1.5px dashed #d9b866; }
-  .num small { display: block; font-size: 12px; opacity: .7; }
-  .num b { font-size: clamp(20px, 2.4vw, 26px); letter-spacing: .02em; }
-  .verify ol { margin: 14px 0 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 15px; }
-  .verify ol small { display: block; opacity: .7; }
-  .verify a { color: #b3261e; font-weight: 600; }
-  .other { margin: 12px 0 0; font-size: 13px; opacity: .75; }
-  .cta { text-align: center; }
-  .cta p { margin: 0 0 14px; font-size: 15px; }
-  .cta b { display: block; font-size: clamp(18px, 2vw, 22px); }
-  .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  .btns a { flex: 1 1 220px; max-width: 340px; padding: 13px 18px; border-radius: 999px; font-weight: 600; text-decoration: none; text-align: center; }
-  .buy { background: #3d2806; color: #fff; }
-  .ln { background: #06c755; color: #04210f; }
-  @media (min-width: 900px) {
-    .after { grid-template-columns: 1.15fr 1fr; align-items: start; }
-    .sum { grid-row: span 2; }
-    .sum ul { grid-template-columns: 1fr 1fr; }
+  /* ท้ายฉาก: แผงเดียว 3 ช่อง (สรุป 7 จุด · เลข อย. · สั่งซื้อ) */
+  .after { width: min(1040px, 92vw); margin: 0 auto; padding: 4px 0 64px; }
+  .panel { display: grid; grid-template-columns: 1fr; background: rgb(255 255 255 / .86); border-radius: 22px; box-shadow: 0 14px 40px rgb(90 62 10 / .14); overflow: hidden; }
+  .panel > div { padding: 20px 22px; }
+  .panel > div + div { border-top: 1px solid #efe2bd; }
+  .lbl { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  .lbl small { font-weight: 400; opacity: .6; margin-left: 6px; }
+  .recap ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .recap button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 6px; border: 1px solid #ecd9a3; border-radius: 999px; background: #fffaf0; color: inherit; font: inherit; font-size: 14px; cursor: pointer; transition: background .2s, border-color .2s; }
+  .recap button:hover { background: #fff1c9; border-color: #d9b866; }
+  .recap i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2f8f46; color: #fff; font-style: normal; font-size: 12px; }
+  .real:not(.anim) .recap { display: none; }
+  .num { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
+  .num b { font-size: clamp(22px, 2.6vw, 28px); letter-spacing: .02em; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chk { padding: 5px 12px; border-radius: 999px; background: #d3170f; color: #fff; font-weight: 600; font-size: .92em; text-decoration: none; }
+  .verify details { margin-top: 6px; padding: 0; border: 0; font-size: 14px; }
+  .verify summary { min-height: 0; padding: 4px 0; }
+  summary { cursor: pointer; color: #8a5a00; font-weight: 600; width: fit-content; }
+  details ol { margin: 10px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
+  details ol small { display: block; opacity: .7; }
+  .other { margin: 8px 0 0; font-size: 13px; opacity: .7; }
+  .cta { display: grid; gap: 10px; justify-items: center; text-align: center; background: #fff6dc; }
+  .buy { display: block; width: min(100%, 360px); padding: 14px 20px; border-radius: 999px; background: #3d2806; color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; box-shadow: 0 8px 18px rgb(61 40 6 / .25); }
+  .cta p { margin: 0; font-size: 13px; line-height: 1.6; color: #5b4520; }
+  .cta p a { color: #05652d; font-weight: 600; }
+  /* จอกว้าง: สรุปเต็มแถวบน, เลข อย. กับปุ่มสั่งซื้ออยู่คู่กันด้านล่าง */
+  @media (min-width: 860px) {
+    .panel { grid-template-columns: 1.25fr 1fr; }
+    .recap { grid-column: 1 / -1; }
+    .panel > .cta { border-top: 1px solid #efe2bd; border-left: 1px solid #efe2bd; align-content: center; }
+    .recap ul { justify-content: flex-start; }
   }
   @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
 </style>
