@@ -340,6 +340,15 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
 
   // วาดภาพแรกทันที
   draw(0);
+  // เตรียม shader ของคราบไขมัน (โหมด LDL) ไว้ล่วงหน้าตอนเครื่องว่าง ไม่ให้ภาพสะดุดตอนกด/สลับไป LDL ครั้งแรก
+  // compile ดูเฉพาะของที่ visible จึงเปิดไว้ชั่วครู่ระหว่างสั่ง แล้วปิดกลับทันที (ยังไม่ได้วาดจริง)
+  const warm = () => {
+    const v = [fat.visible, beadMesh.visible];
+    fat.visible = beadMesh.visible = true;
+    renderer.compileAsync(scene, camera).catch(() => {});
+    [fat.visible, beadMesh.visible] = v;
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 }); else setTimeout(warm, 1500);
   return {
     setMode,
     pick,

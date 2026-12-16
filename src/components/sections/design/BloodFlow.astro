@@ -20,7 +20,7 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
 const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${y + (i % 2 ? 5 : -5)}`).join(' ');
 ---
 <section class="flow" data-flow aria-labelledby="flow-h">
-  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2></div>
+  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint"><span class="h-touch">{flow.hint}</span><span class="h-mouse">{flow.hintMouse}</span></p></div>
   <div class="stage">
     <div class="band">
       <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt="ภาพจำลองเส้นเลือด" class="vessel" />
@@ -101,7 +101,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const panes = [...sec.querySelectorAll<HTMLElement>('.pane')];
     const ring = band.querySelector<HTMLElement>('.ring')!, rl = ring.querySelector<HTMLElement>('.rl')!;
     const names: Record<string, string> = Object.fromEntries(tabs.map((t) => [t.dataset.k, t.textContent!.trim()]));
-    let scene: { setMode(m: Mode, idx?: number): void; pick(x: number, y: number): { mode: Mode; idx: number } | null; kick(): void; start(): void; stop(): void } | null = null;
+    let scene: { setMode(m: Mode, idx?: number): void; pick(x: number, y: number): { mode: Mode; idx: number } | null; kick(): void; start(): void; stop(): void; points(): { mode: Mode; idx: number; x: number; y: number; r: number }[] } | null = null;
+    let touched = false; // ผู้ใช้แตะเองแล้ว = ไม่ต้องเลือกให้
     let mode: Mode = 'none';
 
     const set = (m: Mode, idx = -1) => {
@@ -113,8 +114,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       scene?.setMode(m, idx);
       if (!scene) ring.hidden = true;
     };
-    tabs.forEach((t) => t.addEventListener('click', () => set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode))));
+    tabs.forEach((t) => t.addEventListener('click', () => { touched = true; set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode)); }));
     band.addEventListener('click', (e) => {
+      touched = true;
       const hit = scene?.pick(e.clientX, e.clientY);
       // แตะโดนตัวไหนก็ได้ = เลือกชนิดนั้นและให้วงแหวนเกาะตัวที่แตะ (แตะตัวชนิดเดิมซ้ำก็ยังแสดงข้อมูล ไม่ปิด)
       if (hit) set(hit.mode, hit.idx);
@@ -152,6 +154,66 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting && !booted) { booted = true; boot(); }
     }, { rootMargin: '60% 0px' }).observe(band);
+    // ชี้ให้รู้ว่าแตะได้ (ทุกครั้งที่เปิดหน้า): ฉากเข้าจอแล้วผู้ใช้ยังไม่แตะ → เลือกให้เอง แล้วสลับไปทีละชนิด
+    // เม็ดเลือดแดง → HDL → ไตรกลีเซอไรด์ (ตัวละ ~2 วินาที) → LDL ปิดท้าย (ค้างนานกว่า ให้เห็นคราบพอก แล้วคราบหายตอนวนกลับ)
+    // วนไปเรื่อยๆ จนกว่าผู้ใช้จะแตะเอง
+    // เลื่อนจอเร็ว (ลูกค้าส่วนใหญ่) = เริ่มทันทีตั้งแต่ฉากโผล่มาราว 30% · เลื่อนช้า = รอฉากเข้าจอครึ่งหนึ่ง แล้วรออีกนิด
+    const TOUR: Mode[] = ['rbc', 'hdl', 'tg', 'ldl'];
+    let tourAt = -1, tourT = 0, inView = false;
+    let lastY = scrollY, lastT = performance.now(), speed = 0; // px ต่อ ms
+    addEventListener('scroll', () => {
+      const now = performance.now(), dt = now - lastT;
+      if (dt > 16) { speed = speed * 0.5 + (Math.abs(scrollY - lastY) / dt) * 0.5; lastY = scrollY; lastT = now; }
+    }, { passive: true });
+    const pickCenter = (m: Mode) => { // ไม่เลือกตัวที่ชิดขวา (ป้ายชื่อล้นจอ) หรือใต้การ์ดข้อมูล (จอกว้าง)
+      const w = band.clientWidth, h = band.clientHeight;
+      const pts = scene?.points().filter((q) => q.mode === m && q.x > w * (w > 900 ? 0.38 : 0.22) && q.x < w * (w > 900 ? 0.75 : 0.6) && q.y > h * 0.2 && q.y < h * 0.8) ?? [];
+      return pts.length ? pts.reduce((a, b) => (b.r - Math.abs(b.x - w / 2) * 0.05 > a.r - Math.abs(a.x - w / 2) * 0.05 ? b : a)) : null;
+    };
+    const tourStep = () => {
+      clearTimeout(tourT);
+      if (touched || !inView || hovering) return;
+      const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
+      if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
+      tourAt++; set(m, q.idx);
+      tourT = window.setTimeout(tourStep, m === 'ldl' ? 3400 : 2000);
+    };
+    // หยุดสลับเฉพาะตอนแตะจริง (click) · ไม่ใช้ pointerdown/touchstart เพราะนิ้วที่ปัดเลื่อนจอผ่านภาพก็นับด้วย ทำให้มือถือไม่สลับเลย
+    const stopTour = () => { touched = true; clearTimeout(tourT); };
+    band.addEventListener('click', stopTour);
+    tabs.forEach((t) => t.addEventListener('click', stopTour));
+    // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ + การ์ดข้อมูลของตัวนั้น และพักการสลับอัตโนมัติไว้ระหว่างชี้
+    // คลิกยังเลือกค้างไว้เหมือนเดิม · ตรวจตำแหน่งเมาส์อย่างมากเฟรมละครั้ง (เบา) · มือถือไม่มีผล
+    let hovering = false;
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let hx = 0, hy = 0, queued = false, hk = '';
+      const check = () => {
+        queued = false;
+        const hit = scene?.pick(hx, hy);
+        band.style.cursor = hit ? 'pointer' : '';
+        if (!hit) return;
+        hovering = true; clearTimeout(tourT);
+        const k = hit.mode + hit.idx;
+        if (k !== hk) { hk = k; set(hit.mode, hit.idx); }
+      };
+      band.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        hx = e.clientX; hy = e.clientY;
+        if (!queued) { queued = true; requestAnimationFrame(check); }
+      });
+      band.addEventListener('pointerleave', () => {
+        band.style.cursor = ''; hk = '';
+        if (hovering && !touched && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 1500); }
+        hovering = false;
+      });
+    }
+    new IntersectionObserver((es) => {
+      const e = es[es.length - 1], r = e.intersectionRatio;
+      const was = inView;
+      inView = e.isIntersecting && r >= (speed > 1 ? 0.3 : 0.55);
+      if (!inView) { clearTimeout(tourT); return; }
+      if (!was && !touched) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, speed > 1 ? 0 : 500); }
+    }, { threshold: [0, 0.3, 0.55] }).observe(band);
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting; band.classList.toggle('live', visible);
       if (visible) anim?.start(); else anim?.stop();
@@ -164,6 +226,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .fh small { letter-spacing: .2em; opacity: .65; }
   .fh h2 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.35; padding: 0 5vw; }
   .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
+  .fh .hint { margin: 10px 0 0; font-size: 14px; color: #ffffffa6; }
+  .h-mouse { display: none; }
+  @media (hover: hover) and (pointer: fine) { .h-touch { display: none; } .h-mouse { display: inline; } }
   .stage { position: relative; margin-top: 20px; }
   .band { position: relative; height: clamp(320px, 46vw, 660px); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .band canvas, .vessel, .vessel :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
