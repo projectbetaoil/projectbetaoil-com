@@ -10,26 +10,36 @@ interface Props { orderHref?: string }
 const { orderHref = '#order' } = Astro.props;
 const u = (n: string) => designImg('unbox', n);
 const o = (n: string) => designImg('oils', n);
+// รูปในฉาก: ยังไม่โหลดตอนเปิดหน้า (data-src) โหลดเมื่อผู้ใช้เริ่มเลื่อน/แตะ แล้ว JS ตั้ง sizes ตามขนาดที่วาดจริง
+// ให้เบราว์เซอร์เลือก AVIF/WebP ขนาด 1x หรือ @3x ที่พอดีจอเอง
+const pic = (b: string, w: number, h: number, alt = '') => ({ b, w, h, alt });
+const imgs = {
+  blister: pic(u('blister'), 380, 606, 'แผง BETA OIL'), hole: pic(u('blister-empty'), 380, 606),
+  splash: pic(u('oil-splash'), 560, 532, 'น้ำมันพุ่งออกจากเม็ด'),
+  halfL: pic(u('softgel-half-left'), 190, 265), halfR: pic(u('softgel-half-right'), 190, 268),
+  cap: pic(u('softgel'), 380, 238, 'เม็ดซอฟเจล'), cap2: pic(u('softgel'), 380, 238),
+};
+const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3x.avif ${Math.round(x.w * 1.5)}w`, webp: `${x.b}.webp ${x.w}w, ${x.b}@3x.webp ${Math.round(x.w * 1.5)}w` });
 ---
-<section class="ubx" data-ubx aria-label="แกะดูข้างในกล่อง BETA OIL" style={`--mask:url(${u('blister@3x')}.webp)`}>
+<section class="ubx" data-ubx aria-label="แกะดูข้างในกล่อง BETA OIL" >
   <div class="stage">
     <div class="dark"></div>
     <div class="floor"></div>
     {unboxHeads.map((h) => <div class="head"><b>{h.title}</b><span>{h.sub}</span></div>)}
     <div class="scene"><div class="box" role="img" aria-label="กล่อง BETA OIL"></div></div>
     <div class="o" id="ubx-blister">
-      <img src={`${u('blister@3x')}.webp`} alt="แผง BETA OIL" width="570" height="909" decoding="async" />
-      <img class="hole" src={`${u('blister-empty@3x')}.webp`} alt="" width="570" height="909" decoding="async" />
+      <picture><source type="image/avif" data-srcset={L(imgs.blister).avif} /><img data-srcset={L(imgs.blister).webp} alt={imgs.blister.alt} width={imgs.blister.w} height={imgs.blister.h} decoding="async" /></picture>
+      <picture class="hole"><source type="image/avif" data-srcset={L(imgs.hole).avif} /><img data-srcset={L(imgs.hole).webp} alt="" width={imgs.hole.w} height={imgs.hole.h} decoding="async" /></picture>
       <div class="sheen"></div>
     </div>
-    {unboxOils.map((x) => <div class="o oil"><img src={`${o(x.img)}@3x.webp`} alt={x.name} width="540" height="520" decoding="async" /></div>)}
-    <div class="o splash"><img src={`${u('oil-splash@3x')}.webp`} alt="น้ำมันพุ่งออกจากเม็ด" width="840" height="798" decoding="async" /></div>
-    <div class="o half"><img src={`${u('softgel-half-left@3x')}.webp`} alt="" width="285" height="398" decoding="async" /></div>
-    <div class="o half"><img src={`${u('softgel-half-right@3x')}.webp`} alt="" width="285" height="402" decoding="async" /></div>
-    <div class="o" id="ubx-cap"><img src={`${u('softgel@3x')}.webp`} alt="เม็ดซอฟเจล" width="570" height="357" decoding="async" /></div>
+    {unboxOils.map((x) => <div class="o oil"><picture><source type="image/avif" data-srcset={`${o(x.img)}.avif 360w, ${o(x.img)}@3x.avif 540w`} /><img data-srcset={`${o(x.img)}.webp 360w, ${o(x.img)}@3x.webp 540w`} alt={x.name} width="360" height="347" decoding="async" /></picture></div>)}
+    <div class="o splash"><picture><source type="image/avif" data-srcset={L(imgs.splash).avif} /><img data-srcset={L(imgs.splash).webp} alt={imgs.splash.alt} width={imgs.splash.w} height={imgs.splash.h} decoding="async" /></picture></div>
+    <div class="o half"><picture><source type="image/avif" data-srcset={L(imgs.halfL).avif} /><img data-srcset={L(imgs.halfL).webp} alt={imgs.halfL.alt} width={imgs.halfL.w} height={imgs.halfL.h} decoding="async" /></picture></div>
+    <div class="o half"><picture><source type="image/avif" data-srcset={L(imgs.halfR).avif} /><img data-srcset={L(imgs.halfR).webp} alt={imgs.halfR.alt} width={imgs.halfR.w} height={imgs.halfR.h} decoding="async" /></picture></div>
+    <div class="o" id="ubx-cap"><picture><source type="image/avif" data-srcset={L(imgs.cap).avif} /><img data-srcset={L(imgs.cap).webp} alt={imgs.cap.alt} width={imgs.cap.w} height={imgs.cap.h} decoding="async" /></picture></div>
     {unboxOils.map((x) => <div class="tag"><b>{x.name}</b><span>{x.mg} มก.</span></div>)}
-    <div class="o" id="ubx-cap2"><img src={`${u('softgel@3x')}.webp`} alt="" width="570" height="357" decoding="async" /></div>
-    <div class="grab" aria-label="ลากเพื่อหมุนกล่อง"></div>
+    <div class="o" id="ubx-cap2"><picture><source type="image/avif" data-srcset={L(imgs.cap2).avif} /><img data-srcset={L(imgs.cap2).webp} alt={imgs.cap2.alt} width={imgs.cap2.w} height={imgs.cap2.h} decoding="async" /></picture></div>
+    <div class="grab" aria-hidden="true"></div>
     <div class="spin" aria-hidden="true">⟲ ลากเพื่อหมุนกล่อง</div>
     <a class="cta" href={orderHref}>สั่งซื้อ BETA OIL</a>
     <div class="hint" aria-hidden="true">เลื่อนลง ↓</div>
@@ -65,7 +75,7 @@ const o = (n: string) => designImg('oils', n);
     // ซอฟต์เจลลอยหลายระยะ ใกล้ = ใหญ่ ชัด เร็ว
     const beans = Array.from({ length: 11 }, (_, i) => {
       const d = rnd(i + 3), el = document.createElement('div'); el.className = 'bean';
-      el.innerHTML = `<img src="${img('softgel')}.webp" alt="" decoding="async">`;
+      el.innerHTML = `<img src="data:," data-src="${img('softgel')}.webp" alt="" width="380" height="238" decoding="async">`;
       el.style.filter = `blur(${d < 0.3 ? 5 : d < 0.55 ? 2 : 0}px)`; el.style.zIndex = d > 0.72 ? '7' : '0';
       dark.after(el); return { el, d, x: (i % 2 ? 0.04 : 0.74) + rnd(i + 20) * 0.2, y: (i + rnd(i)) / 11 };
     });
@@ -85,6 +95,23 @@ const o = (n: string) => designImg('oils', n);
       inner = box.querySelector<HTMLElement>('.in')!;
       flap = box.querySelector<HTMLElement>('[data-f=right]')!; flapAt = `rotateY(90deg) translateZ(${W / 2}px)`;
     };
+    // โหลดรูปของฉากเมื่อผู้ใช้เริ่มเลื่อน/แตะ (ไม่ถ่วงการเปิดหน้า) · sizes = ความกว้างที่วาดจริง เบราว์เซอร์เลือกไฟล์พอดีจอเอง
+    let loaded = false;
+    const hydrate = () => {
+      if (loaded) return; loaded = true;
+      const bh = Math.min(vh * 0.62, W * 1.35), big = Math.min(vw * (phone ? 0.6 : 0.28), vh * 0.44, 380);
+      const os = Math.min(vw * (phone ? 0.5 : 0.27), vh * 0.38, 360), sp = Math.min(vw * (phone ? 1.15 : 0.6), vh * 0.85, 760);
+      const want: [string, number][] = [['#ubx-blister', bh * 0.627], ['.splash', sp * 1.25], ['.half', big * 0.55], ['#ubx-cap', big * 1.1], ['#ubx-cap2', 100], ['.oil', os]];
+      for (const [sel, w] of want) sec.querySelectorAll(`${sel} picture`).forEach((p) => {
+        p.querySelectorAll<HTMLSourceElement | HTMLImageElement>('[data-srcset]').forEach((e) => { e.sizes = `${Math.ceil(w)}px`; e.srcset = e.dataset.srcset!; });
+      });
+      stage.querySelectorAll<HTMLImageElement>('.bean img').forEach((i) => (i.src = i.dataset.src!));
+      stage.style.setProperty('--mask', `url(${img('blister@3x')}.webp)`);
+    };
+    const kick = () => { hydrate(); for (const ev of ['scroll', 'pointerdown', 'keydown']) removeEventListener(ev, kick); };
+    if (scrollY > 0) requestAnimationFrame(kick);
+    else for (const ev of ['scroll', 'pointerdown', 'keydown']) addEventListener(ev, kick, { passive: true });
+
     const put = (el: HTMLElement, w: number, x: number, y: number, s: number, r: number, o: number) => {
       el.style.width = `${w}px`; el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`; el.style.opacity = String(o);
     };
@@ -237,19 +264,21 @@ const o = (n: string) => designImg('oils', n);
   .anim .stage > :not(.still) { display: block; }
   .anim .still { display: none; }
   .o { position: absolute; left: 50%; top: 54%; translate: -50% -50%; will-change: transform, opacity; pointer-events: none; opacity: 0; }
-  .o img { width: 100%; height: auto; display: block; }
+  .o img, .o picture { width: 100%; height: auto; display: block; }
   .scene { position: absolute; left: 50%; top: 54%; perspective: 1500px; z-index: 3; }
   .box { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
   .box :global(div) { position: absolute; background-size: 100% 100%; backface-visibility: hidden; }
   .box :global(.in) { filter: drop-shadow(0 10px 14px rgb(70 45 5 / .3)); }
   #ubx-blister { z-index: 4; }
-  #ubx-blister > img { filter: drop-shadow(0 22px 26px rgb(70 45 5 / .38)); }
+  #ubx-blister > picture { filter: drop-shadow(0 22px 26px rgb(70 45 5 / .38)); }
   #ubx-blister > .hole { position: absolute; inset: 0; opacity: 0; clip-path: inset(3.5% 7% 78.5% 54%); filter: none; }
+  #ubx-blister > .hole img { height: 100%; }
   #ubx-cap, #ubx-cap2 { z-index: 6; }
   #ubx-cap2 { z-index: 5; }
-  #ubx-cap img, .half img { filter: drop-shadow(0 20px 24px rgb(40 22 0 / .35)); }
+  #ubx-cap picture, .half picture { filter: drop-shadow(0 20px 24px rgb(40 22 0 / .35)); }
   .half { z-index: 6; }
   .splash { z-index: 5; }
+  .stage { --mask: none; }
   .sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; -webkit-mask: var(--mask) 0 0 / 100% 100%; mask: var(--mask) 0 0 / 100% 100%;
     background: linear-gradient(115deg, transparent 40%, #fff 50%, transparent 60%) no-repeat; background-size: 300% 100%; }
   .floor { position: absolute; left: 50%; top: 54%; border-radius: 50%; background: radial-gradient(closest-side, rgb(90 62 10 / .38), transparent); pointer-events: none; z-index: 2; }

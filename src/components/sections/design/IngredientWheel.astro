@@ -26,7 +26,7 @@ const sz = 210;
         </defs>
         {segs.map((s) => (
           <g class="seg" tabindex="0" role="button" aria-label={s.name} data-i={s.i} data-dx={Math.cos(s.am).toFixed(3)} data-dy={Math.sin(s.am).toFixed(3)} style={`--c:${s.color}`}>
-            <g mask={`url(#nm${s.i})`}><image href={`/images/design/ingredients/${s.img}@3x.webp`} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" /></g>
+            <g mask={`url(#nm${s.i})`}><image data-href={`/images/design/ingredients/${s.img}@3x.webp`} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" /></g>
           </g>
         ))}
         <circle class="core" cx={C} cy={C} r={r - 6} />
@@ -51,7 +51,7 @@ const sz = 210;
     let cur = -1, timer: number | undefined, manual = false;
     // จัดป้ายรอบวงล้อ: ซ้าย/ขวา/บนซ้าย/บนขวา/ล่าง ตามมุมของแต่ละชิ้น
     const layout = () => {
-      const W = stage.clientWidth, mob = W < 520, lw = Math.round(W * (mob ? 0.29 : 0.26)), S = Math.min(W - 2 * lw - 2 * (mob ? 8 : 20), mob ? W * 0.44 : 300), padV = mob ? 64 : 66;
+      const W = stage.clientWidth, mob = W < 520, lw = Math.round(W * (mob ? 0.29 : 0.26)), S = Math.min(W - 2 * lw - 2 * (mob ? 8 : 20), mob ? W * 0.44 : W >= 900 ? 420 : 340), padV = mob ? 64 : W >= 900 ? 84 : 70;
       const H = Math.round(S + 2 * padV); stage.style.height = `${H}px`;
       const wx = (W - S) / 2, wy = padV, k = S / 420;
       svg.style.cssText = `left:${wx}px;top:${wy}px;width:${S}px;height:${S}px`;
@@ -79,6 +79,12 @@ const sz = 210;
     const stop = () => { manual = true; clearInterval(timer); timer = undefined; };
     [...segs, ...labs].forEach((el) => el.addEventListener('click', () => { stop(); pick(Number(el.dataset.i)); }));
     segs.forEach((g) => g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop(); pick(Number(g.dataset.i)); } }));
+    // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง (ก่อนเข้าจอ 1 หน้าจอ)
+    const imgsIO = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return; imgsIO.disconnect();
+      svg.querySelectorAll<SVGImageElement>('image[data-href]').forEach((im) => im.setAttribute('href', im.dataset.href!));
+    }, { rootMargin: '100% 0px' });
+    imgsIO.observe(sec);
     layout(); pick(0);
     addEventListener('resize', layout, { passive: true });
     document.fonts?.ready.then(layout);
@@ -90,6 +96,8 @@ const sz = 210;
 <style>
   .nine { background: radial-gradient(circle at 50% 0, #fffdf6, #f3e9cf 75%); color: #4a3a17; padding: 3svh 12px; }
   .nwrap { max-width: 760px; margin: 0 auto; }
+  @media (min-width: 1024px) { .nwrap { max-width: 1040px; } .nine { padding: 6svh 24px; } .nh h2 { font-size: 40px; } .nl b { font-size: 19px; } .nl span { font-size: 15px; } }
+  @media (min-width: 720px) and (max-width: 1023px) { .nl b { font-size: 17px; } .nl span { font-size: 14px; } }
   .nh { text-align: center; }
   .nh small { letter-spacing: .2em; opacity: .6; }
   .nh h2 { margin: 4px 0 0; font-size: clamp(22px, 4vw, 30px); line-height: 1.25; color: #6b4f12; }
