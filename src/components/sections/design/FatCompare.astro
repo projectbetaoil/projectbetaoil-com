@@ -1,0 +1,200 @@
+---
+// เทียบไขมันในน้ำมันทำอาหาร ต่อจากฉากเส้นเลือด (BloodFlow)
+// ผู้ใช้ไม่ต้องตอบอะไร: เลื่อนจอแล้วกราฟเปลี่ยนน้ำมันไปเรื่อยๆ (หมู → ปาล์ม → มะพร้าว → รำข้าว → มะกอก → คาโนลา → BetaOil)
+// แตะชื่อน้ำมันด้านบนเพื่อข้ามไปช่องนั้นได้ · ช่องสุดท้ายมีปุ่มไปเลือกชุด (#order)
+// ไม่มี JS / ลดการเคลื่อนไหว: แสดงช่อง BetaOil ช่องเดียว ไม่ค้างจอ
+// ข้อมูลและแหล่งที่มาอยู่ที่ src/data/design.ts (fatOils, fatBlend, fatCopy)
+import { fatOils, fatBlend, fatCopy } from '@/data/design';
+const all = [...fatOils, fatBlend];
+const maxSat = Math.max(...all.map((o) => o.sat));
+const last = all.length - 1;
+const rows = [
+  { f: 'sat', label: 'ไขมันอิ่มตัว' },
+  { f: 'mono', label: 'ไม่อิ่มตัวเชิงเดี่ยว' },
+  { f: 'poly', label: 'ไม่อิ่มตัวเชิงซ้อน' },
+] as const;
+const b = fatBlend;
+---
+<section class="fat" data-fat data-oils={JSON.stringify(all)} style={`--n:${all.length}`} aria-labelledby="fat-h">
+  <div class="pin">
+    <div class="fh">
+      <small>{fatCopy.kicker}</small>
+      <h2 id="fat-h">{fatCopy.title} <i>{fatCopy.em}</i></h2>
+    </div>
+
+    <div class="chips" aria-label="เลือกน้ำมัน">
+      {all.map((o, i) => <button type="button" data-i={i} class:list={[{ me: i === last, act: i === last }]} aria-pressed={i === last ? 'true' : 'false'}>{o.short}</button>)}
+    </div>
+
+    <div class="card" data-k={b.key} aria-live="polite">
+      <p class="who"><b class="nm">{b.name}</b> <span class="tag" hidden>มีในแคปซูล BetaOil</span></p>
+      <p class="big"><span class="num">{b.sat}</span><span class="pc">%</span><span class="bl">ไขมันอิ่มตัว</span></p>
+      <div class="bars">
+        {rows.map((r) => (
+          <div class={`row ${r.f}`}>
+            <span class="lb">{r.label}</span>
+            <span class="tr"><span class="fl" data-f={r.f} style={`--v:${b[r.f] / 100}`}></span></span>
+            <span class="v" data-v={r.f}>{b[r.f].toFixed(1)}%</span>
+          </div>
+        ))}
+      </div>
+      <p class="note">{b.note}</p>
+      <div class="end">
+        <a class="buy" href="#order">{fatCopy.cta}</a>
+        <span>น้ำมัน 3 ชนิด {b.mg} มก. ใน 1 แคปซูล</span>
+      </div>
+    </div>
+
+    <div class="rank" aria-hidden="true">
+      {all.map((o, i) => (
+        <span class:list={['col', { me: i === last, act: i === last }]} data-i={i} style={`--h:${o.sat / maxSat}`}><em>{o.sat}</em><b>{o.short}</b></span>
+      ))}
+    </div>
+    <p class="hint">{fatCopy.hint}</p>
+    <p class="src">{fatCopy.source}</p>
+  </div>
+</section>
+
+<script>
+  const sec = document.querySelector<HTMLElement>('[data-fat]');
+  if (sec && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    type Oil = { key: string; name: string; sat: number; mono: number; poly: number; note: string; in?: boolean };
+    const oils: Oil[] = JSON.parse(sec.dataset.oils!);
+    const n = oils.length;
+    const $ = <T extends Element>(s: string) => sec.querySelector<T>(s)!;
+    const card = $<HTMLElement>('.card'), nm = $('.nm'), tag = $<HTMLElement>('.tag'), num = $('.num'), note = $('.note');
+    const chips = [...sec.querySelectorAll<HTMLButtonElement>('.chips button')];
+    const cols = [...sec.querySelectorAll<HTMLElement>('.rank .col')];
+    const fills = [...sec.querySelectorAll<HTMLElement>('.fl')];
+    const vals = [...sec.querySelectorAll<HTMLElement>('[data-v]')];
+    let cur = -1, shown = 0, tween = 0;
+
+    const count = (to: number) => {
+      cancelAnimationFrame(tween);
+      const from = shown, t0 = performance.now();
+      const step = (t: number) => {
+        const k = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - k, 3);
+        shown = from + (to - from) * e; num.textContent = shown.toFixed(1);
+        if (k < 1) tween = requestAnimationFrame(step);
+      };
+      tween = requestAnimationFrame(step);
+    };
+    const set = (i: number) => {
+      if (i === cur) return; cur = i; const o = oils[i];
+      card.dataset.k = o.key; nm.textContent = o.name; tag.hidden = !o.in || o.key === 'betaoil'; note.textContent = o.note;
+      fills.forEach((f) => f.style.setProperty('--v', String(o[f.dataset.f as 'sat'] / 100)));
+      vals.forEach((v) => (v.textContent = `${o[v.dataset.v as 'sat'].toFixed(1)}%`));
+      chips.forEach((c, j) => { c.classList.toggle('act', j === i); c.setAttribute('aria-pressed', String(j === i)); });
+      cols.forEach((c, j) => c.classList.toggle('act', j === i));
+      const box = chips[i].parentElement!; if (box.scrollWidth > box.clientWidth) box.scrollTo({ left: chips[i].offsetLeft - (box.clientWidth - chips[i].offsetWidth) / 2, behavior: 'smooth' });
+      sec.classList.toggle('done', i === n - 1);
+      count(o.sat);
+    };
+
+    // ช่วงเลื่อนของฉาก (ส่วนสูงของ section ลบด้วยความสูงจอ) แบ่งเป็น n ช่องเท่าๆ กัน
+    const range = () => { const r = sec.getBoundingClientRect(); return { top: r.top + scrollY, len: Math.max(1, sec.offsetHeight - innerHeight) }; };
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false; const { top, len } = range();
+        const p = (scrollY - top) / len;
+        set(Math.max(0, Math.min(n - 1, Math.floor(p * n))));
+      });
+    };
+
+    sec.classList.add('on'); shown = 0; set(0);
+    chips.forEach((c, i) => c.addEventListener('click', () => {
+      const { top, len } = range();
+      scrollTo({ top: top + len * (i + 0.5) / n, behavior: 'smooth' });
+      set(i);
+    }));
+    let live = false;
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !live) { live = true; addEventListener('scroll', onScroll, { passive: true }); onScroll(); }
+      else if (!e.isIntersecting && live) { live = false; removeEventListener('scroll', onScroll); }
+    }).observe(sec);
+  }
+</script>
+
+<style>
+  .fat { background: #000; color: #fff; position: relative; }
+  .fat.on { height: calc(var(--n) * 55svh + 100svh); }
+  .pin { padding: 40px 5vw 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .fat.on .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); box-sizing: border-box; justify-content: center; padding-block: 16px; }
+  .fh small { letter-spacing: .2em; opacity: .65; font-size: 13px; }
+  .fh h2 { margin: 4px 0 0; font-size: clamp(22px, 3.4vw, 40px); line-height: 1.35; }
+  .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
+
+  .chips { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 640px; }
+  .chips button { font: inherit; font-size: 14px; color: #fff; background: #1b1b1b; border: 1px solid #333; border-radius: 999px; padding: 6px 13px; cursor: pointer; transition: background .25s, color .25s, border-color .25s; min-height: 36px; }
+  .chips button.me { border-color: #ffd04a66; }
+  .chips button.act { background: #fff; color: #000; border-color: #fff; }
+  .chips button.me.act { background: #ffd04a; border-color: #ffd04a; }
+
+  .card { width: min(100%, 560px); background: linear-gradient(160deg, #171717, #0b0b0b); border: 1px solid #2a2a2a; border-radius: 22px; padding: 18px 20px 16px; text-align: left; transition: border-color .4s, box-shadow .4s; }
+  .card[data-k='betaoil'] { border-color: #ffd04a; box-shadow: 0 0 0 1px #ffd04a55, 0 18px 60px -20px #ffd04a55; }
+  .who { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 18px; }
+  .tag { font-size: 12px; background: #ffd04a22; color: #ffd04a; border-radius: 999px; padding: 2px 10px; }
+  .big { margin: 2px 0 10px; display: flex; align-items: baseline; gap: 4px; }
+  .num { font-size: clamp(46px, 9vw, 72px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: #ff7a5c; transition: color .4s; }
+  .card[data-k='betaoil'] .num, .card[data-k='canola'] .num, .card[data-k='olive'] .num { color: #ffd04a; }
+  .pc { font-size: 22px; font-weight: 700; }
+  .bl { margin-left: 8px; opacity: .75; font-size: 15px; }
+
+  .bars { display: grid; gap: 9px; }
+  .row { display: grid; grid-template-columns: 9.5em 1fr 3.6em; align-items: center; gap: 10px; font-size: 14px; }
+  .lb { opacity: .85; }
+  .tr { height: 12px; border-radius: 99px; background: #262626; overflow: hidden; }
+  .fl { display: block; height: 100%; border-radius: inherit; transform-origin: left; transform: scaleX(var(--v)); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .sat .fl { background: #ff6a4a; } .mono .fl { background: #ffd04a; } .poly .fl { background: #7fd68a; }
+  .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { margin: 12px 0 0; font-size: 14px; opacity: .7; min-height: 1.6em; }
+
+  .end { display: none; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; opacity: .9; }
+  .fat:not(.on) .end, .fat.done .end { display: flex; animation: up .45s ease both; }
+  @keyframes up { from { opacity: 0; transform: translateY(8px); } }
+  .buy { background: #ffd04a; color: #000; font-weight: 700; text-decoration: none; border-radius: 999px; padding: 11px 22px; font-size: 16px; }
+  .buy:hover { background: #ffe07e; }
+
+  .rank { display: flex; align-items: flex-end; gap: 6px; height: 92px; width: min(100%, 560px); }
+  .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 11px; position: relative; }
+  .col::before { content: ''; order: 1; width: 100%; height: calc(var(--h) * 58px + 3px); background: #3a3a3a; border-radius: 6px 6px 2px 2px; transition: background .3s; }
+  .col em { font-style: normal; opacity: .55; order: 0; margin-bottom: 2px; }
+  .col b { order: 2; font-weight: 400; opacity: .6; margin-top: 4px; white-space: nowrap; }
+  .col.act::before { background: #ff6a4a; } .col.me::before { background: #ffd04a55; } .col.me.act::before { background: #ffd04a; }
+  .col.act em, .col.act b { opacity: 1; }
+
+  .hint { margin: 0; font-size: 12px; color: #9a9a9a; }
+  .fat.done .hint, .fat:not(.on) .hint { visibility: hidden; }
+  .src { margin: 0 0 56px; font-size: 11px; color: #9a9a9a; max-width: 560px; }
+  @media (min-width: 900px) { .src { margin-bottom: 0; } }
+
+  @media (max-width: 420px) {
+    .row { grid-template-columns: 7.6em 1fr 3.2em; font-size: 13px; gap: 8px; }
+    .chips button { font-size: 13px; padding: 5px 11px; }
+    .rank { height: 80px; }
+    .col { font-size: 10px; }
+  }
+  @media (max-height: 700px) {
+    .fat.on .pin { gap: 9px; }
+    .rank, .hint, .fh small { display: none; }
+    .fat.on .src { margin-bottom: 0; }
+  }
+  /* จอเตี้ย (มือถือเล็ก / แนวนอน): ปุ่มน้ำมันเรียงแถวเดียวเลื่อนข้างได้ ตัดข้อความรองออก */
+  @media (max-height: 600px) {
+    .fat.on .chips { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; justify-content: flex-start; scrollbar-width: none; padding-bottom: 2px; }
+    .fat.on .chips button { flex: none; }
+    .fat.on .note, .fat.on .src, .end span { display: none; }
+    .fh h2 { font-size: 20px; }
+    .big { margin-bottom: 6px; } .num { font-size: 42px; }
+    .card { padding: 12px 16px; }
+    .bars { gap: 6px; }
+    .end { margin-top: 10px; } .buy { padding: 9px 20px; }
+  }
+  @media (max-height: 460px) and (orientation: landscape) {
+    .fat.on .fh { display: none; }
+    .fat.on .pin { padding-block: 8px; gap: 8px; }
+    .who { font-size: 16px; } .num { font-size: 34px; } .big { margin: 0 0 4px; }
+  }
+</style>
