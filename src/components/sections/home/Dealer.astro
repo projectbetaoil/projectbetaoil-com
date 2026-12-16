@@ -1,0 +1,96 @@
+---
+// ดีไซน์ส่วนที่ 5: ก่อนสั่งกับเรา เช็กบัตรตัวแทนได้ + สินค้ามี อย.
+// ⚠ ดีไซน์เขียนว่า "ร้านนี้ดูแลโดยบริษัท โฮปฟูล เวลเนส จำกัด" แต่ร้านนี้คือ รีไลฟ์ โซลูชั่นส์ จึงแก้เป็นชื่อเรา
+// ⚠ เบอร์มือถือบนรูปบัตรถูกลบออก (ข้อมูลส่วนตัว)
+import Pic from '@/components/ui/Pic.astro';
+import { store, product, fdaCheckUrl } from '@/data/site';
+const ap = store.appointment;
+---
+<section class="dealer" aria-labelledby="dealer-h">
+  <div class="inner">
+  <div class="head">
+    <h2 id="dealer-h">ก่อนสั่งกับเรา</h2>
+    <p class="badge">เช็กบัตรตัวแทนได้</p>
+    <p class="lead">ร้านนี้ดูแลโดย {store.legalName} แตะดูบัตรใบจริง หรือคัดลอกรหัสด้านล่างไปเช็กกับโฮปฟูลได้เลย</p>
+    <div class="code">
+      <span><small>รหัสตัวแทนของเรา</small><b>{store.dealerId}</b></span>
+      <button type="button" data-copy={store.dealerId}>คัดลอกรหัส</button>
+    </div>
+    {store.dealerCheckUrl
+      ? <a class="pill blue" href={store.dealerCheckUrl} rel="noopener" target="_blank">ตรวจรหัสกับโฮปฟูล ↗</a>
+      : <span class="pill blue todo-pill">ตรวจรหัสกับโฮปฟูล ↗</span>}
+    <p class="hint">พอเปิดหน้าเว็บแล้ว ให้พิมพ์หรือวาง {store.dealerId} ในช่องค้นหา</p>
+  </div>
+  <div class="row">
+    <figure class="card">
+      <Pic name="dealer-card" w={237} h={137} sizes="(max-width: 719px) 45vw, 260px" alt={`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`} />
+      <figcaption>
+        {ap.holder ? <>ผู้ถือบัตร <b>{ap.holder}</b></> : <span class="todo">[ชื่อผู้ถือบัตร รอยืนยัน]</span>}
+        <span class="letter"><b>หนังสือแต่งตั้งปี {ap.year}</b>{ap.period}</span>
+      </figcaption>
+    </figure>
+    <button type="button" class="video" aria-label="เล่นวิดีโอ ซื้อกับรีไลฟ์ (รอไฟล์วิดีโอ)" data-video="">
+      <Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 50vw, 320px" alt="" />
+    </button>
+  </div>
+  </div>
+
+  <h2 class="fda-h">สินค้ามี อย.</h2>
+  {fdaCheckUrl
+    ? <a class="pill gold" href={fdaCheckUrl} rel="noopener" target="_blank">เช็คผ่านเว็บไซต์ด้วยตัวเอง ↗</a>
+    : <span class="pill gold todo-pill">เช็คผ่านเว็บไซต์ด้วยตัวเอง ↗</span>}
+  <Pic name="fda" w={680} h={268} alt="หน้าข้อมูลผลิตภัณฑ์ในระบบตรวจสอบของ อย. กับแผงซอฟต์เจล BetaOil" class="fda-art" sizes="(max-width: 719px) 100vw, 680px" />
+  <table class="fda">
+    <thead><tr><th>ประเภทผลิตภัณฑ์</th><th>ใบสำคัญ/ใบอนุญาต</th><th>ชื่อผลิตภัณฑ์ ไทย-อังกฤษ</th></tr></thead>
+    <tbody><tr><td>อาหาร (สบ.5/สบ.7)</td><td>{product.fdaNumber}</td><td>ผลิตภัณฑ์เสริมอาหาร เบต้า ออยล์ / Beta Oil Dietary Supplement Product</td></tr></tbody>
+  </table>
+</section>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'คัดลอกแล้ว ✓'; } catch { /* เบราว์เซอร์ไม่ให้คัดลอก */ }
+  }));
+</script>
+<style>
+  .dealer { background: linear-gradient(180deg, #e6c88f 0%, #efd6a8 45%, #f6e7cc 100%); padding: 24px 16px 28px; }
+  .head { text-align: center; }
+  h2 { margin: 0; font-size: 34px; color: var(--color-brand); }
+  .badge { display: inline-block; margin: 6px 0 10px; padding: 4px 14px; border-radius: 6px; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; font-weight: 600; }
+  .lead { margin: 0 auto 12px; max-width: 34ch; font-size: 14px; color: var(--color-ink); }
+  .code { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 12px; padding: 10px 14px; max-width: 320px; background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
+  .code span { display: grid; text-align: left; }
+  .code small { font-size: 12px; color: var(--color-muted); }
+  .code b { font-size: 30px; line-height: 1.1; color: #333; letter-spacing: .5px; }
+  .code button { min-height: var(--tap-min); padding: 0 12px; border-radius: 10px; border: 1.5px solid #333; background: #fff; font: inherit; font-weight: 600; color: #222; }
+  .hint { font-size: 12px; color: var(--color-ink); margin: 8px 0 0; }
+  .row { display: grid; grid-template-columns: 1fr 1.1fr; gap: 10px; align-items: center; margin-top: 18px; }
+  .card { margin: 0; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / .1); }
+  .card :global(img), .video :global(img), .fda-art :global(img) { display: block; width: 100%; height: auto; border-radius: 8px; }
+  .card figcaption { display: grid; gap: 4px; font-size: 12px; margin-top: 6px; }
+  .letter { display: grid; font-size: 11px; color: var(--color-muted); }
+  .letter b { color: #c8372d; font-size: 13px; }
+  .video { padding: 0; border: 0; background: none; cursor: pointer; }
+  .fda-h { margin-top: 26px; }
+  .fda-art { display: block; margin-top: 10px; }
+  .fda { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; border-radius: 10px; overflow: hidden; margin-top: -6px; box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
+  .fda th { background: var(--color-link); color: #fff; font-weight: 500; text-align: left; padding: 8px; }
+  .fda td { padding: 8px; vertical-align: top; }
+  /* แท็บเล็ต: ทุกอย่างกว้างสุด 680px ตรงกลาง */
+  @media (min-width: 720px) {
+    .dealer { padding: 40px 24px 48px; }
+    .dealer > * { max-width: 680px; margin-inline: auto; }
+    .dealer > .pill { display: flex; width: fit-content; }
+    .dealer > .fda-art { display: block; }
+    .fda-h { text-align: center; }
+    .lead { font-size: 16px; }
+    .card figcaption { font-size: 14px; }
+    .letter { font-size: 13px; }
+    .fda { font-size: 14px; }
+  }
+  /* คอม: บัตรตัวแทนซ้าย-ขวา แล้วส่วน อย. อยู่ใต้ ตรงกลาง */
+  @media (min-width: 1024px) {
+    .dealer > .inner { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; max-width: 1120px; }
+    .fda-h { margin-top: 48px; text-align: center; }
+    .row { margin-top: 0; }
+    h2 { font-size: 44px; }
+  }
+</style>

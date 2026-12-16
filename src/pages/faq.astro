@@ -1,0 +1,18 @@
+---
+import Page from '@/components/layout/Page.astro';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import Disclaimer from '@/components/ui/Disclaimer.astro';
+import { faq, faqGroups } from '@/data/faq';
+const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+---
+<Page title="คำถามที่พบบ่อยเกี่ยวกับ BetaOil" description="ตอบคำถาม BetaOil จากข้อมูลบนฉลาก: ส่วนประกอบต่อแคปซูล วิธีรับประทาน ใครไม่ควรรับประทาน การเก็บรักษา อายุสินค้า และการสั่งซื้อ" path="/faq/">
+  <p>คำตอบทั้งหมดอิงข้อมูลบนฉลากหลังกล่อง BetaOil</p>
+  {faqGroups.map((g) => (
+    <section>
+      <h2>{g.group}</h2>
+      {g.items.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+    </section>
+  ))}
+  <Disclaimer />
+  <JsonLd data={ld} />
+</Page>

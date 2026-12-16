@@ -1,0 +1,95 @@
+---
+// "ระวังสินค้าปลอม!" เช็กของแท้ทีละจุด 7 ข้อ จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.real)
+// เลื่อนจอแล้วรูปเทียบของปลอม/ของแท้พลิกเข้ามาทีละใบ พร้อมคำอธิบาย · ขั้นเลข อย. แสดงหลังกล่องพร้อมกรอบชี้ตำแหน่งเลข
+// ต่างจากต้นแบบ: ตัดกล่อง 3D หมุนออก (ใช้รูปหลังกล่องแทน) ให้เบาบนมือถือ
+// ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps)
+import Pic from '@/components/ui/Pic.astro';
+import { genuineSteps, oryorCheckUrl } from '@/data/design';
+import { fdaCheckUrl } from '@/data/site';
+const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
+---
+<section class="real" data-real aria-labelledby="real-h">
+  <div class="pin">
+    <div class="rhead"><small>HOPEFUL | RELIFE</small><h2 id="real-h">ระวังสินค้าปลอม!</h2><p>พลิกดูทีละจุด ก่อนทานทุกกล่อง</p></div>
+    <ol class="steps">
+      {genuineSteps.map((s, i) => (
+        <li class="step" data-i={i}>
+          <div class="card">
+            {s.fda
+              ? <div class="fda"><Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="(max-width: 719px) 80vw, 420px" alt="หลังกล่อง BETA OIL ตำแหน่งเลข อย." /><i class="ring" style="left:3.5%;top:91.5%;width:28%;height:7.5%"></i><i class="ring" style="left:7%;top:17.5%;width:33%;height:5%"></i></div>
+              : <Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="(max-width: 719px) 90vw, 420px" alt={`เทียบของปลอมกับของแท้: ${s.title} ${s.em}`} />}
+          </div>
+          <div class="cap-t">
+            <i>{i + 1} / {genuineSteps.length}</i>
+            <b>{s.title} <em>{s.em}</em>{s.after && ` ${s.after}`}</b>
+            <span>{s.fda ? <>นำเลขไป <a href={checkUrl} target="_blank" rel="noopener">ตรวจกับ อย. ได้เอง</a></> : s.sub}</span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  const sec = document.querySelector<HTMLElement>('[data-real]');
+  if (sec && !reduceMotion()) {
+    syncHeaderVar();
+    sec.classList.add('anim');
+    const steps = [...sec.querySelectorAll<HTMLElement>('.step')];
+    const clamp = (v: number) => Math.max(0, Math.min(1, v)), ease = (v: number) => v * v * (3 - 2 * v);
+    const S = { p: 0 };
+    const draw = () => {
+      const n = steps.length, x = Math.min(S.p * n, n - 0.001), i = Math.floor(x), e = i ? ease(clamp((x - i) / 0.4)) : 1;
+      steps.forEach((st, k) => {
+        // ใบปัจจุบันพลิกเข้า ใบก่อนหน้าพลิกออก
+        const swing = k === i ? e : k === i - 1 ? 1 - e : 0;
+        const card = st.querySelector<HTMLElement>('.card')!;
+        card.style.transform = `translate(-50%,-50%) perspective(1200px) rotateY(${(1 - swing) * (k === i ? 90 : -90)}deg) scale(${0.85 + swing * 0.15})`;
+        card.style.visibility = swing > 0.02 ? 'visible' : 'hidden';
+        st.classList.toggle('on', k === i);
+        st.querySelectorAll('.ring').forEach((r) => r.classList.toggle('on', k === i && e > 0.9));
+      });
+    };
+    new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(sec);
+    draw();
+    whenNear(sec, async () => {
+      const { gsap } = await loadGsap();
+      gsap.to(S, { p: 1, ease: 'none', onUpdate: draw, scrollTrigger: { trigger: sec, start: () => `top ${headerH()}`, end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true } });
+    });
+  }
+</script>
+
+<style>
+  .real { background: radial-gradient(circle at 50% 55%, #fffaf0, #f1dfa6 80%); color: #3d2806; }
+  .rhead { text-align: center; padding: 5svh 5vw 0; }
+  .rhead small { letter-spacing: .18em; font-size: 13px; }
+  .rhead h2 { margin: 4px 0; font-size: clamp(34px, min(5.4vw, 8svh), 72px); line-height: 1.25; color: #d3170f; }
+  .rhead p { margin: 0; font-size: clamp(16px, 1.8vw, 22px); }
+  /* ไม่มี JS: การ์ดเรียงลงมา */
+  .steps { list-style: none; margin: 0; padding: 24px 16px 48px; display: grid; gap: 28px; justify-items: center; }
+  .step { display: grid; gap: 10px; justify-items: center; width: min(92vw, 460px); text-align: center; }
+  .card { width: 100%; border-radius: 18px; border: 5px solid #fff; background: #fff; box-shadow: 0 22px 40px rgb(90 62 10 / .32); overflow: hidden; backface-visibility: hidden; }
+  .card :global(img) { display: block; width: 100%; height: auto; }
+  .fda { position: relative; }
+  .ring { position: absolute; border: 3px solid #e0271b; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(224 39 27 / .7); }
+  .cap-t i { font-style: normal; font-size: 13px; opacity: .6; }
+  .cap-t b { display: block; font-size: clamp(20px, 2.6vw, 34px); line-height: 1.35; }
+  .cap-t em { font-style: normal; color: #d3170f; }
+  .cap-t span { font-weight: 300; font-size: clamp(14px, 1.4vw, 18px); }
+
+  /* ฉากค้างจอ */
+  .anim { height: 560vh; position: relative; }
+  .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; }
+  .anim .steps { position: absolute; inset: 0; padding: 0; display: block; }
+  .anim .step { position: absolute; inset: 0; width: auto; display: block; pointer-events: none; }
+  .anim .step.on { pointer-events: auto; }
+  .anim .card { position: absolute; left: 50%; top: 52%; width: min(86vw, 560px, 62svh); visibility: hidden; will-change: transform; }
+  .anim .ring { opacity: 0; transition: opacity .3s; animation: pulse 1.4s ease-in-out infinite paused; }
+  .live .ring { animation-play-state: running; }
+  .anim .ring.on { opacity: 1; }
+  @keyframes pulse { 50% { scale: 1.07; } }
+  .anim .cap-t { position: absolute; bottom: 7svh; left: 50%; width: min(760px, 92vw); text-align: center; opacity: 0; transform: translate(-50%, 14px); transition: opacity .3s, transform .3s; }
+  .anim .step.on .cap-t { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+</style>

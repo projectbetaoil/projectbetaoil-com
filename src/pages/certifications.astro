@@ -1,0 +1,34 @@
+---
+import { product, awards, labReport } from '@/data/site';
+import Page from '@/components/layout/Page.astro';
+---
+<Page title="มาตรฐาน รางวัล และผลตรวจแล็บ" description="เลขสารบบอาหาร มาตรฐานโรงงานผู้ผลิต รางวัลนวัตกรรม และผลตรวจโลหะหนักกับเชื้อโรคของ BetaOil จากกรมวิทยาศาสตร์การแพทย์" path="/certifications/" >
+<h2>เลขทะเบียนและมาตรฐาน</h2>
+<table class="facts wrap"><tbody>
+<tr><td>เลขสารบบอาหาร</td><td>{product.fdaNumber}</td></tr>
+<tr><td>เลขที่ใบอนุญาตโฆษณา (ฆอ.)</td><td><span class="todo">รอข้อมูล</span></td></tr>
+{product.certifications.map((c) => <tr><td>{c.name}</td><td>{c.detail}</td></tr>)}
+<tr><td>ผู้ผลิต</td><td>{product.manufacturer.name}</td></tr>
+<tr><td>บาร์โค้ด</td><td>{product.gtin13}</td></tr>
+</tbody></table>
+<p class="note">ข้อมูลตามฉลากหลังกล่อง</p>
+
+<h2>รางวัล</h2>
+<ul class="awards">
+{awards.map((a) => <li><strong>{a.name}</strong>{a.year && ` ปี ${a.year}`} จาก {a.event}<br/><span class="note">{a.detail}</span></li>)}
+</ul>
+<p class="note">ข้อมูลจากเอกสารข้อมูลผลิตภัณฑ์ของผู้จัดจำหน่าย รางวัลเป็นรางวัลด้านนวัตกรรม ไม่ได้แปลว่าสินค้าใช้รักษาหรือป้องกันโรค</p>
+
+<h2>ผลตรวจจากห้องแล็บรัฐ</h2>
+<p>ส่งตรวจที่ {labReport.lab} ({labReport.accreditation}) รายงานเลขที่ {labReport.reportNo} ล็อตที่ตรวจ {labReport.lot} ออกรายงานวันที่ {labReport.issued}</p>
+<table class="facts wrap"><thead><tr><th>ตรวจหา</th><th>ผล</th></tr></thead><tbody>
+{labReport.results.map((r) => <tr><td>{r.item}<br/><span class="plain">{r.plain}</span></td><td>{r.result}</td></tr>)}
+</tbody></table>
+<p class="note">“ไม่พบ” หมายถึงเครื่องตรวจวัดไม่เจอในระดับที่วัดได้ ผลนี้เป็นของล็อตที่ส่งตรวจเท่านั้น</p>
+</Page>
+<style>
+  .awards { padding-left: 1.2em; }
+  .awards li { margin: 0 0 12px; }
+  .note { color: var(--muted, #666); font-size: 14px; }
+  .plain { color: var(--muted, #666); font-size: 13px; }
+</style>

@@ -1,0 +1,14 @@
+---
+// ส่วน 3: ภาพร่างกาย 6 จุด (artboard 3.0–3.6, 3.x รีวิว, 3.y แชต)
+// โครงพร้อมแล้ว แต่ยังไม่มีเนื้อหา: ข้อความต้องได้เลข ฆอ. ก่อน (ดู src/data/home.ts)
+import { bodyPoints } from '@/data/home';
+const ready = bodyPoints.filter((p) => p.copy && p.approvedAdNo);
+---
+{ready.length > 0 ? (
+  <section id="body" class="wrap" aria-labelledby="body-h">
+    <h2 id="body-h">[หัวข้อส่วนนี้]</h2>
+    <ol>{ready.map((p) => <li><h3>{p.name}</h3><p>{p.copy}</p><small>ฆอ. {p.approvedAdNo}</small></li>)}</ol>
+  </section>
+) : (
+  null
+)}

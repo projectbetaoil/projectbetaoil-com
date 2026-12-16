@@ -1,0 +1,273 @@
+---
+// ฉาก "แกะดูข้างใน" จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html ส่วนแรก)
+// เลื่อนจอแล้ว: กล่องหมุน → ฝาเปิด → แผงเลื่อนออก → หยิบซอฟต์เจล → เม็ดแตก น้ำมันพุ่ง → น้ำมัน 3 ชนิด → ภาพปิดพร้อมปุ่มสั่งซื้อ
+// ช่วงแรกและช่วงท้ายลากหมุนกล่องได้
+// ต่างจากต้นแบบ: ความคืบหน้าการเลื่อนมาจาก GSAP ScrollTrigger (scrub) · วาดเฉพาะตอนฉากอยู่บนจอ (ต้นแบบวาดตลอดเวลา กินแบต)
+//   รูปเป็น AVIF/WebP ขนาดพอดีจอ · ไม่มี JS / ตั้งลดการเคลื่อนไหว = ภาพนิ่ง (กล่อง + น้ำมัน 3 ชนิด)
+// ปรับจังหวะ: ตัวเลขใน seg(a, b) ของฟังก์ชัน draw() คือช่วงของการเลื่อน (0 = เริ่มฉาก, 1 = น้ำมันออกครบ, 1.2 = จบฉาก)
+import { unboxHeads, unboxOils, designImg } from '@/data/design';
+interface Props { orderHref?: string }
+const { orderHref = '#order' } = Astro.props;
+const u = (n: string) => designImg('unbox', n);
+const o = (n: string) => designImg('oils', n);
+---
+<section class="ubx" data-ubx aria-label="แกะดูข้างในกล่อง BETA OIL" style={`--mask:url(${u('blister@3x')}.webp)`}>
+  <div class="stage">
+    <div class="dark"></div>
+    <div class="floor"></div>
+    {unboxHeads.map((h) => <div class="head"><b>{h.title}</b><span>{h.sub}</span></div>)}
+    <div class="scene"><div class="box" role="img" aria-label="กล่อง BETA OIL"></div></div>
+    <div class="o" id="ubx-blister">
+      <img src={`${u('blister@3x')}.webp`} alt="แผง BETA OIL" width="570" height="909" decoding="async" />
+      <img class="hole" src={`${u('blister-empty@3x')}.webp`} alt="" width="570" height="909" decoding="async" />
+      <div class="sheen"></div>
+    </div>
+    {unboxOils.map((x) => <div class="o oil"><img src={`${o(x.img)}@3x.webp`} alt={x.name} width="540" height="520" decoding="async" /></div>)}
+    <div class="o splash"><img src={`${u('oil-splash@3x')}.webp`} alt="น้ำมันพุ่งออกจากเม็ด" width="840" height="798" decoding="async" /></div>
+    <div class="o half"><img src={`${u('softgel-half-left@3x')}.webp`} alt="" width="285" height="398" decoding="async" /></div>
+    <div class="o half"><img src={`${u('softgel-half-right@3x')}.webp`} alt="" width="285" height="402" decoding="async" /></div>
+    <div class="o" id="ubx-cap"><img src={`${u('softgel@3x')}.webp`} alt="เม็ดซอฟเจล" width="570" height="357" decoding="async" /></div>
+    {unboxOils.map((x) => <div class="tag"><b>{x.name}</b><span>{x.mg} มก.</span></div>)}
+    <div class="o" id="ubx-cap2"><img src={`${u('softgel@3x')}.webp`} alt="" width="570" height="357" decoding="async" /></div>
+    <div class="grab" aria-label="ลากเพื่อหมุนกล่อง"></div>
+    <div class="spin" aria-hidden="true">⟲ ลากเพื่อหมุนกล่อง</div>
+    <a class="cta" href={orderHref}>สั่งซื้อ BETA OIL</a>
+    <div class="hint" aria-hidden="true">เลื่อนลง ↓</div>
+
+    {/* ภาพนิ่ง (ไม่มี JS / ลดการเคลื่อนไหว) */}
+    <div class="still">
+      <h2><b>BETA OIL</b><span>1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก</span></h2>
+      <picture><source type="image/avif" srcset={`${u('box-front')}.avif 480w, ${u('box-front@3x')}.avif 720w`} sizes="(max-width: 719px) 80vw, 480px" /><img src={`${u('box-front')}.webp`} srcset={`${u('box-front')}.webp 480w, ${u('box-front@3x')}.webp 720w`} sizes="(max-width: 719px) 80vw, 480px" width="480" height="343" alt="กล่อง BETA OIL" loading="lazy" decoding="async" /></picture>
+      <ul>{unboxOils.map((x) => <li><b>{x.name}</b><span>{x.mg} มก.</span></li>)}</ul>
+      <a class="order" href={orderHref}>สั่งซื้อ BETA OIL</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  const sec = document.querySelector<HTMLElement>('[data-ubx]');
+  if (sec && !reduceMotion()) {
+    syncHeaderVar();
+    sec.classList.add('anim');
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => sec.querySelector<T>(s)!;
+    const $$ = (s: string) => [...sec.querySelectorAll<HTMLElement>(s)];
+    const stage = $('.stage'), box = $('.box'), scene = $('.scene'), bl = $('#ubx-blister'), hole = $('.hole'), cap = $('#ubx-cap'), cap2 = $('#ubx-cap2'), splash = $('.splash');
+    const heads = $$('.head'), oils = $$('.oil'), tags = $$('.tag'), halves = $$('.half');
+    const grab = $('.grab'), spin = $('.spin'), cta = $('.cta'), floor = $('.floor'), dark = $('.dark'), sheen = $('.sheen'), hint = $('.hint');
+    const img = (n: string) => `/images/design/unbox/${n}`;
+    const face = (n: string) => `image-set(url(${img(n)}.avif) type('image/avif'), url(${img(n)}.webp) type('image/webp'))`;
+    const rnd = (i: number) => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); };
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    const END = 1.2;
+    const drops = Array.from({ length: 14 }, () => { const d = document.createElement('div'); d.className = 'drop'; stage.append(d); return d; });
+    // ซอฟต์เจลลอยหลายระยะ ใกล้ = ใหญ่ ชัด เร็ว
+    const beans = Array.from({ length: 11 }, (_, i) => {
+      const d = rnd(i + 3), el = document.createElement('div'); el.className = 'bean';
+      el.innerHTML = `<img src="${img('softgel')}.webp" alt="" decoding="async">`;
+      el.style.filter = `blur(${d < 0.3 ? 5 : d < 0.55 ? 2 : 0}px)`; el.style.zIndex = d > 0.72 ? '7' : '0';
+      dark.after(el); return { el, d, x: (i % 2 ? 0.04 : 0.74) + rnd(i + 20) * 0.2, y: (i + rnd(i)) / 11 };
+    });
+
+    let W = 0, H = 0, vw = 0, vh = 0, phone = false, len = 0, hinge = 0;
+    let inner: HTMLElement, flap: HTMLElement, flapAt = '';
+    const build = () => {
+      vw = stage.clientWidth; vh = stage.clientHeight; phone = vw < 720;
+      W = Math.min(vw * (phone ? 0.78 : 0.4), 480, vh * 0.6); H = W * 1181 / 1654; const D = W * 194 / 1654;
+      const faces: [string, number, number, string][] = [['front', W, H, `translateZ(${D / 2}px)`], ['back', W, H, `rotateY(180deg) translateZ(${D / 2}px)`],
+        ['left', D, H, `rotateY(-90deg) translateZ(${W / 2}px)`], ['right', D, H, `rotateY(90deg) translateZ(${W / 2}px)`],
+        ['top', W, D, `rotateX(90deg) translateZ(${H / 2}px)`], ['bottom', W, D, `rotateX(-90deg) translateZ(${H / 2}px)`]];
+      box.innerHTML = faces.map(([n, w, h, t]) => `<div data-f="${n}" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;transform:${t};background-image:${face(`box-${n}${n === 'front' || n === 'back' ? '@3x' : ''}`)}"></div>`).join('');
+      box.insertAdjacentHTML('afterbegin', `<div style="width:${D}px;height:${H}px;left:${-D / 2}px;top:${-H / 2}px;transform:rotateY(90deg) translateZ(${W / 2 - 1}px);background:linear-gradient(90deg,#6d5510,#b9941f 60%,#4f3d0b)"></div>`);
+      len = W * 0.8; hinge = D / 2;
+      box.insertAdjacentHTML('beforeend', `<div class="in" style="width:${len * 0.627}px;height:${len}px;left:${-len * 0.627 / 2}px;top:${-len / 2}px;background-image:${face('blister')};backface-visibility:visible"></div>`);
+      inner = box.querySelector<HTMLElement>('.in')!;
+      flap = box.querySelector<HTMLElement>('[data-f=right]')!; flapAt = `rotateY(90deg) translateZ(${W / 2}px)`;
+    };
+    const put = (el: HTMLElement, w: number, x: number, y: number, s: number, r: number, o: number) => {
+      el.style.width = `${w}px`; el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`; el.style.opacity = String(o);
+    };
+    // สีพื้นเปลี่ยนตามช่วง: ครีม → ทอง → ครีม → ทอง
+    const BG: [number, string][] = [[0, '#f6ecd0'], [0.15, '#f6ecd0'], [0.24, '#f4c61c'], [0.44, '#f4c61c'], [0.54, '#f6ecd0'], [0.98, '#f6ecd0'], [1.1, '#f4c61c'], [2, '#f4c61c']];
+    const bgAt = (v: number) => {
+      let i = 1; while (BG[i][0] < v) i++;
+      const [a, ca] = BG[i - 1], [b, cb] = BG[i], t = clamp((v - a) / (b - a));
+      return '#' + [1, 3, 5].map((k) => Math.round(mix(parseInt(ca.substr(k, 2), 16), parseInt(cb.substr(k, 2), 16), t)).toString(16).padStart(2, '0')).join('');
+    };
+
+    const S = { p: 0 };            // ความคืบหน้า 0..END จาก ScrollTrigger
+    let rx = 0, ry = 0, vry = 0, drag: [number, number] | null = null;
+    grab.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; grab.setPointerCapture(e.pointerId); });
+    grab.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      vry = (e.clientX - drag[0]) * 0.55; ry += vry; rx = Math.max(-70, Math.min(70, rx - (e.clientY - drag[1]) * 0.35)); drag = [e.clientX, e.clientY];
+    });
+    for (const n of ['pointerup', 'pointercancel']) grab.addEventListener(n, () => (drag = null));
+
+    const draw = (t: number) => {
+      const p = S.p;
+      const seg = (a: number, b: number) => { const v = clamp((p - a) / (b - a)); return v * v * (3 - 2 * v); };
+      const wave = (f: number, n = 0) => Math.sin(t / f + n);
+      const face_ = seg(0.07, 0.15), rise = seg(0.16, 0.28), front = seg(0.29, 0.39), pick = seg(0.44, 0.56), shake = seg(0.565, 0.62), crack = seg(0.62, 0.76), fly = seg(0.69, 0.85);
+      const bh = Math.min(vh * 0.62, W * 1.35), bw = bh * 0.627;
+      const fin = seg(1.01, 1.15);
+      if (!drag) { ry += vry; vry *= 0.93; }
+      // 1) กล่องหันด้านข้าง ฝาเปิด
+      const user = Math.max(1 - face_, fin);
+      const open0 = seg(0.1, 0.16) * (1 - fin), settle = seg(0.22, 0.285);
+      const shrink = phone ? mix(1, 0.54, face_) : 1;
+      const out = W / 2 + len / 2 - W * 0.012;
+      const boxX = fin ? 0 : -out / 2 * shrink * rise - front * vw * 0.8;
+      const boxY = fin ? mix(vh, phone ? -vh * 0.04 : 0, fin) : vh * 0.03 * face_ + front * vh * 0.25;
+      const bsc = fin ? (phone ? 0.92 : 0.95) : shrink;
+      const turnY = mix(mix(-26 + seg(0, 0.07) * 8, -30, face_), 0, settle), tiltX = mix(mix(-12, -10, face_), 0, settle);
+      scene.style.transform = `translate(${boxX}px,${boxY + wave(900) * 8 * (fin || 1 - face_)}px)`;
+      box.style.transform = `scale(${bsc}) rotateX(${(fin ? -10 : tiltX) + rx * user}deg) rotateY(${(fin ? -24 + wave(2600) * 6 : turnY) + ry * user}deg)`;
+      flap.style.transform = `${flapAt} translateX(${hinge}px) rotateY(${open0 * 102}deg) translateX(${-hinge}px)`;
+      inner.style.transform = `translateX(${out * rise}px) rotate(90deg)`;
+      inner.style.display = front > 0 || fin || p < 0.1 ? 'none' : 'block';
+      scene.style.opacity = String(fin ? fin : 1 - seg(0.34, 0.39));
+      const canGrab = p < 0.06 || fin > 0.9;
+      grab.style.width = `${W}px`; grab.style.height = `${H * 1.15}px`; grab.style.pointerEvents = canGrab ? 'auto' : 'none'; grab.style.marginTop = `${boxY}px`;
+      spin.style.opacity = canGrab && !fin ? '1' : '0'; spin.style.marginTop = `${boxY + H * 0.68}px`;
+      const fw = W * 1.25 * (fin ? 1 : 1 - face_ * 0.1);
+      floor.style.width = `${fw}px`; floor.style.height = `${fw * 0.13}px`; floor.style.translate = `calc(-50% + ${boxX}px) ${boxY + H * 0.55 * bsc}px`; floor.style.opacity = String(fin ? fin : 1 - seg(0.28, 0.34));
+      dark.style.opacity = String(seg(0.44, 0.54) * (1 - seg(0.76, 0.86)));
+      // 2) แผงตั้งขึ้นกลางจอ
+      const leave = seg(0.5, 0.6);
+      const bs = mix(len * shrink / bh, 1, front) * (1 - pick * 0.18), brot = mix(90, 0, front) + pick * -7;
+      const bx = mix(out / 2 * shrink, 0, front) + pick * (phone ? -vw * 0.12 : -vw * 0.2), by = mix(vh * 0.03, -vh * 0.01, front) + leave * vh * 0.95 + wave(900) * 7 * front * (1 - pick);
+      put(bl, bw, bx, by, bs, brot + leave * -25, front > 0 ? 1 : 0);
+      hole.style.opacity = p > 0.442 && p < 1 ? '1' : '0';
+      sheen.style.backgroundPosition = `${100 - seg(0.33, 0.46) * 100}% 0`;
+      if (fin) put(bl, bw, mix(-vw, phone ? -vw * 0.27 : -W * 0.66, fin), vh * (phone ? 0.17 : 0.12) + wave(1100) * 6, phone ? 0.55 : 0.68, -13, 1);
+      bl.style.filter = fin ? 'none' : `blur(${pick * 3}px)`;
+      // 3) หยิบเม็ดออกจากแผง สั่น
+      const rad = brot * Math.PI / 180, dx = bw * 0.224 * bs, dy = -bh * 0.377 * bs;
+      const sx = bx + dx * Math.cos(rad) - dy * Math.sin(rad), sy = by + dx * Math.sin(rad) + dy * Math.cos(rad);
+      const big = Math.min(vw * (phone ? 0.6 : 0.28), vh * 0.44, 380), cw = big;
+      const cs = mix(bw * 0.29 * bs / cw, 1, pick), tremble = shake * (1 - clamp((p - 0.62) / 0.01));
+      const cx = mix(sx, 0, pick) + wave(22) * 7 * tremble, cy = mix(sy, 0, pick) - Math.sin(pick * Math.PI) * vh * 0.16 + wave(700) * 9 * pick * (1 - shake);
+      const crot = mix(brot, -12, pick) + Math.sin(pick * Math.PI) * 28 + wave(31) * 5 * tremble;
+      put(cap, cw, cx, cy, cs * (1 + shake * 0.08), crot, p > 0.442 && p < 0.624 ? 1 : 0);
+      // 4) เม็ดแตกเป็นสองซีก น้ำมันพุ่ง
+      const open = 1 - Math.pow(1 - crack, 3);
+      halves.forEach((el, i) => {
+        const side = i ? 1 : -1, w = cw * 0.5, x0 = side * (cw - w) / 2, away = open * big * (phone ? 0.42 : 0.62) + fly * vw * 0.45;
+        put(el, w, x0 * Math.cos(-0.21) + side * away, x0 * Math.sin(-0.21) - side * away * 0.22 + fly * vh * 0.1 + wave(600, i * 2) * 6 * open, 1.08 - fly * 0.3, -12 + side * open * 28 + side * fly * 80, p >= 0.624 ? 1 - seg(0.78, 0.85) : 0);
+        if (fin) el.style.opacity = '0';
+      });
+      const sp = clamp((p - 0.62) / 0.16), spo = 1 - Math.pow(1 - sp, 2);
+      put(splash, Math.min(vw * (phone ? 1.15 : 0.6), vh * 0.85, 760), 0, 0, mix(0.2, 1, spo) + fly * 0.25, spo * 10 + fly * 25, clamp(sp * 6) * (1 - seg(0.72, 0.83)));
+      const go = clamp((p - 0.62) / 0.2), reach = Math.min(vw, vh) * 0.62;
+      drops.forEach((d, i) => {
+        const an = rnd(i) * 6.283, e = 1 - Math.pow(1 - go, 2.2), r = reach * (0.22 + rnd(i + 50) * 0.5) * e, size = 14 + rnd(i + 99) * 30;
+        d.style.width = `${size}px`; d.style.height = `${size * (1.15 + go * 0.6)}px`;
+        d.style.transform = `translate(${Math.cos(an) * r - size / 2}px,${Math.sin(an) * r + go * go * vh * 0.45 * (0.5 + rnd(i + 7)) + wave(500, i) * 3}px) rotate(${(an - 1.571) * (1 - go)}rad)`;
+        d.style.opacity = String(go > 0 ? clamp((1 - go) * 2.2) : 0);
+      });
+      if (fin) { // ซอฟต์เจลสองเม็ดในภาพปิด
+        const c = Math.min(vw * 0.2, 130);
+        put(cap, c, mix(vw, phone ? vw * 0.25 : W * 0.55, fin), vh * (phone ? 0.18 : 0.2) + wave(800) * 7, 1, -24, 1);
+        put(cap2, c * 0.72, mix(vw, phone ? vw * 0.37 : W * 0.8, fin), vh * (phone ? 0.11 : 0.08) + wave(800, 2) * 7, 1, 32, 1);
+      } else cap2.style.opacity = '0';
+      // 5) น้ำมัน 3 ชนิดออกมาจากจุดแตก
+      const os = Math.min(vw * (phone ? 0.5 : 0.27), vh * 0.38, 360);
+      const to = phone ? [[-0.24, -0.14], [0.24, -0.1], [0, 0.2]] : [[-0.3, 0.02], [0, 0.06], [0.3, 0.02]];
+      const end = phone ? [[-0.3, -0.2], [0.3, -0.2], [0.04, 0.24]] : [[-0.31, -0.09], [0.31, -0.09], [0.15, -0.2]];
+      oils.forEach((el, i) => {
+        const f = 1 - Math.pow(1 - clamp((p - 0.68 - i * 0.025) / 0.17), 3), x = mix(to[i][0], end[i][0], fin) * vw * f, y = mix(to[i][1], end[i][1], fin) * vh * f - Math.sin(f * Math.PI) * vh * 0.07;
+        put(el, os, x, y + wave(900, i * 2) * 11 * f, mix(0.05, 1, f) * (1 - fin * (phone ? 0.38 : 0.35)), (1 - f) * (i - 1) * 160 + wave(1700, i) * 5 * f, clamp(f * 3)); el.style.zIndex = fin ? '1' : '4';
+        const tg = tags[i]; tg.style.left = `${vw / 2 + to[i][0] * vw}px`; tg.style.top = `${vh * 0.54 + to[i][1] * vh + os * 0.46}px`;
+        tg.style.opacity = String(seg(0.84, 0.91) * (1 - seg(0.99, 1.04))); tg.style.translate = `-50% ${(1 - seg(0.84, 0.91)) * 18}px`;
+      });
+      const acts = [[-1, 0.12], [0.19, 0.43], [0.5, 0.61], [0.74, 1.02], [1.09, 3]];
+      const night = dark.style.opacity !== '' && +dark.style.opacity > 0.4;
+      heads.forEach((h, i) => { const [a, b] = acts[i], o = clamp((p - a) / 0.04) * clamp((b - p) / 0.04); h.style.opacity = String(o); h.style.translate = `0 ${(1 - o) * 60}px`; h.style.color = night ? '#ffd45e' : ''; });
+      hint.style.opacity = String(1 - clamp(p * 15));
+      stage.style.setProperty('--bg', bgAt(p));
+      beans.forEach(({ el, d, x, y }, i) => {
+        const w = (phone ? 0.07 : 0.035) * vw + d * d * (phone ? 0.12 : 0.07) * vw;
+        const yy = (((y - p * (0.5 + d * 1.6) - t * 0.000012 * (1 + d)) % 1.3) + 1.3) % 1.3 - 0.15;
+        el.style.width = `${w}px`; el.style.transform = `translate(${x * vw}px,${yy * vh}px) rotate(${rnd(i + 9) * 360 + p * 260 * (i % 2 ? 1 : -1)}deg)`;
+        el.style.opacity = String(1 - seg(0.55, 0.61) + seg(0.9, 1.02));
+      });
+      cta.style.opacity = String(seg(1.12, 1.18)); cta.style.pointerEvents = p > 1.14 ? 'auto' : 'none';
+    };
+
+    // วาดทุกเฟรมเฉพาะตอนฉากอยู่บนจอ (มีของลอยและลากหมุนได้) ออกจากจอแล้วหยุด
+    let raf = 0;
+    const loop = (t: number) => { draw(t); raf = requestAnimationFrame(loop); };
+    new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf); raf = 0;
+      if (e.isIntersecting) raf = requestAnimationFrame(loop);
+    }).observe(sec);
+    build(); draw(0);
+    addEventListener('resize', () => { build(); draw(performance.now()); }, { passive: true });
+
+    whenNear(sec, async () => {
+      const { gsap } = await loadGsap();
+      gsap.to(S, {
+        p: END, ease: 'none',
+        scrollTrigger: { trigger: sec, start: () => `top ${headerH()}`, end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true },
+      });
+    });
+  }
+</script>
+
+<style>
+  /* ===== ภาพนิ่ง (ค่าเริ่มต้น) ===== */
+  .ubx { background: radial-gradient(circle at 50% 58%, #fbf5e6, #f6ecd0 76%); color: #3d2806; }
+  .stage > :not(.still) { display: none; }
+  .still { display: grid; justify-items: center; gap: 16px; padding: 40px 16px; text-align: center; }
+  .still h2 { display: grid; margin: 0; }
+  .still h2 b { font-size: clamp(44px, 12vw, 96px); line-height: 1.1; }
+  .still h2 span { font-weight: 500; font-size: clamp(16px, 2vw, 22px); }
+  .still picture, .still img { display: block; width: min(80vw, 480px); height: auto; filter: drop-shadow(0 18px 22px rgb(70 45 5 / .3)); }
+  .still ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .still li { display: grid; padding: 8px 18px; border-radius: 16px; background: #fffaf0; }
+  .still li b { color: #8a6a1f; }
+  .order, .cta { background: #3d2806; color: #fff; text-decoration: none; font-weight: 500; border-radius: 99px; padding: 13px 46px; box-shadow: 0 12px 28px rgb(110 75 10 / .35); white-space: nowrap; }
+
+  /* ===== ฉากเลื่อน (JS ทำงาน) ===== */
+  .anim { height: 900vh; position: relative; }
+  .anim .stage { --bg: #f6ecd0; position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden;
+    background: radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--bg), #fff 55%), var(--bg) 76%); }
+  .anim .stage > :not(.still) { display: block; }
+  .anim .still { display: none; }
+  .o { position: absolute; left: 50%; top: 54%; translate: -50% -50%; will-change: transform, opacity; pointer-events: none; opacity: 0; }
+  .o img { width: 100%; height: auto; display: block; }
+  .scene { position: absolute; left: 50%; top: 54%; perspective: 1500px; z-index: 3; }
+  .box { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
+  .box :global(div) { position: absolute; background-size: 100% 100%; backface-visibility: hidden; }
+  .box :global(.in) { filter: drop-shadow(0 10px 14px rgb(70 45 5 / .3)); }
+  #ubx-blister { z-index: 4; }
+  #ubx-blister > img { filter: drop-shadow(0 22px 26px rgb(70 45 5 / .38)); }
+  #ubx-blister > .hole { position: absolute; inset: 0; opacity: 0; clip-path: inset(3.5% 7% 78.5% 54%); filter: none; }
+  #ubx-cap, #ubx-cap2 { z-index: 6; }
+  #ubx-cap2 { z-index: 5; }
+  #ubx-cap img, .half img { filter: drop-shadow(0 20px 24px rgb(40 22 0 / .35)); }
+  .half { z-index: 6; }
+  .splash { z-index: 5; }
+  .sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; -webkit-mask: var(--mask) 0 0 / 100% 100%; mask: var(--mask) 0 0 / 100% 100%;
+    background: linear-gradient(115deg, transparent 40%, #fff 50%, transparent 60%) no-repeat; background-size: 300% 100%; }
+  .floor { position: absolute; left: 50%; top: 54%; border-radius: 50%; background: radial-gradient(closest-side, rgb(90 62 10 / .38), transparent); pointer-events: none; z-index: 2; }
+  .dark { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 52%, #8a6017 0, #3d2806 45%, #150d02 82%); }
+  .stage :global(.drop) { position: absolute; left: 50%; top: 54%; border-radius: 50%; opacity: 0; z-index: 5; pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, #fff6c8 0 8%, #ffc21a 30%, #c57d00 78%, #8f5600); }
+  .stage :global(.bean) { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .stage :global(.bean img) { width: 100%; display: block; }
+  .head { position: absolute; top: 9svh; z-index: 0; width: 100%; padding: 0 2vw; text-align: center; opacity: 0; display: flex; flex-direction: column-reverse; color: #3d2806; }
+  .head b { display: block; font-weight: 700; font-size: min(15vw, 21svh); line-height: 1.22; white-space: nowrap; letter-spacing: -.01em; }
+  .head span { display: block; font-weight: 500; font-size: clamp(16px, 2vw, 22px); }
+  .tag { position: absolute; text-align: center; translate: -50% 0; opacity: 0; white-space: nowrap; z-index: 9; }
+  .tag b { display: block; font-weight: 700; font-size: clamp(16px, 2.4vw, 28px); color: #8a6a1f; }
+  .tag span { font-weight: 300; font-size: clamp(12px, 1.4vw, 17px); }
+  .grab { position: absolute; left: 50%; top: 54%; translate: -50% -50%; z-index: 8; cursor: grab; touch-action: pan-y; user-select: none; }
+  .grab:active { cursor: grabbing; }
+  .spin { position: absolute; left: 50%; top: 54%; translate: -50% 0; z-index: 9; font-size: 13px; font-weight: 300; white-space: nowrap; background: rgb(255 255 255 / .7); border-radius: 99px; padding: 4px 14px; pointer-events: none; }
+  .cta { position: absolute; left: 50%; bottom: 4svh; translate: -50% 0; z-index: 10; font-size: clamp(17px, 2vw, 22px); opacity: 0; pointer-events: none; }
+  .hint { position: absolute; bottom: 3svh; width: 100%; text-align: center; font-weight: 300; font-size: 14px; }
+  @media (max-width: 719px) { .anim { height: 800vh; } }
+</style>

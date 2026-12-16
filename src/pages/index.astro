@@ -1,0 +1,37 @@
+---
+// หน้าแรก
+// ส่วนบน (Hero) ตามไฟล์ดีไซน์ "Website Beta Oil.pdf" · ตั้งแต่ส่วน "3 น้ำมันพืช" ลงไปใช้ฉากเลื่อนจอจากทีมดีไซน์ (16 ธ.ค. 2569)
+// ฉากจากทีมดีไซน์อยู่ที่ src/components/sections/design/ (ต้นแบบ: design-reference/scroll-prototype/)
+// ส่วนหน้าแรกชุดเดิม (Oils, Genuine, Company, Dealer, Proof, Dosage) ยังอยู่ใน src/components/sections/home/ เอากลับมาได้โดย import แล้ววางในรายการด้านล่าง
+// อยากสลับลำดับ ซ่อน หรือเพิ่มส่วน: แก้ที่รายการใน <Base> ด้านล่างได้เลย
+// ส่วนที่ซ่อนอยู่: BodyMap (ติดกฎ อย. รอเลข ฆอ.) และ MoreProducts (รอรายการสินค้า) จะแสดงเองเมื่อมีข้อมูล ดู docs/DESIGN-HANDOFF.md
+import Base from '@/layouts/Base.astro';
+import Hero from '@/components/sections/home/Hero.astro';                     // 1 ภาพหลัก
+import UnboxScene from '@/components/sections/design/UnboxScene.astro';       // 2 แกะดูข้างใน → น้ำมัน 3 ชนิด (ทีมดีไซน์)
+import StoryTour from '@/components/sections/design/StoryTour.astro';         // 3 เรื่องเล่า 4 บท: ข้าวสีนิล · งานวิจัย+รางวัล · 509 มก. · เหมาะกับใคร (ทีมดีไซน์)
+import IngredientWheel from '@/components/sections/design/IngredientWheel.astro'; // 4 วงล้อ 9 สารสกัด (ทีมดีไซน์)
+import BloodFlow from '@/components/sections/design/BloodFlow.astro';         // 5 เรื่องของไขมัน เส้นเลือด (ทีมดีไซน์)
+import Marquee from '@/components/sections/design/Marquee.astro';             //   แถบตัววิ่ง (ทีมดีไซน์)
+import GenuineSteps from '@/components/sections/design/GenuineSteps.astro';   // 6 ระวังสินค้าปลอม 7 จุด (ทีมดีไซน์)
+import ProductFacts from '@/components/sections/design/ProductFacts.astro';   // 7 มาตรฐาน + ส่วนประกอบ วิธีทาน ข้อควรระวัง (ทีมดีไซน์)
+import BodyMap from '@/components/sections/home/BodyMap.astro';               // (ซ่อน) ภาพร่างกาย
+import Shop from '@/components/sections/home/Shop.astro';                     // 8 เลือกชุด ใส่ตะกร้า (แทนรายการชุดในต้นแบบ เพราะต่อกับตะกร้าจริง)
+import MoreProducts from '@/components/sections/home/MoreProducts.astro';     // (ซ่อน) สินค้าอื่น
+import Articles from '@/components/sections/home/Articles.astro';             // 9 บทความ
+import Faq from '@/components/sections/home/Faq.astro';                       // คำถามที่พบบ่อย
+---
+<Base title="BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย" description="BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย" hideBuyBar bodyClass="page-home">
+  <Hero />
+  <UnboxScene />
+  <StoryTour />
+  <IngredientWheel />
+  <BloodFlow />
+  <Marquee />
+  <GenuineSteps />
+  <ProductFacts />
+  <BodyMap />
+  <Shop />
+  <MoreProducts />
+  <Articles />
+  <Faq />
+</Base>

@@ -1,0 +1,31 @@
+---
+// ช่องฝังแชตบอตของทีม: ไม่โหลดอะไรเลยตอนเปิดหน้า (ไม่กระทบคะแนนความเร็ว)
+// ตั้งค่าที่ src/data/site.ts → chat  ถ้ายังไม่มี scriptUrl ส่วนนี้จะไม่แสดง
+import { chat, brand } from '@/data/site';
+---
+{chat.scriptUrl
+  ? <button type="button" class="chat-btn" data-chat data-src={chat.scriptUrl} data-attrs={JSON.stringify(chat.attrs)} data-load={chat.load}>{chat.label}</button>
+  : <a class="chat-btn" href={brand.line.url} rel="noopener">{chat.label}</a>}
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-chat]');
+  if (btn) {
+    let loaded = false;
+    const load = () => {
+      if (loaded) return; loaded = true;
+      const s = document.createElement('script');
+      s.src = btn.dataset.src!; s.async = true;
+      Object.entries(JSON.parse(btn.dataset.attrs || '{}') as Record<string, string>).forEach(([k, v]) => s.setAttribute(k, v));
+      s.onload = () => btn.remove(); // วิดเจ็ตจริงมีปุ่มของมันเอง
+      document.body.append(s);
+    };
+    btn.addEventListener('click', load);
+    if (btn.dataset.load === 'interaction') {
+      const later = () => ('requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 4000 }) : setTimeout(load, 2000));
+      ['scroll', 'pointerdown', 'keydown'].forEach((e) => addEventListener(e, later, { once: true, passive: true }));
+    }
+  }
+</script>
+<style>
+  .chat-btn { position: fixed; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 21; display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 18px; border-radius: var(--radius-pill); border: 0; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px rgb(120 80 20 / .35); cursor: pointer; }
+  :global(.page-home) .chat-btn { bottom: calc(16px + env(safe-area-inset-bottom)); }
+</style>

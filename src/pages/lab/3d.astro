@@ -1,0 +1,29 @@
+---
+// หน้าทดสอบ 3D บนมือถือ (noindex) แสดงค่าที่ใช้ตัดสินว่าโหลด 3D หรือค้างภาพนิ่ง
+import Page from '@/components/layout/Page.astro';
+import Product3D from '@/components/product/Product3D.astro';
+---
+<Page title="ทดสอบ 3D" description="หน้าทดสอบการโหลด 3D บนมือถือ" path="/lab/3d/" noindex hideBuyBar>
+  <p>เลื่อนลงไปให้เห็นขวด ภาพนิ่งจะขึ้นก่อน แล้ว 3D จะโหลดและเฟดเข้ามา ถ้าเครื่องเปิดโหมดประหยัดดาต้า เน็ต 2G/3G หรือ RAM ไม่เกิน 2 GB จะค้างภาพนิ่งและมีปุ่มให้กดโหลดเอง</p>
+  <dl id="diag" class="card"></dl>
+  <div style="height:60vh;display:grid;place-items:center;color:var(--muted)">↓ เลื่อนลง</div>
+  <Product3D switcher />
+  <p id="timing" style="color:var(--muted);font-size:14px"></p>
+</Page>
+<script>
+  const n = navigator as any;
+  const rows: [string, string][] = [
+    ['ประหยัดดาต้า', String(n.connection?.saveData ?? 'ไม่ทราบ')],
+    ['ประเภทเน็ต', n.connection?.effectiveType ?? 'ไม่ทราบ'],
+    ['RAM (GB)', String(n.deviceMemory ?? 'ไม่ทราบ (iPhone ไม่บอก)')],
+    ['Pixel ratio', String(devicePixelRatio)],
+    ['ลดการเคลื่อนไหว', String(matchMedia('(prefers-reduced-motion: reduce)').matches)],
+  ];
+  const dl = document.getElementById('diag')!;
+  for (const [k, v] of rows) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+  addEventListener('load', () => {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+    const lcpEl = document.getElementById('timing')!;
+    lcpEl.textContent = `หน้าโหลดเสร็จใน ${Math.round(nav.loadEventStart)} ms`;
+  });
+</script>

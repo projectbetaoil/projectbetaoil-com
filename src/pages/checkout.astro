@@ -1,0 +1,30 @@
+---
+// ชำระเงิน 3 แบบตาม wireframe (5ก ปลายทาง / 5ข โอน / 5ค บัตร)
+// ⚠ ยังไม่ส่งคำสั่งซื้อจริง: ต้องเลือกระบบรับออเดอร์ + payment gateway ก่อน (ดู docs/DESIGN-HANDOFF.md)
+import Page from '@/components/layout/Page.astro';
+---
+<Page title="ชำระเงิน" description="ชำระเงินสำหรับคำสั่งซื้อ BetaOil" path="/checkout/" noindex hideBuyBar>
+  <form class="co" data-checkout>
+    <fieldset>
+      <legend>ที่อยู่จัดส่ง</legend>
+      <label>ชื่อ-นามสกุล <input name="name" autocomplete="name" required /></label>
+      <label>เบอร์โทร <input name="tel" type="tel" inputmode="tel" autocomplete="tel" required /></label>
+      <label>ที่อยู่ <textarea name="address" autocomplete="street-address" rows="3" required></textarea></label>
+      <label>รหัสไปรษณีย์ <input name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" required /></label>
+    </fieldset>
+    <fieldset>
+      <legend>วิธีชำระเงิน</legend>
+      <label class="m"><input type="radio" name="pay" value="cod" checked /> เก็บเงินปลายทาง</label>
+      <label class="m"><input type="radio" name="pay" value="transfer" /> โอนเงิน / พร้อมเพย์ (แนบสลิป)</label>
+      <label class="m"><input type="radio" name="pay" value="card" /> บัตรเครดิต / ผ่อนชำระ</label>
+    </fieldset>
+    <p class="todo">ยังไม่เปิดรับคำสั่งซื้อจริง: รอเชื่อมระบบรับออเดอร์และ payment gateway</p>
+    <button class="btn buy" type="submit" disabled>ยืนยันคำสั่งซื้อ</button>
+  </form>
+</Page>
+<style>
+  .co fieldset { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 16px; margin: 0 0 16px; display: grid; gap: 10px; }
+  .co label { display: grid; gap: 4px; }
+  .co input:not([type=radio]), .co textarea { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); min-height: var(--tap-min); }
+  .co .m { display: flex; align-items: center; gap: 10px; min-height: var(--tap-min); }
+</style>

@@ -1,0 +1,27 @@
+---
+import Page from '@/components/layout/Page.astro';
+import JsonLd from '@/components/seo/JsonLd.astro';
+import { getCollection } from 'astro:content';
+import { SITE_URL } from '@/data/site';
+const list = (await getCollection('articles')).sort((a, b) => +b.data.published - +a.data.published);
+// หน้ารวมแบ่งตามหมวด (topic cluster): 1 หมวด = 1 กลุ่มคำค้น ให้บทความในหมวดลิงก์หากัน
+const intro: Record<string, string> = {
+  'ไขมันในเลือด': 'ผลตรวจไขมันแต่ละตัวคืออะไร ค่าเท่าไรถือว่าสูง และควรถามหมอเรื่องอะไรต่อ',
+  'น้ำมันและส่วนผสม': 'น้ำมันพืชแต่ละชนิดต่างกันยังไง มีไขมันแบบไหนอยู่เท่าไร',
+};
+const topics = [...new Set(list.map((a) => a.data.topic))];
+const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'บทความความรู้', url: `${SITE_URL}/articles/`, inLanguage: 'th-TH',
+  hasPart: list.filter((a) => !a.data.draft).map((a) => ({ '@type': 'Article', headline: a.data.title, url: `${SITE_URL}/articles/${a.id}/` })) };
+---
+<Page title="บทความความรู้" description="บทความความรู้เรื่องไขมันในเลือด น้ำมันพืช และการอ่านผลตรวจ เขียนภาษาง่าย มีแหล่งอ้างอิงทุกเรื่อง" path="/articles/">
+  <JsonLd slot="head" data={ld} />
+  {topics.map((t) => (
+    <section>
+      <h2>{t}</h2>
+      {intro[t] && <p style="color:var(--muted)">{intro[t]}</p>}
+      <div class="grid">
+        {list.filter((a) => a.data.topic === t).map((a) => <a class="card" href={`/articles/${a.id}/`}><h3>{a.data.title}</h3><p style="margin:0;color:var(--muted)">{a.data.description}</p></a>)}
+      </div>
+    </section>
+  ))}
+</Page>

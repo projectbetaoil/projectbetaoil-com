@@ -1,0 +1,37 @@
+---
+import Page from '@/components/layout/Page.astro';
+---
+<Page title="ตะกร้าสินค้า" description="ตะกร้าสินค้า BetaOil" path="/cart/" noindex hideBuyBar>
+  <div data-cart>
+    <p data-empty>ยังไม่มีสินค้าในตะกร้า <a href="/#order">เลือกชุด</a></p>
+    <ul class="lines" data-lines></ul>
+    <p class="sum">ยอดรวม <strong data-total></strong></p>
+    <p><a class="btn buy" href="/checkout/" data-go>ไปชำระเงิน</a></p>
+  </div>
+</Page>
+<script>
+  import { getCart, saveCart, total, type Line } from '@/lib/cart';
+  const root = document.querySelector('[data-cart]')!;
+  const draw = () => {
+    const c = getCart();
+    root.querySelector<HTMLElement>('[data-empty]')!.hidden = c.length > 0;
+    root.querySelector<HTMLElement>('[data-go]')!.hidden = c.length === 0;
+    root.querySelector<HTMLElement>('.sum')!.hidden = c.length === 0;
+    const ul = root.querySelector('[data-lines]')!;
+    ul.replaceChildren(...c.map((l: Line, i) => {
+      const li = document.createElement('li');
+      li.textContent = `${l.label} × ${l.qty} ${l.price != null ? `= ${(l.price * l.qty).toLocaleString('th-TH')} บาท` : '(รอราคา)'} `;
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = 'ลบ';
+      del.addEventListener('click', () => { c.splice(i, 1); saveCart(c); draw(); });
+      li.append(del); return li;
+    }));
+    const t = total(c);
+    root.querySelector('[data-total]')!.textContent = t == null ? 'รอราคา' : `${t.toLocaleString('th-TH')} บาท`;
+  };
+  draw();
+</script>
+<style>
+  .lines { padding: 0; list-style: none; }
+  .lines li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .lines button { min-height: var(--tap-min); padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+</style>
