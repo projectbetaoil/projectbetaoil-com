@@ -1,41 +1,52 @@
 ---
 // "ระวังสินค้าปลอม!" เช็กของแท้ทีละจุด 7 ข้อ จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.real)
-// เลื่อนจอแล้วรูปเทียบของปลอม/ของแท้พลิกเข้ามาทีละใบ พร้อมคำอธิบาย · ขั้นเลข อย. แสดงหลังกล่องพร้อมกรอบชี้ตำแหน่งเลข
-// แถบเลข 1–7 ด้านบน: บอกว่าอยู่จุดไหน แตะเพื่อข้ามไปจุดนั้น · กรอบแดงชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring)
-// ท้ายฉาก: สรุป 7 จุด + ขั้นตรวจเลข อย. ด้วยตัวเอง (ปุ่มคัดลอกเลข) + ปุ่มสั่งซื้อ/ทัก LINE
-// ต่างจากต้นแบบ: ตัดกล่อง 3D หมุนออก (ใช้รูปหลังกล่องแทน) ให้เบาบนมือถือ
+// เลื่อนจอแล้วเปลี่ยนจุดทีละจุด (ฉากค้างจอด้วย CSS sticky) · แถบความคืบหน้าเส้นต่อจุด แตะเลขเพื่อข้ามไปจุดนั้น
+// การเปลี่ยนภาพเป็น CSS transition ล้วน: JS แค่คำนวณว่าอยู่จุดไหนแล้วสลับ class (ไม่เขียน style ทุกเฟรม) ลื่นบนมือถือ
+// เลย์เอาต์: มือถือแนวตั้ง = หัวข้อ / แถบคืบหน้า / รูป / คำอธิบาย · จอกว้าง = รูปใหญ่ด้านซ้าย ข้อความด้านขวา
+// กรอบแดงชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring) · ท้ายฉาก: แผงสรุป + ตรวจเลข อย. + ปุ่มสั่งซื้อ
 // ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps, fdaVerify)
 import Pic from '@/components/ui/Pic.astro';
 import { genuineSteps, oryorCheckUrl, fdaVerify } from '@/data/design';
-import { fdaCheckUrl, product, brand, store } from '@/data/site';
+import { fdaCheckUrl, fdaRecord, product, brand, store } from '@/data/site';
 const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
 const n = genuineSteps.length;
+// สัดส่วนกว้าง/สูงของรูป ใช้คำนวณขนาดการ์ดให้พอดีพื้นที่ (กว้าง/สูงจริงของไฟล์)
+const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'inner-pouch': 1.76, desiccant: 1.78, 'blister-emboss': 1.58, 'parcel-compare': 1.57 };
 ---
-<section class="real" id="real" data-real aria-labelledby="real-h">
+<section class="real" id="real" data-real aria-labelledby="real-h" style={`--n:${n}`}>
   <div class="track">
     <div class="pin">
-      <div class="rhead"><small>HOPEFUL | RELIFE</small><h2 id="real-h">ระวังสินค้าปลอม!</h2><p>พลิกดูทีละจุด ก่อนทานทุกกล่อง</p></div>
-      <nav class="rnav" aria-label="จุดเช็กของแท้">
-        {genuineSteps.map((s, i) => <button type="button" data-go={i}><b>{i + 1}</b><span>{s.short}</span></button>)}
-      </nav>
-      <ol class="steps">
-        {genuineSteps.map((s, i) => (
-          <li class="step" data-i={i}>
-            <div class="card">
-              {s.fda
-                ? <div class="fda"><Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="(max-width: 719px) 80vw, 420px" alt="หลังกล่อง BETA OIL ตำแหน่งเลข อย." /><i class="ring" style="left:3.5%;top:91.5%;width:28%;height:7.5%"></i><i class="ring" style="left:7%;top:17.5%;width:33%;height:5%"></i></div>
-                : <div class="ph"><Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="(max-width: 719px) 90vw, 420px" alt={`เทียบของปลอมกับของแท้: ${s.title} ${s.em}`} />{s.ring && <i class="ring" style={`left:${s.ring[0]}%;top:${s.ring[1]}%;width:${s.ring[2]}%;height:${s.ring[3]}%`}></i>}</div>}
-            </div>
-            <div class="cap-t">
-              <i>{i + 1} / {n}</i>
-              <b>{s.title} <em>{s.em}</em>{s.after && ` ${s.after}`}</b>
-              <span>{s.fda
-                ? <><button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button> แล้ว <a href={checkUrl} target="_blank" rel="noopener">ตรวจกับ อย. ได้เอง</a></>
-                : s.sub}</span>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <div class="stage">
+        <ol class="slides">
+          {genuineSteps.map((s, i) => (
+            <li class="slide" data-i={i} style={`--ar:${s.fda ? 1.4 : AR[s.img!] ?? 1.7}`}>
+              <div class="card">
+                {s.fda
+                  ? <Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="(max-width: 719px) 92vw, 640px" alt="หลังกล่อง BETA OIL ตำแหน่งเลข อย." />
+                  : <Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="(max-width: 719px) 92vw, 640px" alt={`เทียบของปลอมกับของแท้: ${s.title} ${s.em}`} />}
+                {s.fda
+                  ? <><i class="ring" style="left:3.5%;top:91.5%;width:28%;height:7.5%"></i><i class="ring" style="left:7%;top:17.5%;width:33%;height:5%"></i></>
+                  : s.ring && <i class="ring" style={`left:${s.ring[0]}%;top:${s.ring[1]}%;width:${s.ring[2]}%;height:${s.ring[3]}%`}></i>}
+                <b class="badge" aria-hidden="true">{i + 1}</b>
+              </div>
+              <div class="cap">
+                <i>จุดที่ {i + 1} จาก {n} · {s.short}</i>
+                <b>{s.title} <em>{s.em}</em>{s.after && ` ${s.after}`}</b>
+                <span>{s.fda
+                  ? <><button type="button" class="see" data-fda>ดูผลตรวจจาก อย.</button> หรือ <a href={checkUrl} target="_blank" rel="noopener">ตรวจกับ อย. ได้เอง ↗</a></>
+                  : s.sub}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div class="side">
+        <div class="rhead"><small>HOPEFUL | RELIFE · เช็กของแท้ {n} จุด</small><h2 id="real-h">ระวังสินค้าปลอม!</h2><p>พลิกดูทีละจุด ก่อนทานทุกกล่อง</p></div>
+        <nav class="rnav" aria-label="จุดเช็กของแท้">
+          {genuineSteps.map((s, i) => <button type="button" data-go={i}><b>{i + 1}</b><span>{s.short}</span></button>)}
+        </nav>
+        <div class="caps" aria-live="polite"></div>
+      </div>
     </div>
   </div>
 
@@ -50,11 +61,11 @@ const n = genuineSteps.length;
         <p class="lbl">ตรวจเลข อย. ด้วยตัวเอง</p>
         <div class="num">
           <b>{product.fdaNumber}</b>
-          <span class="acts"><button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button><a class="chk" href={checkUrl} target="_blank" rel="noopener">ตรวจกับ อย. ↗</a></span>
+          <span class="acts"><button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button><button type="button" class="chk" data-fda>ดูผลตรวจจาก อย.</button></span>
         </div>
         <details>
           <summary>วิธีตรวจ 3 ขั้น</summary>
-          <ol>{fdaVerify.steps.map((t, i) => <li>{t}{i === 2 && <small>ผลิตโดย {product.manufacturer.name}</small>}</li>)}</ol>
+          <ol>{fdaVerify.steps.map((t, i) => <li>{i === 0 ? <a href={checkUrl} target="_blank" rel="noopener">{t} ↗</a> : t}{i === 2 && <small>ผลิตโดย {product.manufacturer.name}</small>}</li>)}</ol>
           <p class="other">{fdaVerify.other}</p>
         </details>
       </div>
@@ -65,10 +76,33 @@ const n = genuineSteps.length;
       </div>
     </div>
   </div>
+
+  <dialog class="sheet" aria-labelledby="fda-h">
+    <div class="sh-in">
+      <button type="button" class="x" data-close aria-label="ปิด">✕</button>
+      <p class="sh-ok"><i>✓</i> พบในฐานข้อมูล อย. · {fdaRecord.statusShort}</p>
+      <h3 id="fda-h">ผลตรวจเลข อย. {fdaRecord.number}</h3>
+      <dl>
+        <dt>สถานะ</dt><dd>{fdaRecord.status}</dd>
+        <dt>ชื่อผลิตภัณฑ์</dt><dd>{fdaRecord.nameTh}<small>{fdaRecord.nameEn}</small></dd>
+        <dt>ประเภท</dt><dd>{fdaRecord.type}</dd>
+        <dt>ผู้รับอนุญาต</dt><dd>{fdaRecord.licensee}</dd>
+      </dl>
+      <figure>
+        <Pic dir="design/fda" name="oryor-result" w={733} h={460} sizes="(max-width: 719px) 92vw, 560px" alt={`หน้าจอผลค้นเลข ${fdaRecord.number} บนเว็บ อย. วันที่ ${fdaRecord.checkedAt}`} />
+        <figcaption>หน้าจอผลค้นจากเว็บ อย. เมื่อ {fdaRecord.checkedAt} · ที่มา {fdaRecord.source}</figcaption>
+      </figure>
+      <div class="sh-acts">
+        <button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button>
+        <a href={checkUrl} target="_blank" rel="noopener">ตรวจซ้ำที่เว็บ อย. ↗</a>
+      </div>
+      <p class="sh-note">ลิงก์ตรวจซ้ำเปิดในแท็บใหม่ หน้านี้ยังเปิดอยู่</p>
+    </div>
+  </dialog>
 </section>
 
 <script>
-  import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  import { reduceMotion, syncHeaderVar, headerH } from '@/lib/motion';
   const sec = document.querySelector<HTMLElement>('[data-real]');
   if (sec) {
     // ปุ่มคัดลอกเลข อย.
@@ -79,127 +113,148 @@ const n = genuineSteps.length;
       try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'คัดลอกแล้ว ✓'; } catch { b.textContent = b.dataset.copy!; }
       setTimeout(() => (b.textContent = t), 1800);
     });
+    // แผ่นผลตรวจเลข อย. (เปิดในหน้าเว็บเรา)
+    const dlg = sec.querySelector<HTMLDialogElement>('.sheet')!;
+    sec.addEventListener('click', (ev) => {
+      const t = ev.target as Element;
+      if (t.closest('[data-fda]')) dlg.showModal();
+      else if (t.closest('[data-close]') || t === dlg) dlg.close();
+    });
   }
   if (sec && !reduceMotion()) {
     syncHeaderVar();
     sec.classList.add('anim');
     const track = sec.querySelector<HTMLElement>('.track')!;
-    const steps = [...sec.querySelectorAll<HTMLElement>('.step')];
+    const slides = [...sec.querySelectorAll<HTMLElement>('.slide')];
     const navs = [...sec.querySelectorAll<HTMLElement>('.rnav button')];
-    const n = steps.length;
-    const clamp = (v: number) => Math.max(0, Math.min(1, v)), ease = (v: number) => v * v * (3 - 2 * v);
-    const S = { p: 0 };
+    // ย้ายคำอธิบายไปไว้ช่องข้อความ (จอกว้างอยู่ด้านขวา มือถืออยู่ใต้รูป)
+    const caps = sec.querySelector<HTMLElement>('.caps')!;
+    slides.forEach((s) => caps.append(s.querySelector('.cap')!));
+    const capEls = [...caps.children] as HTMLElement[];
+    const n = slides.length;
     let cur = -1;
-    const draw = () => {
-      const x = Math.min(S.p * n, n - 0.001), i = Math.floor(x), e = i ? ease(clamp((x - i) / 0.4)) : 1;
-      steps.forEach((st, k) => {
-        // ใบปัจจุบันพลิกเข้า ใบก่อนหน้าพลิกออก
-        const swing = k === i ? e : k === i - 1 ? 1 - e : 0;
-        const card = st.querySelector<HTMLElement>('.card')!;
-        card.style.transform = `translate(-50%,-50%) perspective(1200px) rotateY(${(1 - swing) * (k === i ? 90 : -90)}deg) scale(${0.85 + swing * 0.15})`;
-        card.style.visibility = swing > 0.02 ? 'visible' : 'hidden';
-        st.querySelectorAll('.ring').forEach((r) => r.classList.toggle('on', k === i && e > 0.9));
-      });
-      if (i !== cur) {
-        cur = i;
-        steps.forEach((st, k) => st.classList.toggle('on', k === i));
-        navs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.toggleAttribute('aria-current', k === i); });
-      }
+    // ช่วงเลื่อน: เริ่มเมื่อ track บนสุดชนหัวเว็บ จบเมื่อ track ล่างสุดชนขอบจอล่าง
+    const range = () => { const top = track.getBoundingClientRect().top + scrollY - headerH(); return [top, track.offsetHeight - innerHeight + headerH()] as const; };
+    const set = (i: number) => {
+      if (i === cur) return;
+      const prev = cur; cur = i;
+      slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('out', k === prev); s.classList.toggle('back', k < i); });
+      capEls.forEach((c, k) => c.classList.toggle('on', k === i));
+      navs.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); b.toggleAttribute('aria-current', k === i); });
+      sec.style.setProperty('--p', String(i / (n - 1)));
     };
-    // ตำแหน่งเลื่อนจอของจุดที่ i (ใบพลิกเข้าเต็มแล้ว) ตรงกับ scrollTrigger ด้านล่าง: start = track บนสุดชนหัวเว็บ, end = track ล่างสุดชนขอบจอล่าง
-    const goTo = (i: number) => {
-      const top = track.getBoundingClientRect().top + scrollY;
-      const a = top - headerH(), b = top + track.offsetHeight - innerHeight;
-      scrollTo({ top: a + ((i + 0.45) / n) * (b - a), behavior: 'smooth' });
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const [a, len] = range();
+      const p = (scrollY - a) / len;
+      set(Math.max(0, Math.min(n - 1, Math.floor(p * n))));
     };
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    // ฟังการเลื่อนเฉพาะตอนฉากอยู่ใกล้จอ
+    new IntersectionObserver(([en]) => {
+      sec.classList.toggle('live', en.isIntersecting);
+      if (en.isIntersecting) { addEventListener('scroll', onScroll, { passive: true }); update(); }
+      else removeEventListener('scroll', onScroll);
+    }, { rootMargin: '50% 0px' }).observe(track);
+    addEventListener('resize', onScroll, { passive: true });
+    set(0);
+    const goTo = (i: number) => { const [a, len] = range(); scrollTo({ top: a + ((i + 0.5) / n) * len, behavior: 'smooth' }); };
     sec.addEventListener('click', (ev) => {
       const b = (ev.target as Element).closest<HTMLElement>('[data-go]');
       if (b) goTo(+b.dataset.go!);
-    });
-    // จัดการ์ดให้อยู่กลางช่องว่างระหว่างแถบเลขกับคำอธิบาย ไม่ทับกัน และเว้นที่ให้ปุ่มลอยมุมล่างบนมือถือ
-    const pin = sec.querySelector<HTMLElement>('.pin')!, nav = sec.querySelector<HTMLElement>('.rnav')!;
-    const caps = [...sec.querySelectorAll<HTMLElement>('.cap-t')];
-    const layout = () => {
-      const narrow = innerWidth < 720, ph = pin.clientHeight;
-      const capB = narrow ? 76 : Math.max(24, ph * 0.05);
-      const top = nav.offsetTop + nav.offsetHeight + 14;
-      const bot = Math.max(...caps.map((c) => c.offsetHeight)) + capB + 14;
-      const avail = Math.max(120, ph - top - bot);
-      pin.style.setProperty('--capb', `${capB}px`);
-      pin.style.setProperty('--cy', `${top + avail / 2}px`);
-      pin.style.setProperty('--cw', `${Math.min(innerWidth * 0.86, 560, avail * 1.38)}px`);
-    };
-    layout();
-    addEventListener('resize', layout, { passive: true });
-    document.fonts?.ready.then(layout);
-    new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(track);
-    draw();
-    whenNear(sec, async () => {
-      const { gsap } = await loadGsap();
-      gsap.to(S, { p: 1, ease: 'none', onUpdate: draw, scrollTrigger: { trigger: track, start: () => `top ${headerH()}`, end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true } });
     });
   }
 </script>
 
 <style>
-  .real { background: radial-gradient(circle at 50% 40%, #fffaf0, #f1dfa6 80%); color: #3d2806; scroll-margin-top: var(--hdr, 0px); }
+  .real { --red: #d3170f; --ink: #3d2806; --gold: #e5cf8f; --ok: #2f8f46; background: radial-gradient(120% 80% at 50% 30%, #fffaf0 0%, #f6e8bf 55%, #eed9a0 100%); color: var(--ink); scroll-margin-top: var(--hdr, 0px); }
   .rhead { text-align: center; padding: 5svh 5vw 0; }
-  .rhead small { letter-spacing: .18em; font-size: 13px; }
-  .rhead h2 { margin: 4px 0; font-size: clamp(34px, min(5.4vw, 8svh), 72px); line-height: 1.25; color: #d3170f; }
-  .rhead p { margin: 0; font-size: clamp(16px, 1.8vw, 22px); }
-  /* แถบเลข 1–7 */
-  .rnav { display: flex; justify-content: center; gap: 6px; margin: 14px auto 0; padding: 0 8px; max-width: 760px; }
-  .rnav button { flex: 1 1 0; min-width: 0; max-width: 104px; display: grid; justify-items: center; gap: 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-  .rnav b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; background: rgb(255 255 255 / .7); border: 2px solid #e5cf8f; transition: background .25s, color .25s, border-color .25s, transform .25s; }
-  .rnav span { font-size: 11px; line-height: 1.2; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .rnav .done b { background: #2f8f46; border-color: #2f8f46; color: #fff; font-size: 0; }
-  .rnav .done b::after { content: '✓'; font-size: 14px; }
-  .rnav .on b { background: #d3170f; border-color: #d3170f; color: #fff; transform: scale(1.15); }
-  .rnav .on span { opacity: 1; font-weight: 600; }
-  .rnav button:focus-visible b { outline: 3px solid #3d2806; outline-offset: 2px; }
-  /* ไม่มี JS: การ์ดเรียงลงมา แถบเลขไม่จำเป็น */
-  @media (min-width: 900px) { .rnav b { width: 34px; height: 34px; font-size: 15px; } .rnav span { font-size: 13px; } }
-  .real:not(.anim) .rnav { display: none; }
-  .steps { list-style: none; margin: 0; padding: 24px 16px 48px; display: grid; gap: 28px; justify-items: center; }
-  .step { display: grid; gap: 10px; justify-items: center; width: min(92vw, 460px); text-align: center; }
-  .card { width: 100%; border-radius: 18px; border: 5px solid #fff; background: #fff; box-shadow: 0 22px 40px rgb(90 62 10 / .32); overflow: hidden; backface-visibility: hidden; }
+  .rhead small { display: block; letter-spacing: .16em; font-size: 12px; font-weight: 600; opacity: .7; }
+  .rhead h2 { margin: 6px 0 2px; font-size: clamp(32px, min(5vw, 7.5svh), 64px); line-height: 1.2; color: var(--red); letter-spacing: -.01em; }
+  .rhead p { margin: 0; font-size: clamp(15px, 1.6vw, 20px); opacity: .85; }
+
+  /* ไม่มี JS / ลดการเคลื่อนไหว: การ์ดเรียงลงมา */
+  .slides { list-style: none; margin: 0; padding: 24px 16px 48px; display: grid; gap: 32px; justify-items: center; }
+  .slide { display: grid; gap: 12px; justify-items: center; width: min(92vw, 520px); text-align: center; }
+  .card { position: relative; width: 100%; border-radius: 20px; border: 6px solid #fff; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .9) inset, 0 2px 6px rgb(90 62 10 / .12), 0 24px 48px -12px rgb(90 62 10 / .38); overflow: hidden; }
   .card :global(img) { display: block; width: 100%; height: auto; }
-  .fda, .ph { position: relative; }
-  .ring { position: absolute; border: 3px solid #e0271b; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(224 39 27 / .7); pointer-events: none; }
-  .cap-t i { font-style: normal; font-size: 13px; opacity: .6; }
-  .cap-t b { display: block; font-size: clamp(20px, 2.6vw, 34px); line-height: 1.35; }
-  .cap-t em { font-style: normal; color: #d3170f; }
-  .cap-t span { font-weight: 300; font-size: clamp(14px, 1.4vw, 18px); }
-  .cap-t a { color: #b3261e; font-weight: 600; }
-  .copy { font: inherit; font-weight: 600; font-size: .92em; padding: 4px 12px; border-radius: 999px; border: 1.5px solid #d3170f; background: #fff; color: #b3261e; cursor: pointer; }
+  .ring { position: absolute; border: 3px solid #e0271b; border-radius: 10px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 0 22px rgb(224 39 27 / .6); pointer-events: none; }
+  .badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; font-size: 14px; box-shadow: 0 4px 10px rgb(211 23 15 / .4); }
+  .real:not(.anim) .badge, .real:not(.anim) .rnav, .real:not(.anim) .caps { display: none; }
+  .cap i { display: block; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: #9a6a10; }
+  .cap b { display: block; margin: 2px 0 4px; font-size: clamp(20px, 2.4vw, 32px); line-height: 1.3; }
+  .cap em { font-style: normal; color: var(--red); }
+  .cap span { font-size: clamp(14px, 1.3vw, 17px); opacity: .85; }
+  .cap a { color: #b3261e; font-weight: 600; }
+  .copy { font: inherit; font-weight: 600; font-size: .92em; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--red); background: #fff; color: #b3261e; cursor: pointer; }
+
+  /* แถบความคืบหน้า: จุด 1–7 ต่อด้วยเส้นที่เติมสีตามจุดที่ดูแล้ว */
+  .rnav { position: relative; display: flex; margin: 16px auto 0; padding: 0 12px; width: min(100%, 620px); }
+  .rnav::before, .rnav::after { content: ''; position: absolute; top: 14px; left: calc(12px + (100% - 24px) / (var(--n) * 2)); height: 3px; border-radius: 3px; }
+  .rnav::before { right: calc(12px + (100% - 24px) / (var(--n) * 2)); background: rgb(61 40 6 / .12); }
+  .rnav::after { width: calc((100% - 24px) * (1 - 1 / var(--n)) * var(--p, 0)); background: linear-gradient(90deg, var(--ok), #46b363); transition: width .5s cubic-bezier(.2, .7, .2, 1); }
+  .rnav button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rnav b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; background: #fffaf0; border: 2px solid var(--gold); transition: background .3s, color .3s, border-color .3s, transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s; }
+  .rnav span { font-size: 11px; line-height: 1.2; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: opacity .3s; }
+  .rnav .done b { background: var(--ok); border-color: var(--ok); color: #fff; font-size: 0; }
+  .rnav .done b::after { content: '✓'; font-size: 14px; }
+  .rnav .on b { background: var(--red); border-color: var(--red); color: #fff; transform: scale(1.18); box-shadow: 0 0 0 5px rgb(211 23 15 / .15); }
+  .rnav .on span { opacity: 1; font-weight: 700; }
+  .rnav button:focus-visible b { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   /* ฉากค้างจอ */
-  .anim .track { height: 420vh; position: relative; }
-  .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; }
-  .anim .steps { position: absolute; inset: 0; padding: 0; display: block; }
-  .anim .step { position: absolute; inset: 0; width: auto; display: block; pointer-events: none; }
-  .anim .step.on .cap-t { pointer-events: auto; }
-  .anim .card { position: absolute; left: 50%; top: var(--cy, 53%); width: var(--cw, min(86vw, 560px, 56svh)); visibility: hidden; will-change: transform; }
-  .anim .ring { opacity: 0; transition: opacity .3s; animation: pulse 1.4s ease-in-out infinite paused; }
-  .live .ring { animation-play-state: running; }
-  .anim .ring.on { opacity: 1; }
+  .anim .track { height: calc(var(--n) * 60vh); position: relative; }
+  .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'head' 'nav' 'stage' 'cap'; }
+  .anim .side { display: contents; }
+  .anim .rhead { grid-area: head; }
+  .anim .rnav { grid-area: nav; }
+  .anim .stage { grid-area: stage; position: relative; container-type: size; }
+  .anim .caps { grid-area: cap; display: grid; padding: 4px 5vw max(18px, 3svh); text-align: center; }
+  .anim .slides { position: absolute; inset: 0; padding: 0; display: block; }
+  .anim .slide { position: absolute; inset: 0; width: auto; display: grid; place-items: center; pointer-events: none; perspective: 1400px; }
+  .anim .card { width: min(100cqw - 32px, (100cqh - 24px) * var(--ar), 620px); opacity: 0; transform: translateX(14%) rotateY(-22deg) scale(.9); transition: transform .6s cubic-bezier(.2, .7, .2, 1), opacity .45s ease; }
+  .anim .slide.back .card { transform: translateX(-14%) rotateY(22deg) scale(.9); }
+  .anim .slide.on .card { opacity: 1; transform: none; }
+  .anim .slide.on, .anim .slide.out { will-change: transform; }
+  .anim .ring { opacity: 0; transition: opacity .3s; }
+  .anim .slide.on .ring { opacity: 1; transition-delay: .45s; animation: pulse 1.4s ease-in-out .45s infinite paused; }
+  .live .slide.on .ring { animation-play-state: running; }
   @keyframes pulse { 50% { scale: 1.07; } }
-  .anim .cap-t { position: absolute; bottom: var(--capb, 6svh); left: 50%; width: min(760px, 92vw); text-align: center; opacity: 0; transform: translate(-50%, 14px); transition: opacity .3s, transform .3s; }
-  .anim .step.on .cap-t { opacity: 1; transform: translate(-50%, 0); }
-  .anim .rnav { position: relative; z-index: 2; }
-  /* จอเตี้ย (มือถือจอเล็ก): ย่อหัวข้อ */
-  @media (max-height: 700px) and (orientation: portrait) {
-    .anim .rhead { padding-top: 2.5svh; } .anim .rhead small { display: none; }
-    .anim .rnav { margin-top: 10px; }
+  .anim .badge { transform: scale(0); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1) .3s; }
+  .anim .slide.on .badge { transform: none; }
+  .anim .cap { grid-area: 1 / 1; opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; pointer-events: none; }
+  .anim .cap.on { opacity: 1; transform: none; transition-delay: .12s; pointer-events: auto; }
+
+  /* มือถือ: เว้นที่ให้ปุ่มลอยมุมล่าง · จอเตี้ยย่อหัวข้อ */
+  @media (max-width: 719px) {
+    .anim .caps { padding-bottom: 74px; }
+    .anim .rhead { padding-top: 2.6svh; }
+    .anim .rnav { margin-top: 12px; }
   }
-  @media (max-height: 600px) and (orientation: portrait) {
-    .anim .rhead p { display: none; } .anim .rnav span { display: none; }
+  @media (max-height: 700px) and (orientation: portrait) { .anim .rhead small { display: none; } }
+  @media (max-height: 600px) and (orientation: portrait) { .anim .rhead p, .anim .rnav span { display: none; } }
+
+  /* จอกว้าง/แนวนอน: รูปใหญ่ด้านซ้าย ข้อความด้านขวา */
+  @media (min-width: 720px) and (min-aspect-ratio: 5/4) {
+    .anim .pin { grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'stage side'; column-gap: clamp(16px, 3vw, 56px); padding: 0 max(4vw, calc((100vw - 1320px) / 2)); }
+    .anim .side { display: flex; flex-direction: column; justify-content: center; grid-area: side; min-height: 0; }
+    .anim .rhead { text-align: left; padding: 0; }
+    .anim .rhead h2 { font-size: clamp(30px, min(4vw, 8svh), 58px); }
+    .anim .rnav { margin: clamp(14px, 4svh, 36px) 0 0; padding: 0; width: 100%; }
+    .anim .rnav::before, .anim .rnav::after { left: calc(100% / (var(--n) * 2)); }
+    .anim .rnav::before { right: calc(100% / (var(--n) * 2)); }
+    .anim .rnav::after { width: calc(100% * (1 - 1 / var(--n)) * var(--p, 0)); }
+    .anim .caps { text-align: left; padding: clamp(14px, 4svh, 36px) 0 0; min-height: 0; }
+    .anim .cap { padding: 18px 20px; border-radius: 16px; background: rgb(255 255 255 / .6); border: 1px solid rgb(255 255 255 / .8); box-shadow: 0 10px 30px -10px rgb(90 62 10 / .25); }
+    .anim .card { width: min(100cqw - 24px, (100cqh - 48px) * var(--ar), 680px); }
   }
-  /* มือถือแนวนอน: หัวข้อเล็กลง การ์ดอยู่กลาง คำอธิบายด้านล่าง */
+  /* มือถือแนวนอน: ซ่อนรายละเอียดรอง */
   @media (orientation: landscape) and (max-height: 520px) {
-    .rhead { padding-top: 2svh; } .rhead h2 { font-size: 26px; } .rhead p { font-size: 13px; }
-    .anim .rnav span { display: none; } .anim .rnav { margin-top: 4px; }
-    .anim .cap-t { bottom: 2svh; } .cap-t b { font-size: 16px; } .anim .cap-t span, .anim .cap-t i { display: none; }
+    .anim .rhead small, .anim .rhead p, .anim .rnav span, .anim .cap span { display: none; }
+    .anim .rhead h2 { font-size: 24px; } .anim .cap b { font-size: 16px; } .anim .cap { padding: 10px 14px; }
+    .anim .rnav, .anim .caps { margin-top: 8px; padding-top: 0; }
+    .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before, .anim .rnav::after { top: 11px; }
   }
 
   /* ท้ายฉาก: แผงเดียว 3 ช่อง (สรุป 7 จุด · เลข อย. · สั่งซื้อ) */
@@ -217,7 +272,7 @@ const n = genuineSteps.length;
   .num { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
   .num b { font-size: clamp(22px, 2.6vw, 28px); letter-spacing: .02em; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chk { padding: 5px 12px; border-radius: 999px; background: #d3170f; color: #fff; font-weight: 600; font-size: .92em; text-decoration: none; }
+  .chk { padding: 5px 14px; border: 0; border-radius: 999px; background: #d3170f; color: #fff; font: inherit; font-weight: 700; font-size: .92em; cursor: pointer; }
   .verify details { margin-top: 6px; padding: 0; border: 0; font-size: 14px; }
   .verify summary { min-height: 0; padding: 4px 0; }
   summary { cursor: pointer; color: #8a5a00; font-weight: 600; width: fit-content; }
@@ -235,5 +290,30 @@ const n = genuineSteps.length;
     .panel > .cta { border-top: 1px solid #efe2bd; border-left: 1px solid #efe2bd; align-content: center; }
     .recap ul { justify-content: flex-start; }
   }
-  @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+  .see { font: inherit; font-weight: 700; font-size: .92em; padding: 5px 14px; border-radius: 999px; border: 0; background: var(--red); color: #fff; cursor: pointer; }
+  /* แผ่นผลตรวจ อย.: มือถือเป็นแผ่นเลื่อนขึ้นจากล่าง จอกว้างเป็นกล่องกลางจอ */
+  .sheet { width: min(600px, 100vw); max-width: 100vw; max-height: 90svh; margin: auto auto 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: #fffdf7; color: var(--ink); box-shadow: 0 -10px 40px rgb(0 0 0 / .25); overscroll-behavior: contain; }
+  .sheet[open] { animation: up .32s cubic-bezier(.2, .7, .2, 1); }
+  .sheet::backdrop { background: rgb(30 20 4 / .5); }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .sh-in { position: relative; padding: 22px 20px 24px; }
+  .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgb(61 40 6 / .08); color: inherit; font-size: 16px; cursor: pointer; }
+  .sh-ok { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 5px 12px 5px 6px; border-radius: 999px; background: #e6f4ea; color: #1d6b33; font-size: 14px; font-weight: 700; }
+  .sh-ok i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; font-style: normal; font-size: 13px; }
+  .sheet h3 { margin: 10px 40px 12px 0; font-size: clamp(19px, 2.4vw, 24px); line-height: 1.3; }
+  .sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 14.5px; }
+  .sheet dt { opacity: .65; white-space: nowrap; }
+  .sheet dd { margin: 0; font-weight: 600; }
+  .sheet dd small { display: block; font-weight: 400; opacity: .75; }
+  .sheet figure { margin: 16px 0 0; }
+  .sheet figure :global(img) { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #ecdcb0; }
+  .sheet figcaption { margin-top: 6px; font-size: 12.5px; opacity: .75; }
+  .sh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
+  .sh-acts a { color: #b3261e; font-weight: 700; }
+  .sh-note { margin: 6px 0 0; font-size: 12px; opacity: .65; }
+  @media (min-width: 720px) {
+    .sheet { margin: auto; border-radius: 22px; box-shadow: 0 30px 80px rgb(0 0 0 / .3); }
+    .sh-in { padding: 28px 28px 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ring { animation: none !important; } .sheet[open] { animation: none; } }
 </style>
