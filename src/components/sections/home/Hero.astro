@@ -29,7 +29,7 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
       <div class="fade" aria-hidden="true"></div>
       <div class="strip">
         <h1>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></h1>
-        <p>เลข อย. {product.fdaNumber}</p>
+        <p>เลข อย. {product.fdaNumber} · <a class="gen" href="#real">วิธีดูของแท้ ↓</a></p>
       </div>
       {video.scrub && <>
         <a class="skip" href={unbox.skipTo}>ข้าม ↓</a>
@@ -43,7 +43,7 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
     <Pic name="hero" w={780} h={376} priority sizes="(max-width: 1170px) 100vw, 1170px" alt="พรีเซนเตอร์ถือกล่อง BetaOil เบต้าออยล์" />
     <div class="strip">
       <h1>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></h1>
-      <p>เลข อย. {product.fdaNumber}</p>
+      <p>เลข อย. {product.fdaNumber} · <a class="gen" href="#real">วิธีดูของแท้ ↓</a></p>
     </div>
   </section>
 )}
@@ -112,6 +112,8 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
   h1 { font-size: 18px; margin: 0; color: var(--color-brand); }
   h1 span { display: block; font-size: 14px; font-weight: 400; color: var(--color-muted); }
   .strip p { margin: 2px 0 0; font-size: 12px; color: var(--color-muted); }
+  /* ทางลัดไปส่วน "ระวังสินค้าปลอม" (ทีมดีไซน์บอกว่าเลื่อนกว่าจะถึงนานเกินไป) */
+  .gen { color: #b3261e; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
   @media (min-width: 720px) {
     .hero > :global(picture) { display: block; max-width: 1170px; margin-inline: auto; }
     .strip { padding: 18px 24px 20px; }

@@ -8,7 +8,7 @@ import { genuineSteps, oryorCheckUrl } from '@/data/design';
 import { fdaCheckUrl } from '@/data/site';
 const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
 ---
-<section class="real" data-real aria-labelledby="real-h">
+<section class="real" id="real" data-real aria-labelledby="real-h">
   <div class="pin">
     <div class="rhead"><small>HOPEFUL | RELIFE</small><h2 id="real-h">ระวังสินค้าปลอม!</h2><p>พลิกดูทีละจุด ก่อนทานทุกกล่อง</p></div>
     <ol class="steps">
@@ -61,7 +61,7 @@ const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
 </script>
 
 <style>
-  .real { background: radial-gradient(circle at 50% 55%, #fffaf0, #f1dfa6 80%); color: #3d2806; }
+  .real { background: radial-gradient(circle at 50% 55%, #fffaf0, #f1dfa6 80%); color: #3d2806; scroll-margin-top: var(--hdr, 0px); }
   .rhead { text-align: center; padding: 5svh 5vw 0; }
   .rhead small { letter-spacing: .18em; font-size: 13px; }
   .rhead h2 { margin: 4px 0; font-size: clamp(34px, min(5.4vw, 8svh), 72px); line-height: 1.25; color: #d3170f; }
@@ -79,7 +79,7 @@ const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
   .cap-t span { font-weight: 300; font-size: clamp(14px, 1.4vw, 18px); }
 
   /* ฉากค้างจอ */
-  .anim { height: 560vh; position: relative; }
+  .anim { height: 420vh; position: relative; }
   .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; }
   .anim .steps { position: absolute; inset: 0; padding: 0; display: block; }
   .anim .step { position: absolute; inset: 0; width: auto; display: block; pointer-events: none; }
