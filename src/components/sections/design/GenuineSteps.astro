@@ -96,11 +96,15 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       <span class="znav"><button type="button" data-znav="-1" aria-label="จุดก่อนหน้า"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="zc" aria-live="polite"></span><button type="button" data-znav="1" aria-label="จุดถัดไป"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
       <button type="button" class="x" data-zclose aria-label="ปิด">✕</button>
     </div>
+    <div class="zstage">
+      <button type="button" class="zarr zp" data-znav="-1" aria-label="จุดก่อนหน้า"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="zarr zn" data-znav="1" aria-label="จุดถัดไป"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="zv"><div class="zin"><picture><source type="image/avif" /><img alt="" draggable="false" /></picture><i class="zring"></i><i class="zspot" hidden></i></div></div>
+    </div>
     <div class="zctl">
       <span class="zside"><button type="button" data-zside="0">✕ ของปลอม</button><button type="button" data-zside="1">✓ ของแท้</button></span>
       <span class="zpm"><button type="button" data-zstep="-1" aria-label="ซูมออก">−</button><button type="button" data-zfit aria-label="ดูทั้งภาพ">ดูทั้งภาพ</button><button type="button" data-zstep="1" aria-label="ซูมเข้า">+</button></span>
-      <small>เปิดมาที่จุดสังเกตให้แล้ว · ถ่างนิ้วหรือแตะสองครั้งเพื่อซูม · ลากเพื่อเลื่อนดู</small>
+      <small><span class="h-sw">ปัดซ้าย-ขวาเพื่อดูจุดถัดไป · </span>ถ่างนิ้วหรือแตะสองครั้งเพื่อซูม · ลากเพื่อเลื่อนดู</small>
     </div>
   </dialog>
 
@@ -166,6 +170,11 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       zv.scrollLeft = fx * zin.offsetWidth - cx; zv.scrollTop = fy * zin.offsetHeight - cy;
       zd.classList.toggle('zoomed', z > 1.01);
     };
+    // เปลี่ยนจุด: รูปใหม่ไถเข้ามาจากด้านที่ปัด (สั้นๆ 0.26 วิ)
+    const go = (d: number) => {
+      openZoom((cur + d + items.length) % items.length);
+      if (!reduceMotion()) zv.animate([{ opacity: 0, transform: `translateX(${d * 48}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    };
     const openZoom = (i: number) => {
       const it = items[i]; curItem = it; cur = i;
       zd.querySelector('.zt')!.textContent = it.t;
@@ -206,10 +215,27 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       const st = t.closest<HTMLElement>('[data-zstep]'); if (st) setZ(z * (+st.dataset.zstep! > 0 ? 1.6 : 1 / 1.6));
       if (t.closest('[data-zfit]')) { zspot.hidden = true; setZ(1); }
       const sd = t.closest<HTMLElement>('[data-zside]'); if (sd) toSide(+sd.dataset.zside!);
-      const nv = t.closest<HTMLElement>('[data-znav]'); if (nv) openZoom((cur + +nv.dataset.znav! + items.length) % items.length);
+      const nv = t.closest<HTMLElement>('[data-znav]'); if (nv) go(+nv.dataset.znav!);
     });
     // คีย์บอร์ด ← → ดูจุดก่อนหน้า/ถัดไป
-    zd.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); openZoom((cur + (ev.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length); } });
+    zd.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); go(ev.key === 'ArrowRight' ? 1 : -1); } });
+    // ปัดซ้าย-ขวา (นิ้วเดียว) = จุดถัดไป/ก่อนหน้า แบบอัลบั้มรูป
+    // ถ้ารูปซูมอยู่: เลื่อนดูรูปก่อน พอชนขอบรูปด้านนั้นแล้วค่อยปัดเปลี่ยนภาพ (เหมือนแอปรูปภาพในมือถือ)
+    let sw: { x: number; y: number; t: number; sl: number; max: number; multi: boolean } | null = null;
+    zv.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 1) { if (sw) sw.multi = true; return; }
+      const p = e.touches[0];
+      sw = { x: p.clientX, y: p.clientY, t: performance.now(), sl: zv.scrollLeft, max: zv.scrollWidth - zv.clientWidth, multi: false };
+    }, { passive: true });
+    zv.addEventListener('touchend', (e) => {
+      if (!sw || e.touches.length) return;
+      const s0 = sw; sw = null;
+      if (s0.multi) return;
+      const p = e.changedTouches[0], dx = p.clientX - s0.x, dy = p.clientY - s0.y;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4 || performance.now() - s0.t > 700) return;
+      if (dx < 0 && s0.sl >= s0.max - 2) go(1);
+      else if (dx > 0 && s0.sl <= 2) go(-1);
+    }, { passive: true });
     zv.addEventListener('dblclick', (ev) => { const r = zv.getBoundingClientRect(); setZ(z > 1.5 ? 1 : 2.5, ev.clientX - r.left, ev.clientY - r.top); });
     // ถ่างนิ้ว 2 นิ้ว
     const pts = new Map<number, { x: number; y: number }>();
@@ -494,6 +520,16 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .znav button:hover { background: rgb(255 255 255 / .14); }
   .zc { min-width: 3.4em; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .85; }
   .zoom .x { position: static; flex: none; background: rgb(255 255 255 / .14); color: #fff; }
+  .zstage { position: relative; flex: 1; min-height: 0; display: flex; }
+  .zarr { display: none; }
+  /* คอม: ลูกศรใหญ่ซ้าย-ขวาข้างรูป · มือถือใช้ปัดแทน (ไม่บังรูป) */
+  @media (hover: hover) and (pointer: fine) {
+    .zarr { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 52px; height: 52px; margin-top: -26px; border: 1px solid rgb(255 255 255 / .22); border-radius: 50%; background: rgb(20 16 10 / .55); color: #fff; backdrop-filter: blur(8px); cursor: pointer; transition: background .2s, transform .2s; }
+    .zarr:hover { background: rgb(20 16 10 / .8); transform: scale(1.06); }
+    .zarr:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .zp { left: 18px; } .zn { right: 18px; }
+    .h-sw { display: none; }
+  }
   .zv { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: safe center; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; cursor: zoom-in; }
   .zv { scrollbar-width: none; }
   .zv::-webkit-scrollbar { display: none; }
