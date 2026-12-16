@@ -1,0 +1,22 @@
+---
+// หน้าดูฉากทั้งหมดจากทีมดีไซน์ เรียงตามต้นแบบ (noindex ไม่อยู่ใน sitemap)
+// ต้นแบบเดิม: design-reference/scroll-prototype/index.html · คอมโพเนนต์: src/components/sections/design/
+// จะเอาฉากไหนขึ้นหน้าแรก: import ไปวางใน src/pages/index.astro ได้เลย
+import Base from '@/layouts/Base.astro';
+import UnboxScene from '@/components/sections/design/UnboxScene.astro';
+import StoryTour from '@/components/sections/design/StoryTour.astro';
+import IngredientWheel from '@/components/sections/design/IngredientWheel.astro';
+import BloodFlow from '@/components/sections/design/BloodFlow.astro';
+import Marquee from '@/components/sections/design/Marquee.astro';
+import GenuineSteps from '@/components/sections/design/GenuineSteps.astro';
+import Shop from '@/components/sections/home/Shop.astro';
+---
+<Base title="ฉากจากทีมดีไซน์" description="รวมฉากเลื่อนจอจากทีมดีไซน์ แปลงเป็นคอมโพเนนต์ของเว็บ" noindex hideBuyBar bodyClass="page-home">
+  <UnboxScene />
+  <StoryTour />
+  <IngredientWheel />
+  <BloodFlow />
+  <Marquee />
+  <GenuineSteps />
+  <Shop />
+</Base>

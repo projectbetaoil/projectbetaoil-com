@@ -36,6 +36,7 @@ src/
 ├─ pages/                 หน้าเว็บ 1 ไฟล์ = 1 URL (เช่น pages/faq.astro = /faq/)
 │  └─ index.astro         หน้าแรก: รายการส่วนต่างๆ เรียงจากบนลงล่าง
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า
+│  ├─ sections/design/    ฉากเลื่อนจอจากทีมดีไซน์ (แกะกล่อง เรื่องเล่า วงล้อสารสกัด เส้นเลือด เช็กของแท้) ดูรวมที่ /lab/design/
 │  ├─ sections/home/      ส่วนต่างๆ ของหน้าแรก (1 ไฟล์ = 1 ส่วนในดีไซน์)
 │  │   Hero · Oils · Genuine · Company · Dealer · Proof · Dosage · Shop · Articles · Faq
 │  │   BodyMap · MoreProducts (ซ่อนอยู่ จะแสดงเองเมื่อมีข้อมูล)
@@ -51,11 +52,14 @@ src/
 │  ├─ faq.ts              คำถามที่พบบ่อย
 │  ├─ home.ts             ตัวเลขรีวิว ภาพร่างกาย สินค้าอื่น
 │  ├─ authors.ts          ผู้เขียน/ผู้ตรวจบทความ
-│  └─ models.ts           รายการโมเดล 3D
+│  ├─ models.ts           รายการโมเดล 3D
+│  └─ design.ts           ข้อความของฉากจากทีมดีไซน์
 ├─ content/articles/      บทความ (ไฟล์ .md)
 ├─ lib/cart.ts            ตะกร้าสินค้า (เก็บในเครื่องลูกค้า)
 └─ styles/                global.css (สไตล์ทั้งเว็บ) · tokens.css (สร้างอัตโนมัติจาก design/tokens.json)
 public/                   รูป โลโก้ โมเดล 3D (ไฟล์ในนี้เข้าถึงได้ตรงๆ เช่น /images/d/hero.webp)
+│  └─ images/design/      รูปจากทีมดีไซน์ แยกหมวด unbox · oils · ingredients · genuine · story · flow (สร้างด้วย npm run design-assets)
+design-reference/         ไฟล์ต้นแบบของทีมดีไซน์ (ห้ามแก้ ไม่ขึ้นเว็บ) ดู design-reference/README.md
 ```
 
 import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pic from '@/components/ui/Pic.astro'` ย้ายไฟล์แล้วไม่ต้องนับ `../../`
@@ -72,6 +76,8 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | คำถามที่พบบ่อย | `src/data/faq.ts` |
 | เพิ่มบทความ | สร้างไฟล์ `.md` ใหม่ใน `src/content/articles/` (ต้องมี author, reviewer, published, answer, sources ไม่งั้น build ไม่ผ่าน) |
 | เปลี่ยนรูป | วางไฟล์ใหม่ทับชื่อเดิมใน `public/images/d/` (ทั้ง .avif และ .webp และ @3x) |
+| รูปจากทีมดีไซน์ (ฉากเลื่อนจอ) | วางไฟล์ใหม่ทับใน `design-reference/scroll-prototype/` แล้วรัน `npm run design-assets` |
+| ข้อความในฉากจากทีมดีไซน์ | `src/data/design.ts` |
 
 **เพิ่มส่วนใหม่ในหน้าแรก**: สร้างไฟล์ `src/components/sections/home/ชื่อใหม่.astro` แล้วเพิ่ม `import` กับ `<ชื่อใหม่ />` ใน `src/pages/index.astro`
 หน้าตาไฟล์ `.astro` คือ ส่วนบนระหว่าง `---` เป็นโค้ด TypeScript ตรงกลางเป็น HTML ส่วนล่าง `<style>` เป็น CSS ที่มีผลเฉพาะไฟล์นั้น

@@ -1,0 +1,12 @@
+---
+// แถบตัวหนังสือวิ่งสีทอง จากทีมดีไซน์ · ข้อความแก้ที่ src/data/design.ts (marquee)
+import { marquee } from '@/data/design';
+const line = marquee.map((w) => `${w} ✦ `).join('').repeat(4);
+---
+<div class="marq" aria-hidden="true"><div>{line}{line}</div></div>
+<style>
+  .marq { background: #f4c61c; color: #3d2806; white-space: nowrap; overflow: hidden; padding: 16px 0; font-weight: 700; font-size: clamp(20px, 3vw, 36px); }
+  .marq div { display: inline-block; animation: marq 24s linear infinite; }
+  @keyframes marq { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .marq div { animation: none; } }
+</style>

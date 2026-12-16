@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "tokens": "node scripts/build-tokens.mjs",
     "model": "bash scripts/optimize-model.sh",
-    "prebuild": "node scripts/build-tokens.mjs"
+    "prebuild": "node scripts/build-tokens.mjs",
+    "design-assets": "node scripts/design-assets.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
