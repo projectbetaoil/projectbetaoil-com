@@ -1,0 +1,30 @@
+---
+// แถบข้อมูลสินค้าพื้นเข้ม จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.s-dark)
+// ป้ายมาตรฐาน + ส่วนประกอบ / วิธีรับประทาน / ข้อควรระวัง แบบกดเปิด-ปิด (details ทำงานได้โดยไม่ต้องใช้ JS)
+// ข้อมูลดึงจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ไม่ต้องแก้ที่ไฟล์นี้
+import { product } from '@/data/site';
+import { ingredients, others, inactive } from '@/data/ingredients';
+const rows = [...ingredients, ...others].map((i) => ({ name: 'plain' in i ? `${i.name} (${i.plain})` : i.name, mg: i.mg }));
+const shell = inactive.map((i) => i.name).join(' / ');
+const shellMg = inactive.map((i) => i.mg).join(' / ');
+---
+<section class="facts" aria-label="ข้อมูลผลิตภัณฑ์">
+  <div class="chips"><span>อย. {product.fdaNumber}</span>{product.certifications.map((c) => <span title={c.detail}>{c.name}</span>)}</div>
+  <details><summary>ส่วนประกอบใน 1 แคปซูล (800 มก.)</summary><ul>
+    {rows.map((r) => <li><span>{r.name}</span><span>{r.mg} มก.</span></li>)}
+    <li><span>{shell}</span><span>{shellMg} มก.</span></li>
+  </ul></details>
+  <details><summary>วิธีรับประทานและการเก็บ</summary><p>{product.dosage} · {product.storage}</p></details>
+  <details><summary>ข้อควรระวัง</summary><ul class="warn">{product.warnings.map((w) => <li>{w}</li>)}</ul></details>
+</section>
+<style>
+  .facts { position: relative; padding: 13svh 7vw; background: #1c1305; color: #f6ecd0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 6svh; }
+  .chips span { border: 1px solid currentColor; border-radius: 99px; padding: 8px 22px; font-size: clamp(14px, 1.5vw, 18px); }
+  details { max-width: 820px; margin: 0 auto; border-bottom: 1px solid rgb(246 236 208 / .25); }
+  summary { cursor: pointer; padding: 22px 0; font-size: clamp(20px, 2.4vw, 28px); font-weight: 500; min-height: 44px; }
+  details ul { list-style: none; margin: 0; padding: 0 0 18px; }
+  details li { display: flex; justify-content: space-between; gap: 20px; padding: 7px 0; font-weight: 300; }
+  .warn li { display: list-item; list-style: disc inside; }
+  details p { margin: 0; font-weight: 300; line-height: 1.8; padding-bottom: 22px; }
+</style>
