@@ -91,5 +91,11 @@ const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
   @keyframes pulse { 50% { scale: 1.07; } }
   .anim .cap-t { position: absolute; bottom: 7svh; left: 50%; width: min(760px, 92vw); text-align: center; opacity: 0; transform: translate(-50%, 14px); transition: opacity .3s, transform .3s; }
   .anim .step.on .cap-t { opacity: 1; transform: translate(-50%, 0); }
+  /* มือถือแนวนอน: หัวข้อเล็กลง การ์ดอยู่กลาง คำอธิบายด้านล่าง */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .rhead { padding-top: 2svh; } .rhead h2 { font-size: 26px; } .rhead p { font-size: 13px; }
+    .anim .card { top: 54%; width: min(40vw, 60svh); }
+    .anim .cap-t { bottom: 2svh; } .cap-t b { font-size: 16px; } .anim .cap-t span, .anim .cap-t i { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
 </style>
