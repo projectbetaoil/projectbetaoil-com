@@ -155,9 +155,10 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       if (e.isIntersecting && !booted) { booted = true; boot(); }
     }, { rootMargin: '60% 0px' }).observe(band);
     // ชี้ให้รู้ว่าแตะได้ (ทุกครั้งที่เปิดหน้า): ฉากเข้าจอแล้วผู้ใช้ยังไม่แตะ → เลือกให้เอง แล้วสลับไปทีละชนิด
-    // เม็ดเลือดแดง → HDL → ไตรกลีเซอไรด์ (ตัวละ ~3.5 วินาที) วนไปเรื่อยๆ จนกว่าผู้ใช้จะแตะเอง · ไม่เลือก LDL เอง (คราบจะพอกขึ้นมาเอง)
+    // เม็ดเลือดแดง → HDL → ไตรกลีเซอไรด์ (ตัวละ ~2 วินาที) → LDL ปิดท้าย (ค้างนานกว่า ให้เห็นคราบพอก แล้วคราบหายตอนวนกลับ)
+    // วนไปเรื่อยๆ จนกว่าผู้ใช้จะแตะเอง
     // เลื่อนจอเร็ว (ลูกค้าส่วนใหญ่) = เริ่มทันทีตั้งแต่ฉากโผล่มาราว 30% · เลื่อนช้า = รอฉากเข้าจอครึ่งหนึ่ง แล้วรออีกนิด
-    const TOUR: Mode[] = ['rbc', 'hdl', 'tg'];
+    const TOUR: Mode[] = ['rbc', 'hdl', 'tg', 'ldl'];
     let tourAt = -1, tourT = 0, inView = false;
     let lastY = scrollY, lastT = performance.now(), speed = 0; // px ต่อ ms
     addEventListener('scroll', () => {
@@ -175,11 +176,12 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
       if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
       tourAt++; set(m, q.idx);
-      tourT = window.setTimeout(tourStep, 3500);
+      tourT = window.setTimeout(tourStep, m === 'ldl' ? 3400 : 2000);
     };
+    // หยุดสลับเฉพาะตอนแตะจริง (click) · ไม่ใช้ pointerdown/touchstart เพราะนิ้วที่ปัดเลื่อนจอผ่านภาพก็นับด้วย ทำให้มือถือไม่สลับเลย
     const stopTour = () => { touched = true; clearTimeout(tourT); };
-    band.addEventListener('pointerdown', stopTour);
-    tabs.forEach((t) => t.addEventListener('pointerdown', stopTour));
+    band.addEventListener('click', stopTour);
+    tabs.forEach((t) => t.addEventListener('click', stopTour));
     new IntersectionObserver((es) => {
       const e = es[es.length - 1], r = e.intersectionRatio;
       const was = inView;
