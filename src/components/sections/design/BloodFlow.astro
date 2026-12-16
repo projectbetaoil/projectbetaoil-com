@@ -20,7 +20,7 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
 const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${y + (i % 2 ? 5 : -5)}`).join(' ');
 ---
 <section class="flow" data-flow aria-labelledby="flow-h">
-  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2></div>
+  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint">{flow.hint}</p></div>
   <div class="stage">
     <div class="band">
       <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt="ภาพจำลองเส้นเลือด" class="vessel" />
@@ -101,7 +101,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const panes = [...sec.querySelectorAll<HTMLElement>('.pane')];
     const ring = band.querySelector<HTMLElement>('.ring')!, rl = ring.querySelector<HTMLElement>('.rl')!;
     const names: Record<string, string> = Object.fromEntries(tabs.map((t) => [t.dataset.k, t.textContent!.trim()]));
-    let scene: { setMode(m: Mode, idx?: number): void; pick(x: number, y: number): { mode: Mode; idx: number } | null; kick(): void; start(): void; stop(): void } | null = null;
+    let scene: { setMode(m: Mode, idx?: number): void; pick(x: number, y: number): { mode: Mode; idx: number } | null; kick(): void; start(): void; stop(): void; points(): { mode: Mode; idx: number; x: number; y: number; r: number }[] } | null = null;
+    let touched = false; // ผู้ใช้แตะเองแล้ว = ไม่ต้องเลือกให้
     let mode: Mode = 'none';
 
     const set = (m: Mode, idx = -1) => {
@@ -113,8 +114,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       scene?.setMode(m, idx);
       if (!scene) ring.hidden = true;
     };
-    tabs.forEach((t) => t.addEventListener('click', () => set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode))));
+    tabs.forEach((t) => t.addEventListener('click', () => { touched = true; set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode)); }));
     band.addEventListener('click', (e) => {
+      touched = true;
       const hit = scene?.pick(e.clientX, e.clientY);
       // แตะโดนตัวไหนก็ได้ = เลือกชนิดนั้นและให้วงแหวนเกาะตัวที่แตะ (แตะตัวชนิดเดิมซ้ำก็ยังแสดงข้อมูล ไม่ปิด)
       if (hit) set(hit.mode, hit.idx);
@@ -152,6 +154,27 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting && !booted) { booted = true; boot(); }
     }, { rootMargin: '60% 0px' }).observe(band);
+    // ชี้ให้รู้ว่าแตะได้ (ครั้งเดียวต่อการเข้าเว็บ): ฉากเข้าจอเกินครึ่งแล้วผู้ใช้ยังไม่แตะ → เลือกเม็ดเลือดแดงที่อยู่กลางภาพให้
+    // วงแหวนบางๆ เกาะตัวนั้น และการ์ดเปิดข้อมูล · ไม่เลือก LDL เอง (จะมีคราบพอกขึ้นมาโดยไม่ได้ตั้งใจ)
+    const HINT = 'bf-hint';
+    let seen = false; try { seen = sessionStorage.getItem(HINT) === '1'; } catch { /* ไม่มี storage */ }
+    if (!seen) {
+      const io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const tryHint = (n: number) => setTimeout(() => {
+          if (touched || mode !== 'none') return;
+          const w = band.clientWidth, h = band.clientHeight;
+          const pts = scene?.points().filter((q) => q.mode === 'rbc' && q.x > w * 0.3 && q.x < w * 0.7 && q.y > h * 0.25 && q.y < h * 0.75) ?? [];
+          if (!pts.length) { if (n < 6) tryHint(n + 1); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีเม็ดอยู่กลางภาพ ลองใหม่
+          const best = pts.reduce((a, b) => (b.r - Math.abs(b.x - w / 2) * 0.05 > a.r - Math.abs(a.x - w / 2) * 0.05 ? b : a));
+          set('rbc', best.idx);
+          try { sessionStorage.setItem(HINT, '1'); } catch { /* ไม่มี storage */ }
+        }, n ? 500 : 900);
+        tryHint(0);
+      }, { threshold: 0.55 });
+      io.observe(band);
+    }
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting; band.classList.toggle('live', visible);
       if (visible) anim?.start(); else anim?.stop();
@@ -164,6 +187,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .fh small { letter-spacing: .2em; opacity: .65; }
   .fh h2 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.35; padding: 0 5vw; }
   .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
+  .fh .hint { margin: 10px 0 0; font-size: 14px; color: #ffffffa6; }
   .stage { position: relative; margin-top: 20px; }
   .band { position: relative; height: clamp(320px, 46vw, 660px); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .band canvas, .vessel, .vessel :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
