@@ -153,7 +153,8 @@ const legend: Record<string, string> = {
     let anim: { start(): void; stop(): void } | null = null, visible = false;
     const boot = async () => {
       const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-      let gl = !n.connection?.saveData && (n.deviceMemory ?? 8) >= 3 && (n.hardwareConcurrency ?? 8) >= 4;
+      // มือถือทั่วไป (รวม iPhone ที่ไม่บอกค่า RAM/CPU) ได้ 3D แบบลดจำนวน · ตัดเฉพาะเครื่อง RAM ต่ำกว่า 2 GB หรือเปิดประหยัดเน็ต
+      let gl = !n.connection?.saveData && (n.deviceMemory ?? 8) >= 2;
       try { gl = gl && !!document.createElement('canvas').getContext('webgl2'); } catch { gl = false; }
       if (gl) {
         try {
