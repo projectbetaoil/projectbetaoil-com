@@ -7,10 +7,10 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
   Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
-  PMREMGenerator, Fog, Mesh, Plane, DoubleSide, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, type BufferGeometry,
+  PMREMGenerator, Fog, Mesh, DoubleSide, BufferGeometry, BufferAttribute, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace, MathUtils,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease } from './bloodPlaque';
+import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, type Bead } from './bloodPlaque';
 
 export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
 type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number };
@@ -24,20 +24,6 @@ function rbcGeometry(seg: number) {
   for (let i = N - 1; i >= 0; i--) { const r = Math.sin((i / N) * Math.PI / 2); pts.push(new Vector2(r, -h(r))); }
   pts[0].x = 0.0001; pts[pts.length - 1].x = 0.0001;
   const g = new LatheGeometry(pts, seg);
-  g.computeVertexNormals();
-  return g;
-}
-
-/** ทรงกลมผิวเป็นปุ่มนุ่มๆ (คราบไขมัน) · SphereGeometry มี index จึงได้ผิวเรียบไม่เป็นเหลี่ยม */
-function lumpy(seg: number) {
-  const g = new SphereGeometry(1, seg, Math.round(seg * 0.6));
-  const p = g.attributes.position, v = new Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const n = 0.06 * Math.sin(v.x * 9.1 + v.z * 2.3) * Math.sin(v.y * 7.7 + v.x * 3.1) + 0.04 * Math.sin(v.z * 13.3 + v.y * 5.9);
-    v.multiplyScalar(1 + n);
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
   g.computeVertexNormals();
   return g;
 }
@@ -195,23 +181,52 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   // ----- คราบไขมัน (โหมด LDL) -----
   let pq = 0, pqE = 0;
   const sites = () => plaqueSites(VW > VH * 1.4);
-  // ก้อนคราบ = ทรงรีผิวเป็นปุ่มนุ่มๆ ตัดครึ่งด้วย clipping plane ให้เห็นเฉพาะส่วนที่นูนจากผนังเข้าช่องเลือด
-  renderer.localClippingEnabled = true;
-  const clipTop = new Plane(new Vector3(0, -1, 0), 0), clipBot = new Plane(new Vector3(0, 1, 0), 0);
-  const plaqueMat = (clip: Plane) => new MeshPhysicalMaterial({ color: 0xe2b452, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 1, sheenColor: new Color(0xfff2c4), sheenRoughness: 0.5, emissive: 0x6a3c00, emissiveIntensity: 0.35, transparent: true, opacity: 0, clippingPlanes: [clip], side: DoubleSide });
-  const plaqueGeo = lumpy(mobile ? 40 : 64);
-  const plaques = [clipTop, clipBot].map((cp) => { const m = new Mesh(plaqueGeo, plaqueMat(cp)); m.visible = false; scene.add(m); return m; });
+  // คราบ = ชั้นไขมันสีส้มเหลืองปูตามผนังทั้งบนและล่าง ขอบเป็นคลื่น + เม็ดไขมันกลมๆ อัดกันแน่นอยู่บนชั้นนั้น
+  // ชั้นพื้นอยู่ที่ z = 0 (ตรงกับรูปเส้นเลือด) · เม็ดอยู่หน้าชั้นเล็กน้อย แปลงตำแหน่งตามมุมกล้องให้ลงจุดเดียวกับฉากสำรอง
+  const CZ = 20, M = mobile ? 48 : 96;
+  const fatPos = new Float32Array(2 * (M + 1) * 2 * 3), fatIdx: number[] = [];
+  for (let s = 0; s < 2; s++) for (let j = 0; j < M; j++) { const a = (s * (M + 1) + j) * 2; fatIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const fatGeo = new BufferGeometry();
+  fatGeo.setAttribute('position', new BufferAttribute(fatPos, 3)); fatGeo.setIndex(fatIdx);
+  const fatCol = new Float32Array(fatPos.length);
+  for (let i = 0; i < fatCol.length; i += 6) fatCol.set([0.22, 0.05, 0.005, 0.6, 0.24, 0.02], i); // ชิดผนังสีเข้ม → ขอบสีส้มทอง
+  fatGeo.setAttribute('color', new BufferAttribute(fatCol, 3));
+  const fat = new Mesh(fatGeo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: 0x3a1400, emissiveIntensity: 0.4, side: DoubleSide }));
+  fat.frustumCulled = false; fat.visible = false; scene.add(fat);
+  const NB = mobile ? 340 : 900; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
+  const beadMesh = new InstancedMesh(new SphereGeometry(1, mobile ? 8 : 14, mobile ? 6 : 10), mobile ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
+  beadMesh.frustumCulled = false; beadMesh.visible = false; beadMesh.count = 0; scene.add(beadMesh);
+  const cA = new Color(0xe39a12), cB = new Color(0xffcc3a), cT = new Color();
+  let beads: Bead[] = [], layout = '', lastPq = -1;
   function placePlaque() {
-    const ss = sites();
-    plaques.forEach((m, i) => {
-      const s = ss[i]; m.visible = pqE > 0.01;
-      if (!m.visible) return;
-      const out = 2 * s.depth * pqE * half; // ยื่นเข้าช่องเลือด (หน่วยโลก)
-      m.position.set(s.x * span(), s.side * wallY, -0.6);
-      m.scale.set(s.w * span() * 1.6, (wallY - half) + out + 0.05, 2.4);
-      (s.side > 0 ? clipTop : clipBot).constant = (half + wallY) / 2; // ตัดส่วนที่จะทะลุออกนอกผนัง
-      (m.material as MeshPhysicalMaterial).opacity = Math.min(1, pqE * 3);
+    const on = pqE > 0.004; fat.visible = beadMesh.visible = on;
+    if (!on) { lastPq = -1; return; }
+    const ss = sites(), sp = span(), vis = Math.min(1, (VW / 2 + 0.5) / sp), rB = half * (mobile ? 0.09 : 0.08);
+    const key = `${ss[0].x}|${VW.toFixed(2)}|${half.toFixed(3)}`;
+    if (key !== layout) {
+      layout = key; lastPq = -1;
+      beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, NB);
+      beadMesh.count = beads.length;
+      beads.forEach((b, i) => beadMesh.setColorAt(i, cT.copy(cA).lerp(cB, b.c)));
+      if (beadMesh.instanceColor) beadMesh.instanceColor.needsUpdate = true;
+    }
+    if (pqE === lastPq) return; // หนาเต็มแล้วไม่ต้องคิดใหม่ทุกเฟรม
+    lastPq = pqE;
+    [1, -1].forEach((side, s) => {
+      for (let j = 0; j <= M; j++) {
+        const xn = -vis + (2 * vis * j) / M, x = xn * sp, a = ((s * (M + 1) + j) * 2) * 3;
+        fatPos.set([x, side * (wallY + 0.04), 0, x, plaqueY(xn, side, 0.88, pqE, ss, half, wallY), 0], a);
+      }
     });
+    fatGeo.attributes.position.needsUpdate = true; fatGeo.computeVertexNormals();
+    const grow = Math.min(1, 0.3 + pqE * 0.9);
+    beads.forEach((b, i) => {
+      const k = (CZ - b.z) / CZ;
+      o.position.set(b.x * sp * k, plaqueY(b.x, b.side, b.f, pqE, ss, half, wallY) * k, b.z);
+      o.rotation.set(0, 0, 0); o.scale.setScalar(rB * b.r * grow); o.updateMatrix();
+      beadMesh.setMatrixAt(i, o.matrix);
+    });
+    beadMesh.instanceMatrix.needsUpdate = true;
   }
   function place(g: keyof typeof groups, dt: number) {
     const G = groups[g], lv = level[g], ps = G.ps;

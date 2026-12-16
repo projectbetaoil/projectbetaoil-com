@@ -4,7 +4,7 @@
 // - ใช้ทันทีตอนฉากใกล้เข้าจอ (รูปเดียว ~16 KB) · เครื่องที่ไหว 3D จะสลับเป็นฉาก 3D เมื่อโหลดเสร็จ
 // - ตำแหน่ง ขนาด ความเร็ว และโหมด (เลือก / จาง / LDL เกาะผนัง) คิดแบบเดียวกับฉาก 3D
 import type { Mode } from './bloodScene';
-import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease } from './bloodPlaque';
+import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, type Bead } from './bloodPlaque';
 
 const ATLAS = '/images/design/flow/particles.webp';
 const CELL = 128, FILL = 0.69; // รัศมี 1 หน่วยในรูปแต่ละช่อง = 69% ของครึ่งช่อง (ดู renderSprites)
@@ -59,29 +59,49 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   const span = () => VW / 2 + 2;
   let pq = 0, pqE = 0;
   const sites = () => plaqueSites(VW > VH * 1.4);
-  // คราบไขมันบนผนัง: วงรีสีครีมเหลืองไล่เงา + ปุ่มนูนเล็กๆ ให้ดูเป็นก้อนไขมัน (สุ่มครั้งเดียว)
-  const knobs = Array.from({ length: 9 }, () => ({ a: rnd(-0.9, 0.9), b: rnd(0.25, 0.95), r: rnd(0.18, 0.32) }));
+  // คราบ: ชั้นไขมันสีส้มเหลืองตามผนังบนและล่าง ขอบเป็นคลื่น + เม็ดไขมันกลมๆ อัดแน่น (คิดตำแหน่งแบบเดียวกับฉาก 3D)
+  // เม็ดใช้รูปเม็ดเดียวที่วาดเตรียมไว้ครั้งแรก แล้ววางซ้ำด้วย drawImage (เบาสำหรับมือถือ)
+  let beadImg: HTMLCanvasElement | null = null, beads: Bead[] = [], layout = '';
+  const beadSprite = () => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 48;
+    const g = cv.getContext('2d')!, gr = g.createRadialGradient(17, 16, 2, 24, 24, 23);
+    gr.addColorStop(0, '#fffbe2'); gr.addColorStop(0.3, '#fde27c'); gr.addColorStop(0.75, '#efbb45'); gr.addColorStop(1, '#b8741c');
+    g.fillStyle = gr; g.beginPath(); g.arc(24, 24, 23, 0, 6.283); g.fill();
+    return cv;
+  };
+  // วาดคราบลงภาพพักไว้ (offscreen) แล้วแปะทีเดียว: วาดใหม่เฉพาะตอนคราบกำลังหนาขึ้น/หายไป หรือขนาดจอเปลี่ยน
+  let off: HTMLCanvasElement | null = null, offKey = '';
   function drawPlaque() {
-    if (pqE < 0.01) return;
-    c.globalAlpha = Math.min(1, pqE * 3);
-    for (const s of sites()) {
-      const cx = W / 2 + s.x * span() * ppw, cy = H / 2 - s.side * wallY * ppw;
-      const rx = s.w * span() * ppw * 1.6, ry = ((wallY - half) + 2 * s.depth * pqE * half + 0.05) * ppw;
-      const edge = H / 2 - s.side * ((half + wallY) / 2) * ppw; // ตัดส่วนที่ทะลุออกนอกผนัง (เหมือนฉาก 3D)
-      c.save(); c.beginPath(); if (s.side > 0) c.rect(0, edge, W, H); else c.rect(0, 0, W, edge); c.clip();
-      const tip = cy + s.side * ry; // ปลายก้อนที่ยื่นเข้าช่องเลือด
-      const g = c.createRadialGradient(cx - rx * 0.25, (cy + tip) / 2 + s.side * ry * 0.15, ry * 0.08, cx, cy, Math.max(rx, ry) * 1.05);
-      g.addColorStop(0, '#fff0bf'); g.addColorStop(0.35, '#ecc463'); g.addColorStop(0.75, '#c98f2e'); g.addColorStop(1, '#8a5518');
-      c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
-      for (const k of knobs) {
-        const kx = cx + k.a * rx * 0.75, ky = cy + s.side * k.b * ry * 0.8, kr = k.r * Math.min(rx, ry) * 0.55;
-        const kg = c.createRadialGradient(kx - kr * 0.3, ky - kr * 0.3, kr * 0.1, kx, ky, kr);
-        kg.addColorStop(0, 'rgba(255,245,210,.55)'); kg.addColorStop(1, 'rgba(255,245,210,0)');
-        c.fillStyle = kg; c.beginPath(); c.arc(kx, ky, kr, 0, 6.283); c.fill();
+    if (pqE < 0.004) return;
+    const ss = sites(), sp = span(), vis = Math.min(1, (VW / 2 + 0.5) / sp), rB = half * (mobile ? 0.09 : 0.08);
+    const key = `${ss[0].x}|${VW.toFixed(2)}|${half.toFixed(3)}`;
+    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, mobile ? 340 : 900); }
+    const q = Math.round(pqE * 30) / 30; // ตอนคราบโต วาดภาพพักใหม่แค่ 30 ขั้น (ไม่ใช่ทุกเฟรม) ให้มือถือเบา
+    const d = Math.min(devicePixelRatio, 2), ok = `${key}|${q}|${W}x${H}`;
+    if (!off) off = document.createElement('canvas');
+    if (ok !== offKey) {
+      offKey = ok;
+      const ow = Math.round(W * d), oh = Math.round(H * d);
+      if (off.width !== ow || off.height !== oh) { off.width = ow; off.height = oh; } // ไม่จองหน่วยความจำใหม่ทุกเฟรม
+      const o = off.getContext('2d')!; o.setTransform(d, 0, 0, d, 0, 0); o.clearRect(0, 0, W, H);
+      beadImg ??= beadSprite();
+      const X = (xn: number) => W / 2 + xn * sp * ppw, Y = (y: number) => H / 2 - y * ppw, Mx = mobile ? 48 : 96;
+      for (const side of [1, -1]) {
+        o.beginPath(); o.moveTo(X(-vis), Y(side * (wallY + 0.04)));
+        for (let j = 0; j <= Mx; j++) { const xn = -vis + (2 * vis * j) / Mx; o.lineTo(X(xn), Y(plaqueY(xn, side, 0.88, q, ss, half, wallY))); }
+        o.lineTo(X(vis), Y(side * (wallY + 0.04))); o.closePath();
+        const g = o.createLinearGradient(0, Y(side * wallY), 0, Y(side * half * 0.3));
+        g.addColorStop(0, '#a85a12'); g.addColorStop(0.5, '#d98a1c'); g.addColorStop(1, '#eba43a');
+        o.fillStyle = g; o.fill();
       }
-      c.restore();
+      const grow = Math.min(1, 0.3 + q * 0.9);
+      for (const b of beads) {
+        const r = rB * b.r * grow * ppw * (CAMZ / (CAMZ - b.z));
+        o.globalAlpha = 0.86 + b.c * 0.14;
+        o.drawImage(beadImg, X(b.x) - r, Y(plaqueY(b.x, b.side, b.f, q, ss, half, wallY)) - r, 2 * r, 2 * r);
+      }
     }
-    c.globalAlpha = 1;
+    c.drawImage(off, 0, 0, W, H);
   }
 
   function step(p: P, dt: number) {
