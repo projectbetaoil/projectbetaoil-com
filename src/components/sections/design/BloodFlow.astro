@@ -1,86 +1,187 @@
 ---
-// ฉากเส้นเลือดมีเม็ดเลือดไหล จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.flow)
-// เม็ดเลือดวาดบน canvas 3 ระยะ (ไกล = เล็ก จาง ช้า) เต้นเป็นจังหวะ · วาดเฉพาะตอนอยู่บนจอ · ลดการเคลื่อนไหว = ภาพนิ่ง
-// แตะจุดสีทองในภาพ = กล่องอธิบายสั้นๆ (ข้อมูลจาก flowSpots) · แตะที่อื่นในภาพ = หัวใจเต้นแรงขึ้นครู่หนึ่ง · จุดกระพริบเฉพาะตอนอยู่บนจอ
+// ฉากเส้นเลือด (ภาพเส้นเลือดจากทีมดีไซน์ + ฉาก 3D ทับด้านบน)
+// - เครื่องที่ไหว: โหลด Three.js เมื่อฉากใกล้เข้าจอ (ไม่โหลดตอนเปิดหน้า) เม็ดเลือดแดงเป็นโมเดล 3D จานเว้าสองด้าน
+//   มี LDL / HDL / ไตรกลีเซอไรด์ ลอยปนอยู่ (src/components/three/bloodScene.ts)
+// - เครื่องสเปกต่ำ / ไม่มี WebGL: เม็ดเลือดแบบ 2D บน canvas (แบบเดิมของทีมดีไซน์)
+// - แตะแถบด้านล่างภาพ หรือแตะอนุภาคในฉาก: อันที่เลือกสว่างขึ้น มีวงแหวนป้ายชื่อตาม และการ์ดอธิบายพร้อมภาพประกอบเปลี่ยน
+//   แตะที่ว่างในภาพ = เลือดไหลเร็วขึ้นครู่หนึ่ง · วาดเฉพาะตอนอยู่บนจอ · ลดการเคลื่อนไหว = ภาพนิ่ง
+// - ข้อความ: bloodInfo / bloodIntro ใน src/data/design.ts
 // ⚠ อย.: ฉากนี้ผูกสินค้ากับหลอดเลือด คงไว้ตามที่เจ้าของงานสั่ง ให้ทีมตรวจก่อนเปิดเว็บจริง
 import Pic from '@/components/ui/Pic.astro';
-import { flow, flowSpots } from '@/data/design';
+import { flow, bloodInfo, bloodIntro } from '@/data/design';
+
+// วงแหวนหัวฟอสโฟลิพิดรอบอนุภาคไขมัน (ใช้ในภาพประกอบ LDL / HDL)
+const heads = (cx: number, cy: number, r: number, n: number, d: number) =>
+  Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, d }; });
+const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
+  const p = (a: number) => `${cx + Math.cos(a) * r} ${cy + Math.sin(a) * r}`;
+  return `M${p(a0)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`;
+};
+const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${y + (i % 2 ? 5 : -5)}`).join(' ');
+const legend: Record<string, string> = {
+  rbc: 'มองจากด้านบน และมองจากด้านข้าง (ตรงกลางบางกว่าขอบ)',
+  ldl: 'แกนกลางสีส้ม = คอเลสเตอรอล · แถบสีฟ้า = โปรตีนที่พาไปส่ง',
+  hdl: 'ขนาดเทียบกับ LDL (เส้นประ) เล็กกว่าและแน่นกว่า',
+  tg: 'แท่งสีทอง = กลีเซอรอล · เส้นซิกแซก 3 สาย = กรดไขมัน',
+};
 ---
 <section class="flow" data-flow aria-labelledby="flow-h">
   <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2></div>
-  <div class="band">
-    <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt="ภาพจำลองเส้นเลือด" class="vessel" />
-    <canvas aria-hidden="true"></canvas>
-    <p class="hint">{flow.hint}</p>
-    {flowSpots.map((p, i) => (
-      <button type="button" class="spot" data-i={i} style={`left:${p.x}%;top:${p.y}%`} aria-expanded="false" aria-controls="flow-pop" aria-label={p.title}><span></span></button>
-    ))}
-  </div>
-  <div class="pop" id="flow-pop" role="dialog" aria-live="polite" hidden>
-      <button type="button" class="x" aria-label="ปิด">×</button>
-      <b class="pt"></b>
-      <p class="px"></p>
-      <a class="pl" href="#"></a>
-      <a class="pn" href="#fat">{flow.next} ↓</a>
+  <div class="stage">
+    <div class="band">
+      <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt="ภาพจำลองเส้นเลือด" class="vessel" />
+      <canvas class="c2" aria-hidden="true"></canvas>
+      <canvas class="c3" aria-hidden="true"></canvas>
+      <div class="ring" aria-hidden="true" hidden><span class="rl"></span></div>
+      <p class="scale">{bloodIntro.scale}</p>
     </div>
-  <script type="application/json" id="flow-spots" set:html={JSON.stringify(flowSpots)} />
+
+    <div class="ui">
+      <div class="tabs" role="tablist" aria-label="ดูทีละอย่าง">
+        {bloodInfo.map((b) => (
+          <button type="button" role="tab" data-k={b.key} aria-selected="false" aria-controls={`bi-${b.key}`}>
+            <i class={`sw sw-${b.key}`} style={`--c:${b.color}`}></i>{b.tab}
+          </button>
+        ))}
+      </div>
+      <div class="info">
+        <article class="pane intro" data-p="none">
+          <b class="pt">{bloodIntro.title}</b>
+          <p class="px">{bloodIntro.text}</p>
+        </article>
+        {bloodInfo.map((b) => (
+          <article class="pane" id={`bi-${b.key}`} data-p={b.key} role="tabpanel" hidden>
+            <svg class="fig" viewBox="0 0 120 90" aria-hidden="true">
+              <defs>
+                <radialGradient id={`g-${b.key}`} cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".55" /><stop offset=".35" stop-color={b.color} /><stop offset="1" stop-color="#000" stop-opacity=".55" /></radialGradient>
+              </defs>
+              {b.key === 'rbc' && <>
+                <circle cx="38" cy="45" r="30" fill="#b0141b" />
+                <circle cx="38" cy="45" r="30" fill="url(#g-rbc)" opacity=".7" />
+                <circle cx="38" cy="45" r="13" fill="#6e0a0f" opacity=".75" />
+                <path d="M74 45 C74 36 80 35 87 37.5 C93 39.5 99 39.5 105 37.5 C112 35 118 36 118 45 C118 54 112 55 105 52.5 C99 50.5 93 50.5 87 52.5 C80 55 74 54 74 45 Z" fill="#b0141b" /><path d="M76 42 C80 38 85 38 88 39" stroke="#ff8a7a" stroke-width="1.5" fill="none" opacity=".7" />
+              </>}
+              {b.key === 'ldl' && <>
+                <circle cx="60" cy="45" r="31" fill="url(#g-ldl)" />
+                {heads(60, 45, 33, 30, 3.4).map((h) => <circle cx={h.x} cy={h.y} r={h.d} fill="#f6d79a" />)}
+                {Array.from({ length: 14 }, (_, i) => <circle cx={60 + Math.cos(i * 2.4) * (6 + (i % 4) * 5)} cy={45 + Math.sin(i * 2.4) * (6 + (i % 4) * 5)} r="2.2" fill="#fff3cf" opacity=".7" />)}
+                <path d={arc(60, 45, 37, -0.6, 3.6)} stroke="#4a8be0" stroke-width="5" fill="none" stroke-linecap="round" />
+              </>}
+              {b.key === 'hdl' && <>
+                <circle cx="60" cy="45" r="37" fill="none" stroke="#ffffff55" stroke-dasharray="3 4" />
+                <circle cx="60" cy="45" r="19" fill="url(#g-hdl)" />
+                {heads(60, 45, 21, 20, 2.6).map((h) => <circle cx={h.x} cy={h.y} r={h.d} fill="#fff6d8" />)}
+                <path d={arc(60, 45, 25, -0.3, 2.4)} stroke="#4a8be0" stroke-width="4" fill="none" stroke-linecap="round" />
+              </>}
+              {b.key === 'tg' && <>
+                <rect x="18" y="14" width="16" height="62" rx="6" fill="#f5c542" /><rect x="21" y="17" width="4" height="56" rx="2" fill="#fff" opacity=".45" />
+                {[22, 45, 68].map((y) => <><line x1="34" y1={y} x2="40" y2={y} stroke="#f0b84a" stroke-width="4" /><polyline points={zig(y)} fill="none" stroke="#f0b84a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /></>)}
+              </>}
+            </svg>
+            <div class="pc">
+              <b class="pt">{b.title}</b>
+              <p class="px">{b.text}</p>
+              <small class="lg">{legend[b.key]}</small>
+              <div class="links">
+                {'href' in b && <a href={b.href}>{b.link} →</a>}
+                <a class="nx" href="#fat">{flow.next} ↓</a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
   {flow.notes.map((n) => <p class="fnote">{n}</p>)}
 </section>
 
 <script>
-  const band = document.querySelector<HTMLElement>('[data-flow] .band');
-  let boost = 0; // แตะภาพ = เต้นแรงขึ้น ค่อยๆ ลดลง
-  if (band) {
-    type Spot = { title: string; text: string; href?: string; link?: string };
-    const spots: Spot[] = JSON.parse(document.getElementById('flow-spots')!.textContent!);
-    const pop = document.getElementById('flow-pop')!, btns = [...band.querySelectorAll<HTMLButtonElement>('.spot')];
-    const pl = pop.querySelector<HTMLAnchorElement>('.pl')!;
-    let open = -1;
-    const show = (i: number) => {
-      open = i; btns.forEach((b, j) => { b.setAttribute('aria-expanded', String(j === i)); b.classList.toggle('on', j === i); if (j === i) b.classList.add('seen'); });
-      if (i < 0) { pop.hidden = true; return; }
-      const s = spots[i];
-      pop.querySelector('.pt')!.textContent = s.title; pop.querySelector('.px')!.textContent = s.text;
-      pl.hidden = !s.href; if (s.href) { pl.href = s.href; pl.textContent = `${s.link} →`; }
-      // จอกว้าง: กล่องลอยข้างจุดในภาพ · จอแคบ: กล่องอยู่ใต้ภาพ ไม่บังจุดอื่น
-      const wide = matchMedia('(min-width: 900px)').matches, b = btns[i];
-      if (wide) {
-        band.append(pop); pop.classList.add('float');
-        const x = parseFloat(b.style.left), y = parseFloat(b.style.top);
-        pop.style.left = x < 60 ? `calc(${x}% + 34px)` : ''; pop.style.right = x >= 60 ? `calc(${100 - x}% + 34px)` : '';
-        pop.style.top = y < 50 ? `calc(${y}% - 20px)` : ''; pop.style.bottom = y >= 50 ? `calc(${100 - y}% - 20px)` : '';
-      } else { band.after(pop); pop.classList.remove('float'); pop.style.cssText = ''; }
-      pop.hidden = false; band.classList.add('used');
+  import type { Mode } from '@/components/three/bloodScene';
+  const sec = document.querySelector<HTMLElement>('[data-flow]');
+  const band = sec?.querySelector<HTMLElement>('.band');
+  if (sec && band) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tabs = [...sec.querySelectorAll<HTMLButtonElement>('.tabs button')];
+    const panes = [...sec.querySelectorAll<HTMLElement>('.pane')];
+    const ring = band.querySelector<HTMLElement>('.ring')!, rl = ring.querySelector<HTMLElement>('.rl')!;
+    const names: Record<string, string> = Object.fromEntries(tabs.map((t) => [t.dataset.k, t.textContent!.trim()]));
+    let scene: { setMode(m: Mode): void; pick(x: number, y: number): Mode | null; kick(): void; start(): void; stop(): void } | null = null;
+    let mode: Mode = 'none', boost2d = 0;
+
+    const set = (m: Mode) => {
+      mode = m;
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.k === m)));
+      panes.forEach((p) => (p.hidden = p.dataset.p !== m));
+      sec.dataset.mode = m;
+      rl.textContent = names[m] ?? '';
+      scene?.setMode(m);
+      if (!scene) ring.hidden = true;
     };
-    btns.forEach((b, i) => b.addEventListener('click', (e) => { e.stopPropagation(); show(open === i ? -1 : i); }));
-    pop.querySelector('.x')!.addEventListener('click', (e) => { e.stopPropagation(); show(-1); });
-    pop.addEventListener('click', (e) => e.stopPropagation());
-    band.addEventListener('click', () => { if (open >= 0) show(-1); else boost = 1; });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && open >= 0) show(-1); });
-    new IntersectionObserver(([e]) => band.classList.toggle('live', e.isIntersecting)).observe(band);
-  }
-  if (band && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const cv = band.querySelector('canvas')!, c = cv.getContext('2d')!;
-    const img = new Image(); img.src = '/images/design/flow/cell@3x.webp';
-    const cells = Array.from({ length: 46 }, (_, i) => { const z = Math.pow((i + 0.5) / 46, 1.6); return { x: Math.random(), y: Math.random() * 2 - 1, z, a: Math.random() * 6.28, w: Math.random() * 0.8 - 0.4, f: Math.random() * 6.28 }; });
-    let W = 0, H = 0, on = false;
-    const size = () => { W = band.clientWidth; H = band.clientHeight; const d = Math.min(2, devicePixelRatio); cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
-    const draw = (ms: number) => {
-      if (!on) return; const t = ms / 1000; c.clearRect(0, 0, W, H);
-      // รูปเส้นเลือดถูกครอปด้วย object-fit: cover จึงคำนวณแนวกลางท่อตามขนาดที่ครอป (รูปต้นฉบับ 1672×941)
-      const ih = Math.max(H, W * 941 / 1672), mid = H / 2 + ih * 0.005, half = ih * 0.15, beat = (1 + 0.35 * Math.pow(Math.max(0, Math.sin(t * (5.2 + boost * 3))), 6)) * (1 + boost * 1.6);
-      boost *= 0.985;
-      for (const p of cells) {
-        p.x = (p.x + (0.0007 + p.z * 0.0019) * beat) % 1;
-        const s = ih * (0.045 + p.z * 0.11), x = p.x * (W + s * 2) - s, y = mid + p.y * (half - s * 0.4) + Math.sin(t * 1.3 + p.f) * 5;
-        c.save(); c.translate(x, y); c.rotate(p.a + t * p.w); c.globalAlpha = 0.4 + p.z * 0.6; c.scale(1, 0.72 + 0.28 * Math.abs(Math.sin(t * 0.8 + p.f)));
-        if (img.complete && img.naturalWidth) c.drawImage(img, -s / 2, -s / 2, s, s * img.naturalHeight / img.naturalWidth);
-        c.restore();
-      }
-      requestAnimationFrame(draw);
+    tabs.forEach((t) => t.addEventListener('click', () => set(mode === t.dataset.k ? 'none' : (t.dataset.k as Mode))));
+    band.addEventListener('click', (e) => {
+      const hit = scene?.pick(e.clientX, e.clientY);
+      if (hit) set(hit === mode ? 'none' : hit);
+      else { scene?.kick(); boost2d = 1; }
+    });
+
+    // ----- 2D สำรอง (เครื่องที่ไม่ใช้ WebGL) -----
+    const run2d = () => {
+      if (still) return { start() {}, stop() {} };
+      const cv = band.querySelector<HTMLCanvasElement>('.c2')!, c = cv.getContext('2d')!;
+      const img = new Image(); img.src = '/images/design/flow/cell@3x.webp';
+      const cells = Array.from({ length: 46 }, (_, i) => { const z = Math.pow((i + 0.5) / 46, 1.6); return { x: Math.random(), y: Math.random() * 2 - 1, z, a: Math.random() * 6.28, w: Math.random() * 0.8 - 0.4, f: Math.random() * 6.28 }; });
+      let W = 0, H = 0, on = false;
+      const size = () => { W = band.clientWidth; H = band.clientHeight; const d = Math.min(2, devicePixelRatio); cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
+      const draw = (ms: number) => {
+        if (!on) return; const t = ms / 1000; c.clearRect(0, 0, W, H);
+        const ih = Math.max(H, W * 941 / 1672), mid = H / 2 + ih * 0.005, half = ih * 0.15;
+        const beat = (1 + 0.35 * Math.pow(Math.max(0, Math.sin(t * (5.2 + boost2d * 3))), 6)) * (1 + boost2d * 1.6); boost2d *= 0.985;
+        for (const p of cells) {
+          p.x = (p.x + (0.0007 + p.z * 0.0019) * beat) % 1;
+          const s = ih * (0.045 + p.z * 0.11), x = p.x * (W + s * 2) - s, y = mid + p.y * (half - s * 0.4) + Math.sin(t * 1.3 + p.f) * 5;
+          c.save(); c.translate(x, y); c.rotate(p.a + t * p.w); c.globalAlpha = 0.4 + p.z * 0.6; c.scale(1, 0.72 + 0.28 * Math.abs(Math.sin(t * 0.8 + p.f)));
+          if (img.complete && img.naturalWidth) c.drawImage(img, -s / 2, -s / 2, s, s * img.naturalHeight / img.naturalWidth);
+          c.restore();
+        }
+        requestAnimationFrame(draw);
+      };
+      addEventListener('resize', size, { passive: true });
+      return { start() { if (!on) { on = true; size(); requestAnimationFrame(draw); } }, stop() { on = false; } };
     };
-    addEventListener('resize', size, { passive: true });
-    new IntersectionObserver(([e]) => { if (e.isIntersecting && !on) { on = true; size(); requestAnimationFrame(draw); } else if (!e.isIntersecting) on = false; }).observe(band);
+
+    // ----- เลือกแบบ 3D หรือ 2D แล้วเริ่มเมื่อฉากใกล้เข้าจอ -----
+    let anim: { start(): void; stop(): void } | null = null, visible = false;
+    const boot = async () => {
+      const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+      let gl = !n.connection?.saveData && (n.deviceMemory ?? 8) >= 3 && (n.hardwareConcurrency ?? 8) >= 4;
+      try { gl = gl && !!document.createElement('canvas').getContext('webgl2'); } catch { gl = false; }
+      if (gl) {
+        try {
+          const { createBloodScene } = await import('@/components/three/bloodScene');
+          const cv = band.querySelector<HTMLCanvasElement>('.c3')!;
+          scene = createBloodScene(cv, {
+            mobile: innerWidth < 760, still,
+            onFocus(x, y, r, on) {
+              ring.hidden = !on; if (!on) return;
+              const d = Math.max(34, r * 2);
+              ring.style.cssText = `width:${d}px;height:${d}px;transform:translate3d(${x - d / 2}px,${y - d / 2}px,0)`;
+            },
+          });
+          scene.setMode(mode);
+          band.classList.add('gl');
+          anim = scene;
+        } catch { anim = run2d(); }
+      } else anim = run2d();
+      if (visible) anim.start();
+    };
+    let booted = false;
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !booted) { booted = true; boot(); }
+    }, { rootMargin: '60% 0px' }).observe(band);
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting; band.classList.toggle('live', visible);
+      if (visible) anim?.start(); else anim?.stop();
+    }).observe(band);
   }
 </script>
 
@@ -89,28 +190,56 @@ import { flow, flowSpots } from '@/data/design';
   .fh small { letter-spacing: .2em; opacity: .65; }
   .fh h2 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.35; padding: 0 5vw; }
   .fh i { font-style: normal; color: #ffd04a; }
-  .band { position: relative; height: clamp(270px, 43vw, 640px); margin-top: 20px; overflow: hidden; }
+  .stage { position: relative; margin-top: 20px; }
+  .band { position: relative; height: clamp(320px, 46vw, 660px); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .band canvas, .vessel, .vessel :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .hint { position: absolute; left: 12px; top: 10px; margin: 0; font-size: 12px; background: #000a; border: 1px solid #ffd04a66; color: #ffe28a; border-radius: 999px; padding: 4px 12px; pointer-events: none; transition: opacity .4s; }
-  .band.used .hint { opacity: 0; }
-  .spot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 0; padding: 0; background: none; cursor: pointer; z-index: 2; }
-  .spot span { position: absolute; inset: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6d0, #ffd04a 55%, #c8962a); box-shadow: 0 0 0 2px #0006, 0 0 14px #ffd04a; transition: transform .2s; }
-  .spot span::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid #ffd04a; opacity: 0; }
-  .band.live .spot:not(.seen) span::after { animation: ping 1.8s ease-out infinite; }
-  .spot:nth-of-type(2) span::after { animation-delay: .45s !important; } .spot:nth-of-type(3) span::after { animation-delay: .9s !important; } .spot:nth-of-type(4) span::after { animation-delay: 1.35s !important; }
-  @keyframes ping { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
-  .spot.on span { transform: scale(1.25); }
-  .spot.seen:not(.on) span { opacity: .65; }
-  .pop { position: relative; margin: 14px auto 6px; width: min(560px, calc(100% - 24px)); text-align: left; background: #0d0d0ded; border: 1px solid #ffd04a88; border-radius: 16px; padding: 12px 40px 12px 14px; box-shadow: 0 16px 40px #000a; animation: pin .25s ease both; backdrop-filter: blur(6px); }
-  .pop[hidden] { display: none; }
-  @keyframes pin { from { opacity: 0; transform: translateY(8px); } }
-  .pop.float { position: absolute; margin: 0; width: 340px; }
-  @media (min-width: 900px) { .spot { width: 56px; height: 56px; margin: -28px 0 0 -28px; } .spot span { inset: 14px; } .hint { font-size: 14px; left: 24px; top: 18px; } }
-  .pt { color: #ffd04a; font-size: 16px; }
-  .px { margin: 4px 0 6px; font-size: 14px; line-height: 1.5; }
-  .pl, .pn { display: block; font-size: 13px; color: #ffe28a; text-decoration: underline; text-underline-offset: 3px; margin-top: 2px; }
-  .pn { color: #fff; opacity: .8; }
-  .x { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; border: 0; background: none; color: #fff; font-size: 22px; cursor: pointer; }
-  @media (prefers-reduced-motion: reduce) { .band.live .spot:not(.seen) span::after, .pop { animation: none; } }
+  .c3 { opacity: 0; transition: opacity .8s; }
+  .band.gl .c3 { opacity: 1; } .band.gl .c2 { display: none; }
+  /* ขอบบน-ล่างของภาพมืดลง ให้ฉาก 3D ลอยเด่นและกลืนกับพื้นดำ */
+  .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, #0000 14%, #0000 86%, #000 100%), radial-gradient(120% 90% at 50% 50%, #0000 55%, #0008 100%); }
+  .scale { position: absolute; right: 14px; top: 10px; margin: 0; z-index: 2; font-size: 11px; color: #ffffffb0; letter-spacing: .02em; pointer-events: none; }
+
+  /* วงแหวนป้ายชื่อที่ตามอนุภาคที่เลือก */
+  .ring { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1.5px solid #fffc; box-shadow: 0 0 0 4px #ffffff14, 0 0 18px #ffd9a080; pointer-events: none; transition: width .25s, height .25s; }
+  .ring[hidden] { display: none; }
+  .ring::before { content: ''; position: absolute; left: 88%; top: 12%; width: 26px; height: 1px; background: #fffc; transform: rotate(-35deg); transform-origin: left; }
+  .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #0009; border: 1px solid #fff6; backdrop-filter: blur(6px); }
+
+  /* แถบเลือก + การ์ด: มือถืออยู่ใต้ภาพ, จอกว้างลอยกระจกบนภาพมุมล่างซ้าย */
+  .ui { text-align: left; padding: 14px 12px 0; display: grid; gap: 10px; max-width: 620px; margin: 0 auto; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: #ffffff10; border: 1px solid #ffffff1f; backdrop-filter: blur(14px); }
+  .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 14px; color: #fff; background: none; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
+  .tabs button[aria-selected='true'] { background: #fff; color: #000; }
+  .sw { width: 14px; height: 14px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff9 0, var(--c) 40%, #0008 100%); box-shadow: 0 0 6px var(--c); }
+  .sw-rbc { background: radial-gradient(circle, #6e0a0f 0 28%, var(--c) 36% 70%, #5a0508 100%); box-shadow: 0 0 6px #ff3a3a88; }
+  .sw-ldl, .sw-hdl { outline: 2px solid #4a8be0aa; outline-offset: -2px; }
+  .sw-hdl { width: 10px; height: 10px; }
+
+  .info { position: relative; }
+  .pane { display: grid; grid-template-columns: 108px 1fr; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 18px; background: linear-gradient(160deg, #1d0d0dcc, #0b0b0bcc); border: 1px solid #ffffff22; backdrop-filter: blur(16px); box-shadow: 0 18px 50px -20px #000; animation: rise .3s ease both; }
+  .pane[hidden] { display: none; }
+  .pane.intro { display: block; }
+  .pane.intro[hidden] { display: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .fig { width: 100%; height: auto; }
+  .pt { display: block; font-size: 17px; color: #ffd9a0; }
+  .px { margin: 4px 0 4px; font-size: 14px; line-height: 1.55; }
+  .lg { display: block; font-size: 12px; color: #b9b9b9; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; }
+  .links a { color: #ffe28a; text-underline-offset: 3px; }
+  .links a.nx { color: #fff; opacity: .85; }
   .fnote { font-size: 12px; opacity: .55; margin: 0; padding: 8px 20px 0; }
+  .flow .fnote:first-of-type { padding-top: 16px; }
+
+  @media (min-width: 900px) {
+    .ui { position: absolute; z-index: 3; left: max(24px, 4vw); bottom: 28px; width: 440px; padding: 0; margin: 0; }
+    .tabs { justify-self: start; }
+  }
+  @media (max-width: 460px) {
+    .pane { grid-template-columns: 84px 1fr; gap: 10px; padding: 12px; }
+    .tabs { gap: 2px; }
+    .tabs button { flex: 1 1 auto; font-size: 13px; padding: 7px 8px; gap: 5px; }
+    .sw { width: 11px; height: 11px; } .sw-hdl { width: 8px; height: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pane, .c3 { animation: none; transition: none; } }
 </style>
