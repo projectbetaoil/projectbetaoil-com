@@ -8,7 +8,7 @@
 // - ข้อความ: bloodInfo / bloodIntro ใน src/data/design.ts
 // ⚠ อย.: ฉากนี้ผูกสินค้ากับหลอดเลือด คงไว้ตามที่เจ้าของงานสั่ง ให้ทีมตรวจก่อนเปิดเว็บจริง
 import Pic from '@/components/ui/Pic.astro';
-import { flow, bloodInfo, bloodIntro } from '@/data/design';
+import { flow, bloodInfo, bloodIntro, bloodGoalNote } from '@/data/design';
 
 // วงแหวนหัวฟอสโฟลิพิดรอบอนุภาคไขมัน (ใช้ในภาพประกอบ LDL / HDL)
 const heads = (cx: number, cy: number, r: number, n: number, d: number) =>
@@ -18,12 +18,6 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
   return `M${p(a0)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`;
 };
 const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${y + (i % 2 ? 5 : -5)}`).join(' ');
-const legend: Record<string, string> = {
-  rbc: 'มองจากด้านบน และมองจากด้านข้าง (ตรงกลางบางกว่าขอบ)',
-  ldl: 'แกนกลางสีส้ม = คอเลสเตอรอล · แถบสีฟ้า = โปรตีนที่พาไปส่ง · ในภาพจำลอง: คราบพอกหนาขึ้น ช่องเลือดแคบลง เลือดไหลติดขัด',
-  hdl: 'ขนาดเทียบกับ LDL (เส้นประ) เล็กกว่าและแน่นกว่า',
-  tg: 'แท่งสีทอง = กลีเซอรอล · เส้นซิกแซก 3 สาย = กรดไขมัน',
-};
 ---
 <section class="flow" data-flow aria-labelledby="flow-h">
   <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2></div>
@@ -81,7 +75,9 @@ const legend: Record<string, string> = {
             <div class="pc">
               <b class="pt">{b.title}</b>
               <p class="px">{b.text}</p>
-              <small class="lg">{legend[b.key]}</small>
+              <p class="goal">{b.goal}{b.key !== 'rbc' && <small>{bloodGoalNote}</small>}</p>
+              <small class="lg">{b.legend}</small>
+              <small class="src">ที่มา: {b.src.map((r, i) => <>{i > 0 && ' · '}<a href={r.url} target="_blank" rel="noopener">{r.name}</a></>)}</small>
               <div class="links">
                 {'href' in b && <a href={b.href}>{b.link} →</a>}
                 <a class="nx" href="#fat">{flow.next} ↓</a>
@@ -204,6 +200,10 @@ const legend: Record<string, string> = {
   .pt { display: block; font-size: 17px; color: #ffd9a0; }
   .px { margin: 4px 0 4px; font-size: 14px; line-height: 1.55; }
   .lg { display: block; font-size: 12px; color: #b9b9b9; }
+  .goal { margin: 2px 0 6px; padding: 6px 10px; border-radius: 10px; background: #ffffff12; font-size: 14px; font-weight: 600; color: #ffe2a8; }
+  .goal small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: #c9c9c9; }
+  .src { display: block; margin-top: 4px; font-size: 11.5px; color: #9a9a9a; }
+  .src a { color: #c9c9c9; text-decoration: underline; text-underline-offset: 2px; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; }
   .links a { color: #ffe28a; text-underline-offset: 3px; }
   .links a.nx { color: #fff; opacity: .85; }
