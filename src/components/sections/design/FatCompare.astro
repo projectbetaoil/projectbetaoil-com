@@ -4,6 +4,7 @@
 // ไม่ค้างจอ ไม่ผูกกับการเลื่อน (เบาเครื่อง) · ปุ่มเลือกชุด (#order) อยู่ในการ์ดตลอด
 // ไม่มี JS: แสดงช่อง BetaOil ช่องเดียว
 // ข้อมูลและแหล่งที่มาอยู่ที่ src/data/design.ts (fatOils, fatBlend, fatCopy)
+import Pic from '@/components/ui/Pic.astro';
 import { fatOils, fatBlend, fatCopy } from '@/data/design';
 const all = [...fatOils, fatBlend];
 const maxSat = Math.max(...all.map((o) => o.sat));
@@ -14,8 +15,16 @@ const rows = [
   { f: 'poly', label: 'ไม่อิ่มตัวเชิงซ้อน' },
 ] as const;
 const b = fatBlend;
+// ช่อง BetaOil: ส่วนผสมตามฉลาก + เทียบกับน้ำมันปาล์ม (น้ำมันทอดที่ใช้มากที่สุด) เป็นตัวเลขส่วนประกอบล้วนๆ
+const mix = [
+  { k: 'canola', name: 'คาโนลา', mg: 200, c: '#f2d24b' },
+  { k: 'olive', name: 'มะกอก', mg: 200, c: '#9cc35a' },
+  { k: 'ricebran', name: 'รำข้าว', mg: 109, c: '#e0a55a' },
+];
+const palm = fatOils.find((o) => o.key === 'palm')!;
+const times = Math.round((palm.sat / b.sat) * 10) / 10;
 ---
-<section class="fat" data-fat data-oils={JSON.stringify(all)} style={`--n:${all.length}`} aria-labelledby="fat-h">
+<section id="fat" class="fat" data-fat data-oils={JSON.stringify(all)} style={`--n:${all.length}`} aria-labelledby="fat-h">
   <div class="pin">
     <div class="fh">
       <small>{fatCopy.kicker}</small>
@@ -23,7 +32,7 @@ const b = fatBlend;
     </div>
 
     <div class="chips" aria-label="เลือกน้ำมัน">
-      {all.map((o, i) => <button type="button" data-i={i} class:list={[{ me: i === last, act: i === last }]} aria-pressed={i === last ? 'true' : 'false'}>{o.short}</button>)}
+      {all.map((o, i) => <button type="button" data-i={i} class:list={[{ me: i === last, act: i === last }]} aria-pressed={i === last ? 'true' : 'false'}>{i === last ? <><span class="star" aria-hidden="true">★</span>{o.short}</> : o.short}</button>)}
     </div>
 
     <div class="card" data-k={b.key} aria-live="polite">
@@ -40,9 +49,17 @@ const b = fatBlend;
         ))}
       </div>
       <p class="note">{b.note}</p>
+      <div class="hero">
+        <Pic dir="design/unbox" name="box-front" w={480} h={343} sizes="150px" alt="กล่อง BetaOil" class="box" />
+        <div class="htxt">
+          <p class="rib">รวม 3 น้ำมันใน 1 แคปซูล</p>
+          <ul class="mix">{mix.map((m) => <li><i style={`background:${m.c}`}></i>{m.name} <b>{m.mg}</b> มก.</li>)}</ul>
+          <p class="vs">ไขมันอิ่มตัวน้อยกว่าน้ำมันปาล์ม <b>{times} เท่า</b></p>
+        </div>
+      </div>
       <div class="end">
         <a class="buy" href="#order">{fatCopy.cta}</a>
-        <span>น้ำมัน 3 ชนิด {b.mg} มก. ใน 1 แคปซูล</span>
+        <button type="button" class="go" hidden>เทียบกับ BetaOil ★</button>
       </div>
     </div>
 
@@ -99,6 +116,7 @@ const b = fatBlend;
     [...chips, ...cols].forEach((c) => c.addEventListener('click', () => set(Number(c.dataset.i))));
     $('.pv').addEventListener('click', () => set(cur - 1));
     $('.nx').addEventListener('click', () => set(cur + 1));
+    const go = $<HTMLButtonElement>('.go'); go.hidden = false; go.addEventListener('click', () => set(n - 1));
     // ปัดซ้าย/ขวาบนการ์ด
     let x0 = 0, y0 = 0;
     card.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
@@ -118,12 +136,34 @@ const b = fatBlend;
 
   .chips { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 640px; }
   .chips button { font: inherit; font-size: 14px; color: #fff; background: #1b1b1b; border: 1px solid #333; border-radius: 999px; padding: 6px 13px; cursor: pointer; transition: background .25s, color .25s, border-color .25s; min-height: 36px; }
-  .chips button.me { border-color: #ffd04a66; }
   .chips button.act { background: #fff; color: #000; border-color: #fff; }
-  .chips button.me.act { background: #ffd04a; border-color: #ffd04a; }
 
   .card { position: relative; touch-action: pan-y; width: min(100%, 560px); background: linear-gradient(160deg, #171717, #0b0b0b); border: 1px solid #2a2a2a; border-radius: 22px; padding: 18px 20px 16px; text-align: left; transition: border-color .4s, box-shadow .4s; }
-  .card[data-k='betaoil'] { border-color: #ffd04a; box-shadow: 0 0 0 1px #ffd04a55, 0 18px 60px -20px #ffd04a55; }
+  /* ช่อง BetaOil: กรอบทองไล่สี แสงทองรอบการ์ด ตัวเลขทอง และแสงวิ่งผ่านหนึ่งครั้งตอนสลับมา */
+  .card[data-k='betaoil'] { border-color: transparent; background: radial-gradient(120% 80% at 85% 0%, #3a2a0688, transparent 60%) padding-box, linear-gradient(160deg, #1a1408, #0b0b0b) padding-box, linear-gradient(135deg, #fff0b8, #c8962a 30%, #ffe28a 55%, #a87418 80%, #ffeaa0) border-box; box-shadow: 0 0 0 1px #ffd04a33, 0 24px 80px -24px #ffc83ccc; overflow: hidden; }
+  .card[data-k='betaoil']::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, #fff3c855 50%, transparent 65%); transform: translateX(-110%); animation: sheen 1.3s .15s ease-out both; pointer-events: none; }
+  @keyframes sheen { to { transform: translateX(110%); } }
+  .card[data-k='betaoil'] .num { background: linear-gradient(180deg, #fff2c2, #ffd04a 45%, #c8962a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card[data-k='betaoil'] .nm { font-size: 22px; letter-spacing: .02em; background: linear-gradient(90deg, #ffe9a8, #ffd04a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card[data-k='betaoil'] .note { display: none; }
+  .hero { display: none; }
+  .card[data-k='betaoil'] .hero { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid #ffd04a33; animation: rise .5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .box :global(img) { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 18px #ffc83c55); animation: float 4s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+  .rib { margin: 0 0 6px; display: inline-block; font-size: 13px; font-weight: 700; color: #000; background: linear-gradient(90deg, #ffe28a, #ffd04a); border-radius: 6px; padding: 2px 10px; }
+  .mix { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+  .mix i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .mix b { color: #ffd04a; }
+  .vs { margin: 8px 0 0; font-size: 14px; }
+  .vs b { color: #ffd04a; }
+  .go { font: inherit; font-size: 14px; color: #ffd04a; background: none; border: 1px solid #ffd04a77; border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+  .fat.done .go { display: none; }
+  .card[data-k='betaoil'] .buy { box-shadow: 0 8px 28px -8px #ffc83c; }
+  .star { color: #c8962a; margin-right: 3px; }
+  .chips button.me { background: linear-gradient(135deg, #2a200a, #171208); border-color: #ffd04a88; color: #ffe28a; font-weight: 700; }
+  .chips button.me.act { background: linear-gradient(135deg, #ffe9a8, #ffd04a 50%, #d9a332); color: #000; }
+  .chips button.me.act .star { color: #000; }
   .who { margin: 0; padding-right: 96px; min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 18px; }
   .tag { font-size: 12px; background: #ffd04a22; color: #ffd04a; border-radius: 999px; padding: 2px 10px; }
   .big { margin: 2px 0 10px; display: flex; align-items: baseline; gap: 4px; }
@@ -154,7 +194,8 @@ const b = fatBlend;
   .col::before { content: ''; order: 1; width: 100%; height: calc(var(--h) * 58px + 3px); background: #3a3a3a; border-radius: 6px 6px 2px 2px; transition: background .3s; }
   .col em { font-style: normal; opacity: .55; order: 0; margin-bottom: 2px; }
   .col b { order: 2; font-weight: 400; opacity: .6; margin-top: 4px; white-space: nowrap; }
-  .col.act::before { background: #ff6a4a; } .col.me::before { background: #ffd04a55; } .col.me.act::before { background: #ffd04a; }
+  .col.act::before { background: #ff6a4a; } .col.me::before { background: linear-gradient(180deg, #ffe28a, #c8962a); opacity: .55; } .col.me.act::before { opacity: 1; box-shadow: 0 0 18px #ffc83c99; }
+  .col.me em, .col.me b { color: #ffd04a; opacity: 1; font-weight: 700; }
   .col.act em, .col.act b { opacity: 1; }
 
   .hint { margin: 0; font-size: 12px; color: #9a9a9a; }
@@ -166,5 +207,7 @@ const b = fatBlend;
     .chips button { font-size: 13px; padding: 5px 11px; }
     .rank { height: 80px; }
     .col { font-size: 10px; }
+    .card[data-k='betaoil'] .hero { grid-template-columns: 100px 1fr; gap: 10px; }
   }
+  @media (prefers-reduced-motion: reduce) { .card[data-k='betaoil']::after, .box :global(img), .card[data-k='betaoil'] .hero { animation: none; } }
 </style>
