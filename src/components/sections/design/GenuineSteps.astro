@@ -298,7 +298,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .rnav button:focus-visible b { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   /* ฉากค้างจอ */
-  .anim .track { height: calc(var(--n) * 60vh); position: relative; }
+  .anim .track { height: calc(var(--n) * var(--vh, 1vh) * 60); position: relative; }
   .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'head' 'nav' 'stage' 'cap'; }
   .anim .side { display: contents; }
   .anim .rhead { grid-area: head; }

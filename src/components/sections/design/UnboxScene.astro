@@ -266,7 +266,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
   .order, .cta { background: #3d2806; color: #fff; text-decoration: none; font-weight: 500; border-radius: 99px; padding: 13px 46px; box-shadow: 0 12px 28px rgb(110 75 10 / .35); white-space: nowrap; }
 
   /* ===== ฉากเลื่อน (JS ทำงาน) ===== */
-  .anim { height: 560vh; position: relative; }
+  .anim { height: calc(var(--vh, 1vh) * 560); position: relative; }
   .anim .stage { --bg: #f6ecd0; position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden;
     background: radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--bg), #fff 55%), var(--bg) 76%); }
   .anim .stage > :not(.still) { display: block; }
@@ -306,5 +306,5 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
   .spin { position: absolute; left: 50%; top: 54%; translate: -50% 0; z-index: 9; font-size: 13px; font-weight: 300; white-space: nowrap; background: rgb(255 255 255 / .7); border-radius: 99px; padding: 4px 14px; pointer-events: none; }
   .cta { position: absolute; left: 50%; bottom: 4svh; translate: -50% 0; z-index: 10; font-size: clamp(17px, 2vw, 22px); opacity: 0; pointer-events: none; }
   .hint { position: absolute; bottom: 3svh; width: 100%; text-align: center; font-weight: 300; font-size: 14px; }
-  @media (max-width: 719px) { .anim { height: 500vh; } }
+  @media (max-width: 719px) { .anim { height: calc(var(--vh, 1vh) * 500); } }
 </style>

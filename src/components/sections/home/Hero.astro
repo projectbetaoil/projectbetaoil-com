@@ -130,7 +130,7 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
   .hv .fade, .hv .skip, .hv .dots, .hv .hint { display: none; }
 
   /* ฉากค้างจอ: ยาว 4 เท่าของจอ เลื่อนแล้ววิดีโอเดินตาม */
-  .hv.scrub { --p: 0; height: 400vh; background: #fff8e6; }
+  .hv.scrub { --p: 0; height: calc(var(--vh, 1vh) * 400); background: #fff8e6; }
   .hv.scrub .stage { position: sticky; top: var(--hdr, 96px); height: calc(100svh - var(--hdr, 96px)); overflow: hidden; background: #1b120b; }
   .hv.scrub .poster, .hv.scrub .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .hv.scrub .strip { position: absolute; left: 0; right: 0; bottom: 0; padding: 32px 16px 16px; background: linear-gradient(transparent, rgb(252 245 235 / .95) 40%); opacity: calc(1 - var(--p) * 12); }

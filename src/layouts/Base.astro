@@ -39,6 +39,10 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- --vh = 1% ของความสูงจอ (px) วัดครั้งเดียว เปลี่ยนเฉพาะตอนความกว้างเปลี่ยน (หมุนจอ/ย่อหน้าต่าง)
+       ฉากเลื่อนยาวๆ ใช้ค่านี้แทน vh: แอปอย่าง Lark/LINE/Facebook ซ่อน-โชว์แถบเครื่องมือตอนเลื่อน ทำให้ vh เปลี่ยน
+       ฉากยาวหลายจอเลยยืด-หดหลายร้อย px แล้วเนื้อหากระโดด (ดูเหมือนเลื่อนไปเร็ว) -->
+  <script is:inline>(function(){var d=document.documentElement,w=0;function f(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}f();addEventListener('resize',f,{passive:true})})()</script>
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
