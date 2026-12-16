@@ -54,32 +54,48 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   <div class="after">
     <div class="panel">
       <div class="recap">
-        <p class="lbl">ครบ {n} จุดที่ต้องเช็ก <small>แตะเพื่อดูซ้ำ</small></p>
-        <ul>{genuineSteps.map((s, i) => <li><button type="button" data-go={i}><i>✓</i>{s.short}</button></li>)}</ul>
+        <div class="rh">
+          <span class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><p class="lbl">ครบ {n} จุดที่ต้องเช็ก</p><small class="tap"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>แตะแต่ละข้อ เพื่อเปิดดูรูปเทียบของแท้-ของปลอมได้ทันที</small></div>
+        </div>
+        <ul class="tiles">{genuineSteps.map((s, i) => <li style={`--i:${i}`}><button type="button" data-zoom={i} aria-label={`เปิดดูจุดที่ ${i + 1} ${s.short}`}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>{s.short}</span><em class="vw"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><u>ดูรูป</u></em></button></li>)}</ul>
       </div>
 
       <div class="verify">
-        <p class="lbl">ตรวจเลข อย. ด้วยตัวเอง</p>
-        <div class="num">
-          <b>{product.fdaNumber}</b>
-          <span class="acts"><button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button><button type="button" class="chk" data-fda>ดูผลตรวจจาก อย.</button></span>
+        <div class="vh">
+          <p class="lbl"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Z" fill="currentColor" opacity=".16"/><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Zm-3.5 9.6 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>เลข อย. ของ BETA OIL</p>
+          <span class="st"><i></i>สถานะ{fdaRecord.statusShort}</span>
+        </div>
+        <b class="fda">{product.fdaNumber}</b>
+        <p class="src">ข้อมูลจากระบบ อย. · ตรวจล่าสุด {fdaRecord.checkedAt}</p>
+        <div class="acts">
+          <button type="button" class="chk" data-fda>ดูผลตรวจจาก อย. <span aria-hidden="true">→</span></button>
+          <button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button>
         </div>
         <details>
-          <summary>วิธีตรวจ 3 ขั้น</summary>
+          <summary>อยากตรวจเองที่เว็บ อย.? ดูวิธี 3 ขั้น</summary>
           <ol>{fdaVerify.steps.map((t, i) => <li>{i === 0 ? <a href={checkUrl} target="_blank" rel="noopener">{t} ↗</a> : t}{i === 2 && <small>ผลิตโดย {product.manufacturer.name}</small>}</li>)}</ol>
           <p class="other">{fdaVerify.other}</p>
         </details>
       </div>
 
       <div class="cta">
-        <a class="buy" href="#order">เลือกชุดและสั่งซื้อ</a>
-        <p>สั่งกับตัวแทนที่ถูกต้อง {store.legalName} · รหัส {store.dealerId}<br /><a href={brand.line.url} rel="noopener">ไม่แน่ใจ ส่งรูปให้เราช่วยดูทาง LINE</a></p>
+        <Pic class="cbox" dir="design/unbox" name="box-front" w={480} h={343} sizes="200px" alt="" />
+        <p class="ck">ซื้อของแท้</p>
+        <p class="ch">สั่งกับตัวแทน<br />ที่ถูกต้อง</p>
+        <p class="dl"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{store.legalName}<br />รหัสตัวแทน {store.dealerId}</span></p>
+        <a class="buy" href="#order">เลือกชุดและสั่งซื้อ <span aria-hidden="true">→</span></a>
+        <a class="ln" href={brand.line.url} rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>ไม่แน่ใจ ส่งรูปให้เราช่วยดูทาง LINE</a>
       </div>
     </div>
   </div>
 
-  <dialog class="zoom" aria-label="ซูมดูรายละเอียด" data-src={JSON.stringify(genuineSteps.map((s) => ({ src: s.fda ? '/images/design/unbox/box-back-zoom' : `/images/design/genuine/${s.img}@3x`, t: `${s.title} ${s.em}${s.after ? ` ${s.after}` : ''}`, fda: !!s.fda, ring: s.fda ? [3.5, 91.5, 28, 7.5] : s.ring, sides: s.sides })))}>
-    <div class="zbar"><b class="zt"></b><button type="button" class="x" data-zclose aria-label="ปิด">✕</button></div>
+  <dialog class="zoom" aria-label="ซูมดูรายละเอียด" data-src={JSON.stringify(genuineSteps.map((s) => ({ src: s.fda ? '/images/design/unbox/box-back-zoom' : `/images/design/genuine/${s.img}@3x`, t: `${s.title} ${s.em}${s.after ? ` ${s.after}` : ''}`, d: s.sub, fda: !!s.fda, ring: s.fda ? [3.5, 91.5, 28, 7.5] : s.ring, sides: s.sides })))}>
+    <div class="zbar">
+      <div class="zh"><b class="zt"></b><small class="zd"></small></div>
+      <span class="znav"><button type="button" data-znav="-1" aria-label="จุดก่อนหน้า"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="zc" aria-live="polite"></span><button type="button" data-znav="1" aria-label="จุดถัดไป"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+      <button type="button" class="x" data-zclose aria-label="ปิด">✕</button>
+    </div>
     <div class="zv"><div class="zin"><picture><source type="image/avif" /><img alt="" draggable="false" /></picture><i class="zring"></i><i class="zspot" hidden></i></div></div>
     <div class="zctl">
       <span class="zside"><button type="button" data-zside="0">✕ ของปลอม</button><button type="button" data-zside="1">✓ ของแท้</button></span>
@@ -116,6 +132,13 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   import { reduceMotion, syncHeaderVar, headerH } from '@/lib/motion';
   const sec = document.querySelector<HTMLElement>('[data-real]');
   if (sec) {
+    // แผงท้ายฉาก: ซ่อนไว้ก่อน แล้วค่อยๆ โผล่ทีละใบเมื่อเลื่อนถึง (ใส่ class ครั้งเดียว ไม่มีงานต่อเฟรม)
+    const panel = sec.querySelector<HTMLElement>('.panel');
+    if (panel && !reduceMotion() && 'IntersectionObserver' in window && panel.getBoundingClientRect().top > innerHeight) {
+      panel.classList.add('pre');
+      const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { panel.classList.remove('pre'); panel.classList.add('cue'); io.disconnect(); } }, { rootMargin: '0px 0px -12% 0px' });
+      io.observe(panel);
+    }
     // ปุ่มคัดลอกเลข อย.
     sec.addEventListener('click', async (ev) => {
       const b = (ev.target as Element).closest<HTMLButtonElement>('[data-copy]');
@@ -126,8 +149,8 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     });
     // หน้าต่างซูมรูป: แตะการ์ดเพื่อเปิด · ถ่างนิ้ว / แตะสองครั้ง / ปุ่ม +− · เลื่อนดูด้วยการลาก (scroll ของเบราว์เซอร์เอง ลื่นบนมือถือ)
     const zd = sec.querySelector<HTMLDialogElement>('.zoom')!;
-    const items = JSON.parse(zd.dataset.src!) as { src: string; t: string; fda: boolean; ring?: number[]; sides?: number[][] }[];
-    let curItem = items[0];
+    const items = JSON.parse(zd.dataset.src!) as { src: string; t: string; d?: string; fda: boolean; ring?: number[]; sides?: number[][] }[];
+    let curItem = items[0], cur = 0;
     const zv = zd.querySelector<HTMLElement>('.zv')!, zin = zd.querySelector<HTMLElement>('.zin')!, zimg = zd.querySelector('img')!, zsrc = zd.querySelector('source')!, zring = zd.querySelector<HTMLElement>('.zring')!, zspot = zd.querySelector<HTMLElement>('.zspot')!;
     const MAX = 3;
     let z = 1, base = 0;
@@ -144,12 +167,14 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       zd.classList.toggle('zoomed', z > 1.01);
     };
     const openZoom = (i: number) => {
-      const it = items[i]; curItem = it;
-      zd.querySelector('.zt')!.textContent = `จุดที่ ${i + 1} · ${it.t}`;
+      const it = items[i]; curItem = it; cur = i;
+      zd.querySelector('.zt')!.textContent = it.t;
+      zd.querySelector('.zd')!.textContent = it.d ?? '';
+      zd.querySelector('.zc')!.textContent = `${i + 1} / ${items.length}`;
       zsrc.srcset = `${it.src}.avif`; zimg.src = `${it.src}.webp`; zimg.alt = it.t;
       zd.classList.toggle('nofk', it.fda);
       z = 1; zd.classList.remove('zoomed');
-      zd.showModal();
+      if (!zd.open) zd.showModal();
       // เปิดมาแล้วซูมไปที่จุดไฮไลต์ (กรอบแดง) ทันที ให้กรอบกินราว 60% ของจอ แล้วเลื่อนให้อยู่กลาง
       const r = it.ring;
       zring.hidden = !r; zspot.hidden = true;
@@ -181,7 +206,10 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       const st = t.closest<HTMLElement>('[data-zstep]'); if (st) setZ(z * (+st.dataset.zstep! > 0 ? 1.6 : 1 / 1.6));
       if (t.closest('[data-zfit]')) { zspot.hidden = true; setZ(1); }
       const sd = t.closest<HTMLElement>('[data-zside]'); if (sd) toSide(+sd.dataset.zside!);
+      const nv = t.closest<HTMLElement>('[data-znav]'); if (nv) openZoom((cur + +nv.dataset.znav! + items.length) % items.length);
     });
+    // คีย์บอร์ด ← → ดูจุดก่อนหน้า/ถัดไป
+    zd.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); openZoom((cur + (ev.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length); } });
     zv.addEventListener('dblclick', (ev) => { const r = zv.getBoundingClientRect(); setZ(z > 1.5 ? 1 : 2.5, ev.clientX - r.left, ev.clientY - r.top); });
     // ถ่างนิ้ว 2 นิ้ว
     const pts = new Map<number, { x: number; y: number }>();
@@ -351,39 +379,100 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     .anim .rnav b { width: 24px; height: 24px; } .anim .rnav::before, .anim .rnav::after { top: 11px; }
   }
 
-  /* ท้ายฉาก: แผงเดียว 3 ช่อง (สรุป 7 จุด · เลข อย. · สั่งซื้อ) */
-  .after { width: min(1040px, 92vw); margin: 0 auto; padding: 4px 0 64px; }
-  .panel { display: grid; grid-template-columns: 1fr; background: rgb(255 255 255 / .86); border-radius: 22px; box-shadow: 0 14px 40px rgb(90 62 10 / .14); overflow: hidden; }
-  .panel > div { padding: 20px 22px; }
-  .panel > div + div { border-top: 1px solid #efe2bd; }
-  .lbl { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
-  .lbl small { font-weight: 400; opacity: .6; margin-left: 6px; }
-  .recap ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .recap button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 6px; border: 1px solid #ecd9a3; border-radius: 999px; background: #fffaf0; color: inherit; font: inherit; font-size: 14px; cursor: pointer; transition: background .2s, border-color .2s; }
-  .recap button:hover { background: #fff1c9; border-color: #d9b866; }
-  .recap i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2f8f46; color: #fff; font-style: normal; font-size: 12px; }
+  /* ท้ายฉาก: แผงสรุป 7 จุด (รูปย่อซูมตรงจุดไฮไลต์) · บัตรเลข อย. · การ์ดสั่งซื้อโทนเข้ม */
+  .after { width: min(1080px, 92vw); margin: 0 auto; padding: 8px 0 72px; }
+  .panel { display: grid; gap: 14px; }
+  .panel > div { border-radius: 24px; padding: 22px; }
+  .lbl { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+
+  .recap { background: rgb(255 255 255 / .82); box-shadow: 0 1px 0 #fff inset, 0 18px 44px -18px rgb(90 62 10 / .35); }
+  .rh { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .rh small { display: block; font-size: 13px; opacity: .62; margin-top: 1px; }
+  .seal { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 35% 30%, #5cc777, #2f8f46 60%, #1f6b33); box-shadow: 0 0 0 4px rgb(47 143 70 / .14), 0 6px 14px rgb(47 143 70 / .35); }
+  /* 7 จุด: แต่ละข้อเป็นการ์ดเล็กที่ดูออกว่ากดได้ (ขอบ เงา ไอคอนแว่นขยาย "ดูรูป") · มือถือ 2 คอลัมน์ · จอกว้างแถวเดียว 7 ช่อง */
+  .rh .tap { display: inline-flex; align-items: center; gap: 5px; color: #2f7a43; opacity: 1; font-weight: 600; }
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tiles button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 8px 8px 8px 10px; border: 1px solid #ecdcae; border-radius: 14px; background: #fff; color: inherit; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; box-shadow: 0 2px 6px -2px rgb(90 62 10 / .14); transition: border-color .2s, box-shadow .2s, transform .15s; -webkit-tap-highlight-color: transparent; }
+  .tiles i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ok); color: #fff; }
+  .tiles span { flex: 1; min-width: 0; }
+  .vw { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 999px; background: #eaf5ec; color: #23743a; font-style: normal; font-size: 12.5px; font-weight: 700; }
+  .vw u { text-decoration: none; display: none; }
+  /* มือถือ: ไอคอนแว่นขยายวงกลมเล็ก ไม่กินที่ ชื่อหัวข้อไม่ตกบรรทัด */
+  @media (max-width: 719px) {
+    .tiles { gap: 7px; }
+    .tiles button { gap: 7px; padding: 7px 7px 7px 8px; font-size: 14px; white-space: nowrap; }
+    .tiles i { width: 22px; height: 22px; }
+    .vw { width: 28px; height: 28px; padding: 0; justify-content: center; }
+  }
+  .tiles button:hover { border-color: #9fd0aa; box-shadow: 0 8px 18px -8px rgb(47 143 70 / .45); transform: translateY(-1px); }
+  .tiles button:hover .vw { background: var(--ok); color: #fff; }
+  .tiles button:active { transform: scale(.98); }
+  .tiles button:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
+  /* สะกิดให้เห็นครั้งเดียวตอนแผงโผล่: ป้าย "ดูรูป" เด้งเบาๆ ไล่ทีละข้อ */
+  .panel.cue .vw { animation: nudge .9s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * 110ms + .5s) 2 both; }
+  @keyframes nudge { 40% { transform: scale(1.18); background: var(--ok); color: #fff; } }
   .real:not(.anim) .recap { display: none; }
-  .num { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
-  .num b { font-size: clamp(22px, 2.6vw, 28px); letter-spacing: .02em; }
+
+  .verify { position: relative; display: grid; align-content: center; background: linear-gradient(160deg, #fffdf6, #fff4d8); box-shadow: 0 0 0 1px #ecd9a3 inset, 0 18px 44px -20px rgb(90 62 10 / .35); }
+  .vh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .vh .lbl svg { color: var(--ok); }
+  .st { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: #e6f4ea; color: #1d6b33; font-size: 13px; font-weight: 700; }
+  .st i { width: 7px; height: 7px; border-radius: 50%; background: #2f8f46; box-shadow: 0 0 0 3px rgb(47 143 70 / .2); }
+  .fda { display: block; margin: 14px 0 2px; font-size: clamp(28px, 3.4vw, 38px); line-height: 1.1; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+  .src { margin: 0 0 16px; font-size: 12.5px; opacity: .62; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chk { padding: 5px 14px; border: 0; border-radius: 999px; background: #d3170f; color: #fff; font: inherit; font-weight: 700; font-size: .92em; cursor: pointer; }
-  .verify details { margin-top: 6px; padding: 0; border: 0; font-size: 14px; }
+  .acts button { min-height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .15s, box-shadow .2s; }
+  .acts button:active { transform: scale(.97); }
+  .acts .chk { flex: 1 1 auto; border: 0; background: linear-gradient(180deg, #e3261c, #c3140d); color: #fff; box-shadow: 0 8px 18px -6px rgb(211 23 15 / .55); }
+  .acts .copy { border: 1.5px solid #e2c98a; background: #fff; color: var(--ink); }
+  .verify details { margin-top: 12px; font-size: 14px; border: 0; padding: 0; }
   .verify summary { min-height: 0; padding: 4px 0; }
   summary { cursor: pointer; color: #8a5a00; font-weight: 600; width: fit-content; }
   details ol { margin: 10px 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
   details ol small { display: block; opacity: .7; }
   .other { margin: 8px 0 0; font-size: 13px; opacity: .7; }
-  .cta { display: grid; gap: 10px; justify-items: center; text-align: center; background: #fff6dc; }
-  .buy { display: block; width: min(100%, 360px); padding: 14px 20px; border-radius: 999px; background: #3d2806; color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; box-shadow: 0 8px 18px rgb(61 40 6 / .25); }
-  .cta p { margin: 0; font-size: 13px; line-height: 1.6; color: #5b4520; }
-  .cta p a { color: #05652d; font-weight: 600; }
-  /* จอกว้าง: สรุปเต็มแถวบน, เลข อย. กับปุ่มสั่งซื้ออยู่คู่กันด้านล่าง */
-  @media (min-width: 860px) {
-    .panel { grid-template-columns: 1.25fr 1fr; }
-    .recap { grid-column: 1 / -1; }
-    .panel > .cta { border-top: 1px solid #efe2bd; border-left: 1px solid #efe2bd; align-content: center; }
-    .recap ul { justify-content: flex-start; }
+
+  .cta { position: relative; overflow: hidden; display: grid; align-content: center; justify-items: start; gap: 10px; color: #fff4dc; background: radial-gradient(120% 90% at 100% 0%, #6b4a12 0%, #3d2806 45%, #1e1303 100%); box-shadow: 0 24px 50px -22px rgb(40 25 2 / .75); }
+  .cta::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1px rgb(229 207 143 / .28) inset; pointer-events: none; }
+  .cbox { position: absolute; right: -18px; top: 18px; width: 150px; transform: perspective(600px) rotateY(-24deg) rotateZ(6deg); filter: drop-shadow(0 14px 18px rgb(0 0 0 / .45)); pointer-events: none; }
+  .cbox :global(img) { display: block; width: 100%; height: auto; border-radius: 6px; }
+  .ck { margin: 0; display: inline-flex; padding: 3px 10px; border-radius: 999px; background: rgb(229 207 143 / .14); font-size: 13px; font-weight: 600; color: var(--gold); }
+  .ch { position: relative; margin: 0; font-size: clamp(24px, 2.6vw, 30px); font-weight: 700; line-height: 1.25; color: #fff; }
+  .dl { position: relative; display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; color: #e9dcbf; line-height: 1.5; }
+  .dl svg { flex: none; color: #7fd694; }
+  .buy { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 22px; border-radius: 999px; background: linear-gradient(180deg, #f7dc8c, #e0b54d); color: #2a1a02; font-weight: 700; font-size: 17px; text-decoration: none; box-shadow: 0 1px 0 #fff8 inset, 0 10px 22px -8px rgb(224 181 77 / .7); transition: transform .15s, box-shadow .2s; }
+  .buy span { transition: transform .2s; }
+  .buy:hover span { transform: translateX(4px); }
+  .buy:active { transform: scale(.98); }
+  .ln { position: relative; display: inline-flex; align-items: center; gap: 7px; justify-self: center; padding: 6px 4px; color: #b9efc8; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .ln svg { color: #06c755; }
+  .ln:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* โผล่ทีละใบตอนเลื่อนถึง (CSS ล้วน: JS แค่ใส่ class ครั้งเดียว) */
+  .panel.pre > div, .panel.pre .tiles li { opacity: 0; transform: translateY(14px); }
+  .panel > div, .tiles li { transition: opacity .5s ease, transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .panel > div:nth-child(2) { transition-delay: .08s; } .panel > div:nth-child(3) { transition-delay: .16s; }
+  .tiles li { transition-delay: calc(var(--i) * 45ms + .1s); }
+
+  @media (min-width: 720px) {
+    .tiles { grid-template-columns: repeat(7, 1fr); gap: 10px; }
+    .tiles button { flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; text-align: center; font-size: 14px; }
+    .tiles span { flex: none; }
+    .vw u { display: inline; }
+    .vw { padding: 4px 10px 4px 8px; }
   }
+  /* จอกว้าง: สรุปเต็มแถวบน · บัตร อย. กับการ์ดสั่งซื้ออยู่คู่กันด้านล่าง */
+  @media (min-width: 860px) {
+    .panel { grid-template-columns: 1.15fr 1fr; gap: 16px; }
+    .recap { grid-column: 1 / -1; padding: 24px 26px; }
+    .panel > div { padding: 26px 28px; }
+    .cbox { width: 190px; right: -10px; top: 22px; }
+  }
+  @media (max-width: 559px) {
+    .panel > div { padding: 18px; border-radius: 20px; }
+    .cbox { width: 118px; right: -22px; top: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .panel.pre > div, .panel.pre .tiles li { opacity: 1; transform: none; } .panel.cue .vw { animation: none; } }
   /* ซูม */
   .card[data-zoom] { cursor: zoom-in; }
   .card[data-zoom]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -397,7 +486,13 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .zoom::backdrop { background: #14100a; }
   @keyframes fade { from { opacity: 0; } }
   .zbar { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; }
-  .zt { flex: 1; font-size: 15px; line-height: 1.35; }
+  .zh { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .zt { font-size: 15px; line-height: 1.35; }
+  .zd { font-size: 12.5px; line-height: 1.4; opacity: .65; }
+  .znav { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(255 255 255 / .1); }
+  .znav button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; transition: background .2s; }
+  .znav button:hover { background: rgb(255 255 255 / .14); }
+  .zc { min-width: 3.4em; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .85; }
   .zoom .x { position: static; flex: none; background: rgb(255 255 255 / .14); color: #fff; }
   .zv { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: safe center; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; cursor: zoom-in; }
   .zv { scrollbar-width: none; }
