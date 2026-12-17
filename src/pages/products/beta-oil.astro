@@ -6,6 +6,7 @@ import Product3D from '@/components/product/Product3D.astro';
 import Disclaimer from '@/components/ui/Disclaimer.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { brand, store, product, SITE_URL } from '@/data/site';
+import { skuOf } from '@/data/catalog';
 import { ingredients, others, inactive } from '@/data/ingredients';
 import { faq } from '@/data/faq';
 
@@ -43,14 +44,27 @@ const productLd = {
         <p class="seller">จำหน่ายโดย {store.name} · {store.role}</p>
         <p>{product.packSize}</p>
         <p><strong>เลขสารบบอาหาร {product.fdaNumber}</strong><br /><span class="todo">{product.adLicense}</span></p>
-        <form id="buy" class="buy" action="/cart/" method="get">
+        <form id="buy" class="buy" action="/cart/" method="get" data-pdp-buy>
           <fieldset>
-            <legend>เลือกจำนวน</legend>
-            {product.packs.map((p, i) => (
-              <label><input type="radio" name="pack" value={p.id} checked={i === 0} /> {p.label} · {p.price ? `฿${p.price.toLocaleString('th-TH')}` : <span class="todo">รอราคา</span>}</label>
-            ))}
+            <legend>เลือกชุด</legend>
+            <div class="opts">
+              {product.packs.map((p, i) => (
+                <label class="opt">
+                  <input type="radio" name="sku" value={skuOf(product.slug, p.boxes)} checked={i === 0} disabled={p.price == null} />
+                  <span class="o-l">{p.label}</span>
+                  <span class="o-p">{p.price ? `฿${p.price.toLocaleString('th-TH')}` : <span class="todo">รอราคา</span>}{p.compareAt && <s>฿{p.compareAt.toLocaleString('th-TH')}</s>}</span>
+                </label>
+              ))}
+            </div>
           </fieldset>
-          <button class="btn buy" type="submit">ใส่ตะกร้า</button>
+          <div class="row">
+            <div class="qty" role="group" aria-label="จำนวนชุด">
+              <button type="button" data-q="-1" aria-label="ลดจำนวน">−</button>
+              <output name="qty" aria-live="polite">1</output>
+              <button type="button" data-q="1" aria-label="เพิ่มจำนวน">+</button>
+            </div>
+            <button class="btn buy" type="submit">ใส่ตะกร้า</button>
+          </div>
         </form>
       </div>
     </div>
@@ -85,12 +99,42 @@ const productLd = {
     </section>
   </div>
 </Base>
+<script>
+  import { add } from '@/lib/cart';
+  const f = document.querySelector<HTMLFormElement>('[data-pdp-buy]');
+  if (f) {
+    const out = f.querySelector('output')!;
+    const btns = f.querySelectorAll<HTMLButtonElement>('[data-q]');
+    const paint = () => { const n = Number(out.value); btns[0].disabled = n <= 1; btns[1].disabled = n >= 20; };
+    btns.forEach((b) => b.addEventListener('click', () => { out.value = String(Math.max(1, Math.min(20, Number(out.value) + Number(b.dataset.q)))); paint(); }));
+    paint();
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sku = f.querySelector<HTMLInputElement>('input[name=sku]:checked')?.value;
+      if (!sku) return;
+      add(sku, Number(out.value)); out.value = '1'; paint();
+      dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: sku } }));
+    });
+  }
+</script>
 <style>
   .top { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
   @media (min-width: 860px) { .top { grid-template-columns: 1fr 1fr; } }
-  .buy fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 0 0 14px; }
-  .buy label { display: flex; gap: 10px; align-items: center; min-height: 44px; }
-  .buy input { width: 20px; height: 20px; accent-color: var(--berry); }
-  .buy .btn { width: 100%; }
+  .buy fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+  .buy legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+  .opts { display: grid; gap: 8px; }
+  .opt { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+  .opt:has(input:checked) { border-color: var(--color-cart); background: #fff8ef; box-shadow: 0 0 0 3px rgb(240 138 36 / .12); }
+  .opt:has(input:disabled) { opacity: .5; cursor: default; }
+  .opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-cart); flex: none; }
+  .o-l { flex: 1; font-weight: 600; }
+  .o-p { display: grid; justify-items: end; font-weight: 700; color: var(--color-price); line-height: 1.2; }
+  .o-p s { color: #999; font-weight: 400; font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row .btn { flex: 1; min-height: 52px; font-size: 18px; }
+  .qty { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 999px; }
+  .qty button { width: 44px; height: 48px; border: 0; background: none; font: inherit; font-size: 22px; color: var(--ink); cursor: pointer; }
+  .qty button:disabled { color: #cdbfae; cursor: default; }
+  .qty output { min-width: 2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   .plain { color: var(--muted); font-size: 14px; }
 </style>

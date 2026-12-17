@@ -98,15 +98,17 @@ export const product = {
     { name: 'HACCP', detail: 'โรงงานผู้ผลิต' },
     { name: 'GHP', detail: 'โรงงานผู้ผลิต' },
   ],
-  // ตัวเลือกแพ็ก (ราคาจริงรอทีมยืนยัน) ใช้ทั้งหน้าและ Offer schema
-  // ราคาโปร 690 จากไฟล์ดีไซน์ (ราคาปกติตามฉลาก 1,290) ชุด 4/8/15/24 กล่องรอราคาจริง
+  // ตัวเลือกแพ็ก ใช้ทั้งหน้า ตะกร้า และ Offer schema
+  // ⚠ ราคาที่ใช้คิดเงินจริงอยู่ในฐานข้อมูล (Supabase > product_packages) ถ้าแก้ราคา ต้องแก้ทั้ง 2 ที่ให้ตรงกัน
+  //   (ถ้าไม่ตรง หน้าชำระเงินจะใช้ราคาจากฐานข้อมูลและแจ้งลูกค้า)
+  // ราคาปกติตามฉลาก 1,290 (compareAt) จากไฟล์ดีไซน์
   // sold = ยอดขายจริงของชุดนั้น (ในดีไซน์เป็นตัวอย่าง 7,818 ทุกชุด จึงยังไม่แสดง)
   packs: [
     { id: '1', label: 'ชุดทดลอง 1 กล่อง', boxes: 1, price: 690 as number | null, compareAt: 1290 as number | null, sold: null as number | null, image: null as string | null },
-    { id: '4', label: 'ชุดทดลอง 4 กล่อง', boxes: 4, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack4' as string | null },
-    { id: '8', label: 'ชุดทดลอง 8 กล่อง', boxes: 8, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack8' as string | null },
-    { id: '15', label: 'ชุดทดลอง 15 กล่อง', boxes: 15, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack15' as string | null },
-    { id: '24', label: 'ชุดทดลอง 24 กล่อง', boxes: 24, price: null as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack24' as string | null },
+    { id: '4', label: 'ชุดทดลอง 4 กล่อง', boxes: 4, price: 1790 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack4' as string | null },
+    { id: '8', label: 'ชุดทดลอง 8 กล่อง', boxes: 8, price: 3290 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack8' as string | null },
+    { id: '15', label: 'ชุดทดลอง 15 กล่อง', boxes: 15, price: 5690 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack15' as string | null },
+    { id: '24', label: 'ชุดทดลอง 24 กล่อง', boxes: 24, price: 8290 as number | null, compareAt: null as number | null, sold: null as number | null, image: 'pack24' as string | null },
   ],
   // ข้อความบังคับตามประกาศ อย. สำหรับผลิตภัณฑ์เสริมอาหาร
   warnings: [
@@ -144,4 +146,20 @@ export const chat = {
   attrs: {} as Record<string, string>, // data-* ที่โค้ดฝังต้องการ เช่น { 'data-bot-id': 'xxx' }
   load: 'click' as 'click' | 'interaction',
   label: 'ปรึกษาผู้เชี่ยวชาญฟรี', // ตามดีไซน์ ถ้ายังไม่มีบอต ปุ่มจะพาไป LINE แทน
+};
+
+// ระบบสั่งซื้อ
+// ค่าทั้งหมดในนี้เปิดเผยได้ (อยู่ในหน้าเว็บ) ห้ามใส่ secret key ของ Supabase หรือ payment gateway ที่นี่เด็ดขาด
+export const shop = {
+  // ระบบรับชำระเงิน/บันทึกออเดอร์ (backend) ยังไม่เปิด: ระหว่างนี้ปุ่มยืนยันจะส่งสรุปออเดอร์เข้า LINE ร้าน
+  // ตารางออเดอร์เตรียมไว้แล้วใน Supabase (supabase/migrations/20261217080000_orders.sql)
+  ordersLive: false,
+  // ค่าส่ง (แสดงในตะกร้า) null = ยังไม่กำหนด หน้าเว็บจะเขียนว่า "ร้านแจ้งยืนยัน" TODO: รอร้านกำหนด
+  // ⚠ เมื่อเปิดระบบออเดอร์ ค่าที่ใช้คิดเงินจริงอยู่ใน Supabase > shop_settings ต้องตรงกัน
+  shippingFee: null as number | null,
+  freeShippingMin: null as number | null,
+  codFee: 0,
+  // เวอร์ชันนโยบายความเป็นส่วนตัวที่ลูกค้ากดยอมรับ (เปลี่ยนทุกครั้งที่แก้หน้า /privacy/)
+  pdpaVersion: '2026-12-17',
+  maxQty: 20,
 };

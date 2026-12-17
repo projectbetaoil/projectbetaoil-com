@@ -1,0 +1,287 @@
+---
+// ลิ้นชักตะกร้า: มือถือเลื่อนขึ้นจากล่าง (ปัดลงเพื่อปิด) · แท็บเล็ต/คอมเลื่อนออกจากขวา
+// เปิดเมื่อ: กดปุ่มตะกร้าบนหัวเว็บ / กดใส่ตะกร้า / ส่ง event 'cart:open' จากที่ไหนก็ได้
+// ถ้า JavaScript ไม่ทำงาน ปุ่มตะกร้ายังพาไปหน้า /cart/ ได้ตามปกติ
+import { catalog } from '@/data/catalog';
+import { product } from '@/data/site';
+const extras = catalog.flatMap((p) => p.variants.filter((v) => v.price != null).map((v) => ({ ...v, name: p.name })));
+const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
+---
+<dialog class="cd" data-cart-drawer aria-labelledby="cd-h">
+  <div class="cd-panel" data-cd-panel>
+    <div class="cd-grab" data-cd-drag aria-hidden="true"><span></span></div>
+    <header class="cd-head" data-cd-drag>
+      <h2 id="cd-h">ตะกร้าสินค้า <span class="cd-n" data-cd-n></span></h2>
+      <button type="button" class="cd-x" data-cd-close aria-label="ปิดตะกร้า"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+
+    <div class="cd-body">
+      <div class="cd-empty" data-cd-empty hidden>
+        <div class="cd-empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></div>
+        <p class="cd-empty-h">ตะกร้ายังว่างอยู่</p>
+        <p class="cd-empty-p">เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย</p>
+        <a class="btn buy" href="/#order" data-cd-shop>เลือกชุดสินค้า</a>
+      </div>
+      <ul class="cl-list" data-cd-lines></ul>
+
+      <section class="cd-extra" data-cd-extra aria-labelledby="cd-x-h" hidden>
+        <h3 id="cd-x-h">เพิ่มชุดอื่น</h3>
+        <ul>
+          {extras.map((v) => (
+            <li data-sku={v.sku}>
+              <img src={`/images/d/${v.image}.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
+              <span class="x-name">{v.label}</span>
+              <span class="x-price">{baht(v.price!)}</span>
+              <button type="button" class="x-add" data-cd-add={v.sku} aria-label={`ใส่ตะกร้า ${v.name} ${v.label}`}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+
+    <footer class="cd-foot" data-cd-foot hidden>
+      <dl class="sum">
+        <div><dt>ยอดสินค้า</dt><dd data-sum-sub></dd></div>
+        <div><dt>ค่าจัดส่ง</dt><dd data-sum-ship></dd></div>
+        <div class="tot"><dt>ยอดรวม</dt><dd data-sum-total></dd></div>
+      </dl>
+      <a class="btn buy cd-go" href="/checkout/">ไปชำระเงิน<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <button type="button" class="cd-more" data-cd-close>เลือกซื้อต่อ</button>
+      <p class="cd-trust"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
+    </footer>
+  </div>
+  <div class="cd-toast" data-cd-toast role="status" aria-live="polite"></div>
+</dialog>
+
+<script>
+  import { rows, count, subtotal, shippingFor, add, onChange, baht } from '@/lib/cart';
+  import { renderLines, bindLines } from '@/lib/cart-view';
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-cart-drawer]')!;
+  const panel = dlg.querySelector<HTMLElement>('[data-cd-panel]')!;
+  const ul = dlg.querySelector<HTMLUListElement>('[data-cd-lines]')!;
+  const toastEl = dlg.querySelector<HTMLElement>('[data-cd-toast]')!;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => dlg.querySelector<T>(s)!;
+
+  // ---------- toast (แจ้งสั้นๆ + ปุ่มเลิกทำ) ----------
+  let tt = 0;
+  const toast = (msg: string, undo?: () => void) => {
+    clearTimeout(tt);
+    toastEl.replaceChildren(Object.assign(document.createElement('span'), { textContent: msg }));
+    if (undo) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'เลิกทำ' });
+      b.addEventListener('click', () => { undo(); toastEl.classList.remove('on'); });
+      toastEl.append(b);
+    }
+    toastEl.classList.add('on');
+    tt = window.setTimeout(() => toastEl.classList.remove('on'), 4000);
+  };
+
+  // ---------- วาดใหม่เมื่อตะกร้าเปลี่ยน ----------
+  const sync = (detail: Record<string, unknown> = {}) => {
+    const r = rows(); const n = count(); const sub = subtotal(r); const ship = shippingFor(sub);
+    renderLines(ul, r);
+    $('[data-cd-n]').textContent = n ? `(${n})` : '';
+    $('[data-cd-empty]').hidden = r.length > 0;
+    $('[data-cd-foot]').hidden = r.length === 0;
+    const extra = $('[data-cd-extra]');
+    let shown = 0;
+    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; });
+    extra.hidden = r.length === 0 || shown === 0;
+    $('[data-sum-sub]').textContent = sub == null ? 'รอราคา' : baht(sub);
+    $('[data-sum-ship]').textContent = ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship);
+    $('[data-sum-total]').textContent = sub == null ? 'รอราคา' : baht(sub + (ship ?? 0));
+    // ป้ายจำนวนบนปุ่มตะกร้า (หัวเว็บ) และแถบปุ่มล่างจอ
+    document.querySelectorAll<HTMLElement>('[data-cart-count]').forEach((b) => {
+      b.textContent = n > 99 ? '99+' : String(n); b.hidden = n === 0;
+      if (detail.added) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    });
+    document.querySelectorAll<HTMLAnchorElement>('[data-buybar-buy]').forEach((a) => {
+      if (n) a.dataset.cartOpen = ''; else delete a.dataset.cartOpen;
+      a.textContent = n ? `ดูตะกร้า (${n})` : 'ซื้อเลย';
+    });
+    if (detail.added) {
+      const li = ul.querySelector<HTMLElement>(`li[data-sku="${CSS.escape(String(detail.added))}"]`);
+      li?.classList.remove('hit'); void li?.offsetWidth; li?.classList.add('hit');
+    }
+  };
+
+  // ---------- เปิด / ปิด ----------
+  const root = document.documentElement;
+  let closing = false;
+  const open = (highlight?: string) => {
+    if (!dlg.open) {
+      dlg.showModal();
+      root.classList.add('cd-lock');
+      requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('in')));
+    }
+    sync(highlight ? { added: highlight } : {});
+    const body = dlg.querySelector<HTMLElement>('.cd-body')!;
+    const li = highlight ? ul.querySelector<HTMLElement>(`li[data-sku="${CSS.escape(highlight)}"]`) : null;
+    if (li) li.scrollIntoView({ block: 'nearest' }); else body.scrollTop = 0;
+    // โฟกัสที่ปุ่มชำระเงิน (ถ้ามีสินค้า) ไม่ใช่ปุ่มปิด: คนกดใส่ตะกร้าส่วนใหญ่อยากไปต่อ
+    const go = $('.cd-go');
+    (rows().length ? go : $('[data-cd-shop]')).focus({ preventScroll: true });
+  };
+  const close = () => {
+    if (!dlg.open || closing) return;
+    closing = true;
+    dlg.classList.remove('in');
+    panel.style.transform = '';
+    const done = () => { dlg.close(); root.classList.remove('cd-lock'); closing = false; };
+    reduce.matches ? done() : setTimeout(done, 280);
+  };
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); // ปุ่ม Esc / ปุ่มย้อนกลับบน Android
+  dlg.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (t === dlg || t.closest('[data-cd-close]')) close(); // แตะพื้นหลังมืดเพื่อปิด
+    const addBtn = t.closest<HTMLElement>('[data-cd-add]');
+    if (addBtn) { add(addBtn.dataset.cdAdd!, 1); toast('เพิ่มลงตะกร้าแล้ว'); }
+    if (t.closest('[data-cd-shop]') && location.pathname === '/') close();
+  });
+
+  // ปุ่มตะกร้าบนหัวเว็บ + ปุ่ม "ดูตะกร้า" ล่างจอ
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLElement>('[data-cart-open]');
+    if (!a || e.defaultPrevented || (e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey) return;
+    e.preventDefault(); open();
+  });
+  addEventListener('cart:open', (e) => open((e as CustomEvent).detail?.highlight));
+
+  // ---------- ปัดลงเพื่อปิด (มือถือ) ----------
+  let y0 = 0, dy = 0, t0 = 0, dragging = false;
+  dlg.querySelectorAll<HTMLElement>('[data-cd-drag]').forEach((el) => {
+    el.addEventListener('pointerdown', (e) => {
+      if (innerWidth >= 720 || (e.target as Element).closest('button')) return;
+      dragging = true; y0 = e.clientY; dy = 0; t0 = performance.now();
+      panel.classList.add('drag'); el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      dy = Math.max(0, e.clientY - y0);
+      panel.style.transform = `translate3d(0, ${dy}px, 0)`;
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false; panel.classList.remove('drag');
+      const v = dy / Math.max(1, performance.now() - t0); // px ต่อ ms
+      if (dy > 120 || (dy > 30 && v > 0.6)) close(); else panel.style.transform = '';
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  });
+
+  bindLines(ul, toast);
+  onChange(sync);
+  sync();
+</script>
+
+<style is:global>
+  /* ===== ลิ้นชักตะกร้า ===== */
+  html.cd-lock, html.cd-lock body { overflow: hidden; }
+  .cd [hidden] { display: none !important; }
+  .cd { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
+  .cd::backdrop { background: rgb(28 18 10 / 0); transition: background .28s ease; }
+  .cd.in::backdrop { background: rgb(28 18 10 / .45); }
+  .cd-panel {
+    position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column;
+    max-height: 90vh; max-height: 90dvh; background: #fff; border-radius: 22px 22px 0 0;
+    box-shadow: 0 -10px 40px rgb(40 24 8 / .18); transform: translate3d(0, 100%, 0);
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1); will-change: transform; overscroll-behavior: contain;
+  }
+  .cd.in .cd-panel { transform: translate3d(0, 0, 0); }
+  .cd-panel.drag { transition: none; }
+  .cd-grab { display: grid; place-items: center; padding: 8px 0 0; touch-action: none; cursor: grab; }
+  .cd-grab span { width: 40px; height: 5px; border-radius: 99px; background: #e3d7c6; }
+  .cd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 10px 20px; border-bottom: 1px solid #f1e8dc; touch-action: none; }
+  .cd-head h2 { margin: 0; font-size: 20px; }
+  .cd-n { color: var(--muted); font-weight: 600; font-size: 16px; }
+  .cd-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; }
+  .cd-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 16px 12px; }
+  .cd-foot { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #f1e8dc; background: #fffdf9; display: grid; gap: 8px; }
+  .cd-go { width: 100%; gap: 8px; font-size: 18px; min-height: 52px; box-shadow: 0 6px 16px rgb(240 138 36 / .3); }
+  .cd-more { min-height: 44px; border: 0; background: none; color: var(--color-navy); font: inherit; font-weight: 600; cursor: pointer; }
+  .cd-trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+  .cd-trust svg { flex: none; color: #2e8b57; }
+
+  .cd-empty { display: grid; justify-items: center; text-align: center; padding: 36px 12px 28px; }
+  .cd-empty-ic { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--gradient-cream); color: var(--gold); margin-bottom: 12px; }
+  .cd-empty-h { margin: 0; font-size: 19px; font-weight: 700; }
+  .cd-empty-p { margin: 4px 0 18px; color: var(--muted); font-size: 15px; }
+
+  .cd-extra { margin-top: 18px; }
+  .cd-extra h3 { margin: 0 0 8px; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .cd-extra ul { list-style: none; margin: 0 -16px; padding: 2px 16px 6px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .cd-extra li { flex: 0 0 224px; scroll-snap-align: start; display: grid; grid-template-columns: 52px 1fr auto; grid-template-areas: "img name add" "img price add"; gap: 0 10px; align-items: center; padding: 8px 10px 8px 8px; border: 1px solid #f0e6d8; border-radius: 16px; background: #fff; }
+  .cd-extra img { grid-area: img; width: 52px; height: 52px; object-fit: cover; border-radius: 10px; background: linear-gradient(180deg, #faf6f1, #efdac0); }
+  .cd-extra .x-name { grid-area: name; align-self: end; font-size: 14px; line-height: 1.3; }
+  .cd-extra .x-price { grid-area: price; align-self: start; font-weight: 700; color: var(--color-price); }
+  .cd-extra .x-add { grid-area: add; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; cursor: pointer; }
+
+  /* toast */
+  .cd-toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 32px); padding: 10px 12px 10px 18px; border-radius: 14px; background: #2b1a0f; color: #fff; font-size: 15px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); transform: translate(-50%, 140%); opacity: 0; transition: transform .25s ease, opacity .25s ease; pointer-events: none; }
+  .cd-toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .cd-toast:empty { display: none; }
+  .cd-toast span { min-width: 0; }
+  .cd-toast button { flex: none; white-space: nowrap; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: rgb(255 255 255 / .14); color: #ffd28a; font: inherit; font-weight: 700; cursor: pointer; }
+  /* ในลิ้นชัก: toast ลอยด้านบนจอ ไม่บังยอดรวมและปุ่มชำระเงิน */
+  .cd.in .cd-toast { top: calc(14px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -160%); }
+  .cd.in .cd-toast.on { transform: translate(-50%, 0); }
+
+  /* ===== แถวสินค้าในตะกร้า (ใช้ทั้งลิ้นชักและหน้า /cart/) ===== */
+  .cl-list { list-style: none; margin: 0; padding: 0; }
+  .cl { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; grid-template-areas: "img info total" "img step del"; gap: 6px 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid #f1e8dc; transition: opacity .18s ease, transform .18s ease; }
+  .cl.out { opacity: 0; transform: translateX(24px); }
+  .cl.hit { animation: cl-hit 1.1s ease; }
+  @keyframes cl-hit { 0%, 30% { background: #fff4e3; } 100% { background: transparent; } }
+  .cl-img { grid-area: img; align-self: start; display: block; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #faf6f1, #efdac0); }
+  .cl-img img { display: block; width: 72px; height: 72px; object-fit: cover; }
+  .cl-info { grid-area: info; }
+  .cl-info p { margin: 0; line-height: 1.35; }
+  .cl-name { font-weight: 700; font-size: 16px; }
+  .cl-name a { text-decoration: none; }
+  .cl-var { font-size: 15px; }
+  .cl-unit { font-size: 13px; color: var(--muted); }
+  .cl-total { grid-area: total; align-self: start; margin: 0; font-weight: 700; font-size: 17px; color: var(--color-price); white-space: nowrap; }
+  .step { grid-area: step; justify-self: start; display: inline-flex; align-items: center; border: 1px solid #eadfce; border-radius: 999px; background: #fff; }
+  .step button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+  .step button:disabled { color: #cdbfae; cursor: default; }
+  .step output { min-width: 2ch; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cl-del { grid-area: del; justify-self: end; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+
+  /* สรุปยอด */
+  .sum { margin: 0; display: grid; gap: 4px; }
+  .sum div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .sum dt { color: var(--muted); }
+  .sum dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .sum .tot { margin-top: 4px; padding-top: 8px; border-top: 1px dashed #eadfce; font-size: 18px; font-weight: 700; }
+  .sum .tot dt { color: var(--ink); }
+  .sum .tot dd { color: var(--color-price); font-size: 22px; }
+
+  /* ป้ายจำนวนบนปุ่มตะกร้า */
+  .hbadge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 2px; border-radius: 99px; background: var(--color-price); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .hbadge[hidden] { display: none; }
+  .hbadge.pop { animation: hb-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes hb-pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+
+  /* แท็บเล็ต/คอม: ลิ้นชักเลื่อนออกจากขวา */
+  @media (min-width: 720px) {
+    .cd-panel { inset: 0 0 0 auto; width: min(440px, 100%); max-height: none; height: 100%; border-radius: 22px 0 0 22px; transform: translate3d(100%, 0, 0); box-shadow: -10px 0 40px rgb(40 24 8 / .18); }
+    .cd-grab { display: none; }
+    .cd-head { padding: 16px 16px 14px 24px; }
+    .cd-body { padding: 4px 24px 16px; }
+    .cd-foot { padding: 16px 24px 20px; }
+    .cd-extra ul { margin: 0 -24px; padding: 2px 24px 6px; }
+    .cd.in .cd-toast { left: auto; right: 24px; top: 84px; transform: translate(0, -20px); }
+    .cd.in .cd-toast.on { transform: translate(0, 0); }
+  }
+  @media (hover: hover) {
+    .cd-x:hover, .step button:not(:disabled):hover { background: #f1e8dc; }
+    .cl-del:hover { color: var(--color-price); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cd-panel, .cd::backdrop, .cl, .cd-toast { transition: none; }
+    .cl.hit, .hbadge.pop { animation: none; }
+  }
+</style>

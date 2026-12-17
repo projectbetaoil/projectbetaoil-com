@@ -1,30 +1,447 @@
 ---
-// ชำระเงิน 3 แบบตาม wireframe (5ก ปลายทาง / 5ข โอน / 5ค บัตร)
-// ⚠ ยังไม่ส่งคำสั่งซื้อจริง: ต้องเลือกระบบรับออเดอร์ + payment gateway ก่อน (ดู docs/DESIGN-HANDOFF.md)
-import Page from '@/components/layout/Page.astro';
+// /checkout/ ชำระเงิน: ข้อมูลผู้รับ · ที่อยู่ · วิธีชำระเงิน · ยินยอม PDPA
+// ⚠ ตอนนี้ระบบรับชำระเงิน (backend) ยังไม่เปิด (shop.ordersLive = false):
+//   กดยืนยันแล้ว เว็บตรวจข้อมูลให้ครบ จากนั้นให้ลูกค้าส่งสรุปออเดอร์เข้า LINE ร้าน ร้านยืนยันยอดและแจ้งช่องทางชำระเงิน
+// ข้อมูลส่วนตัวที่กรอกในหน้านี้ไม่ถูกเก็บในเครื่องหรือส่งไปที่ไหน จนกว่าลูกค้าจะกดส่งเอง
+import Base from '@/layouts/Base.astro';
+import { provinces } from '@/data/provinces';
+import { brand, product } from '@/data/site';
 ---
-<Page title="ชำระเงิน" description="ชำระเงินสำหรับคำสั่งซื้อ BetaOil" path="/checkout/" noindex hideBuyBar>
-  <form class="co" data-checkout>
-    <fieldset>
-      <legend>ที่อยู่จัดส่ง</legend>
-      <label>ชื่อ-นามสกุล <input name="name" autocomplete="name" required /></label>
-      <label>เบอร์โทร <input name="tel" type="tel" inputmode="tel" autocomplete="tel" required /></label>
-      <label>ที่อยู่ <textarea name="address" autocomplete="street-address" rows="3" required></textarea></label>
-      <label>รหัสไปรษณีย์ <input name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" required /></label>
-    </fieldset>
-    <fieldset>
-      <legend>วิธีชำระเงิน</legend>
-      <label class="m"><input type="radio" name="pay" value="cod" checked /> เก็บเงินปลายทาง</label>
-      <label class="m"><input type="radio" name="pay" value="transfer" /> โอนเงิน / พร้อมเพย์ (แนบสลิป)</label>
-      <label class="m"><input type="radio" name="pay" value="card" /> บัตรเครดิต / ผ่อนชำระ</label>
-    </fieldset>
-    <p class="todo">ยังไม่เปิดรับคำสั่งซื้อจริง: รอเชื่อมระบบรับออเดอร์และ payment gateway</p>
-    <button class="btn buy" type="submit" disabled>ยืนยันคำสั่งซื้อ</button>
-  </form>
-</Page>
+<Base title="ชำระเงิน" description="ชำระเงินสำหรับคำสั่งซื้อ BetaOil" noindex hideBuyBar bodyClass="page-co">
+  <div class="co-wrap">
+    <nav class="co-steps" aria-label="ขั้นตอนการสั่งซื้อ">
+      <ol>
+        <li class="done"><a href="/cart/">ตะกร้า</a></li>
+        <li class="now" aria-current="step">ข้อมูลจัดส่ง</li>
+        <li data-step-confirm>ยืนยันคำสั่งซื้อ</li>
+      </ol>
+    </nav>
+
+    <div class="co-empty" data-co-empty hidden>
+      <p class="h">ยังไม่มีสินค้าในตะกร้า</p>
+      <a class="btn buy" href="/#order">เลือกชุดสินค้า</a>
+    </div>
+
+    <div class="co-grid" data-co-main hidden>
+      <!-- สรุปคำสั่งซื้อ: มือถือพับไว้ด้านบน · คอมอยู่ขวาติดจอ -->
+      <aside class="co-sum" aria-labelledby="sum-h">
+        <button type="button" class="sum-toggle" aria-expanded="false" aria-controls="sum-body" data-sum-toggle>
+          <span class="t"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span data-sum-label>ดูรายการสินค้า</span><svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+          <strong data-total-top></strong>
+        </button>
+        <div class="sum-body" id="sum-body" data-sum-body>
+          <h2 id="sum-h">สรุปคำสั่งซื้อ</h2>
+          <ul class="mini" data-mini></ul>
+          <a class="edit" href="/cart/" data-cart-open>แก้ไขตะกร้า</a>
+          <dl class="sum">
+            <div><dt>ยอดสินค้า</dt><dd data-s-sub></dd></div>
+            <div><dt>ค่าจัดส่ง</dt><dd data-s-ship></dd></div>
+            <div class="tot"><dt>ยอดชำระ</dt><dd data-s-total></dd></div>
+          </dl>
+          <button class="btn buy co-submit desk" type="submit" form="co-form">ยืนยันคำสั่งซื้อ</button>
+          <p class="trust"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
+        </div>
+      </aside>
+
+      <form id="co-form" class="co-form" novalidate data-co-form>
+        <h1>ข้อมูลจัดส่ง</h1>
+        <p class="lead">ไม่ต้องสมัครสมาชิก กรอกแค่ข้อมูลสำหรับส่งของ</p>
+
+        <section class="card" aria-labelledby="s1">
+          <h2 id="s1"><span class="no">1</span>ผู้รับสินค้า</h2>
+          <div class="f">
+            <label for="f-name">ชื่อ-นามสกุล</label>
+            <input id="f-name" name="name" autocomplete="name" required minlength="2" maxlength="100" enterkeyhint="next" aria-describedby="e-name" />
+            <p class="err" id="e-name"></p>
+          </div>
+          <div class="f2">
+            <div class="f">
+              <label for="f-tel">เบอร์มือถือ</label>
+              <input id="f-tel" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="08X-XXX-XXXX" maxlength="12" enterkeyhint="next" aria-describedby="e-tel" />
+              <p class="err" id="e-tel"></p>
+            </div>
+            <div class="f">
+              <label for="f-email">อีเมล <span class="opt">(ไม่บังคับ)</span></label>
+              <input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" enterkeyhint="next" aria-describedby="e-email" />
+              <p class="err" id="e-email"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="s2">
+          <h2 id="s2"><span class="no">2</span>ที่อยู่จัดส่ง</h2>
+          <div class="f">
+            <label for="f-addr">บ้านเลขที่ หมู่บ้าน/อาคาร ซอย ถนน</label>
+            <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required minlength="5" maxlength="300" aria-describedby="e-addr"></textarea>
+            <p class="err" id="e-addr"></p>
+          </div>
+          <div class="f2">
+            <div class="f">
+              <label for="f-zip">รหัสไปรษณีย์</label>
+              <input id="f-zip" name="postcode" inputmode="numeric" autocomplete="postal-code" required pattern="[1-9][0-9]{4}" maxlength="5" enterkeyhint="next" aria-describedby="e-zip" />
+              <p class="err" id="e-zip"></p>
+            </div>
+            <div class="f">
+              <label for="f-prov">จังหวัด</label>
+              <select id="f-prov" name="province" autocomplete="address-level1" required aria-describedby="e-prov">
+                <option value="">เลือกจังหวัด</option>
+                {[...provinces].sort((a, b) => a[0].localeCompare(b[0], 'th')).map(([p]) => <option>{p}</option>)}
+              </select>
+              <p class="err" id="e-prov"></p>
+            </div>
+          </div>
+          <div class="f2">
+            <div class="f">
+              <label for="f-dist">อำเภอ / เขต</label>
+              <input id="f-dist" name="district" autocomplete="address-level2" required minlength="2" maxlength="100" enterkeyhint="next" aria-describedby="e-dist" />
+              <p class="err" id="e-dist"></p>
+            </div>
+            <div class="f">
+              <label for="f-sub">ตำบล / แขวง</label>
+              <input id="f-sub" name="subdistrict" autocomplete="address-level3" required minlength="2" maxlength="100" enterkeyhint="done" aria-describedby="e-sub" />
+              <p class="err" id="e-sub"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="s3">
+          <h2 id="s3"><span class="no">3</span>วิธีชำระเงิน</h2>
+          <div class="pay" role="radiogroup" aria-labelledby="s3">
+            <label class="pm">
+              <input type="radio" name="pay" value="promptpay" checked />
+              <span class="pm-ic pp" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg></span>
+              <span class="pm-t"><b>พร้อมเพย์ / โอนเงิน</b><small>สแกน QR จ่ายผ่านแอปธนาคาร ไม่มีค่าธรรมเนียม</small></span>
+            </label>
+            <label class="pm">
+              <input type="radio" name="pay" value="cod" />
+              <span class="pm-ic cod" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span>
+              <span class="pm-t"><b>เก็บเงินปลายทาง</b><small>จ่ายเงินสดเมื่อได้รับสินค้า</small></span>
+            </label>
+            <label class="pm off">
+              <input type="radio" name="pay" value="card" disabled />
+              <span class="pm-ic card" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg></span>
+              <span class="pm-t"><b>บัตรเครดิต / ผ่อนชำระ</b><small>เปิดให้บริการเร็วๆ นี้</small></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="s4">
+          <h2 id="s4"><span class="no">4</span>หมายเหตุและความยินยอม</h2>
+          <div class="f">
+            <label for="f-note">ฝากถึงร้าน <span class="opt">(ไม่บังคับ)</span></label>
+            <textarea id="f-note" name="note" rows="2" maxlength="500" placeholder="เช่น ฝากไว้ที่ป้อมยาม, โทรก่อนส่ง"></textarea>
+          </div>
+          <label class="ck">
+            <input type="checkbox" name="pdpa" required aria-describedby="e-pdpa" />
+            <span>ฉันยินยอมให้ร้านเก็บและใช้ชื่อ เบอร์โทร และที่อยู่ เพื่อจัดส่งสินค้าและติดต่อเรื่องคำสั่งซื้อนี้เท่านั้น ตาม<a href="/privacy/" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></span>
+          </label>
+          <p class="err" id="e-pdpa"></p>
+          <label class="ck">
+            <input type="checkbox" name="marketing" />
+            <span>รับข่าวสารและโปรโมชันจากร้าน <span class="opt">(ไม่บังคับ ยกเลิกได้ทุกเมื่อ)</span></span>
+          </label>
+        </section>
+
+        <p class="form-err" data-form-err role="alert" hidden></p>
+      </form>
+    </div>
+
+    <!-- ยืนยันคำสั่งซื้อ (ระหว่างยังไม่เปิดระบบชำระเงิน: ส่งสรุปเข้า LINE ร้าน) -->
+    <section class="co-done" data-co-done hidden tabindex="-1" aria-labelledby="done-h">
+      <div class="ok-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h1 id="done-h">อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE</h1>
+      <p class="lead">กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต</p>
+      <div class="review">
+        <ul class="mini" data-review-items></ul>
+        <dl class="sum">
+          <div><dt>ยอดสินค้า</dt><dd data-r-sub></dd></div>
+          <div><dt>ค่าจัดส่ง</dt><dd data-r-ship></dd></div>
+          <div class="tot"><dt>ยอดชำระ</dt><dd data-r-total></dd></div>
+        </dl>
+        <div class="who">
+          <p><b data-r-name></b> · <span data-r-tel></span></p>
+          <p data-r-addr></p>
+          <p>ชำระเงิน: <span data-r-pay></span></p>
+        </div>
+      </div>
+      <a class="btn line big" href={brand.line.url} rel="noopener" target="_blank" data-line-go>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
+        ส่งคำสั่งซื้อทาง LINE
+      </a>
+      <button type="button" class="back" data-co-edit>แก้ไขข้อมูล</button>
+      <p class="note">ยังไม่มีการตัดเงินหรือบันทึกข้อมูลใดๆ จนกว่าคุณจะกดส่งข้อความใน LINE</p>
+    </section>
+  </div>
+
+  <!-- แถบยืนยันติดล่างจอ (มือถือ) -->
+  <div class="co-bar" data-co-bar hidden>
+    <div class="amt"><small>ยอดชำระ</small><strong data-total-bar></strong></div>
+    <button class="btn buy co-submit" type="submit" form="co-form">ยืนยันคำสั่งซื้อ</button>
+  </div>
+</Base>
+
+<script>
+  import { rows, subtotal, shippingFor, onChange, baht } from '@/lib/cart';
+  import { provinceFromZip } from '@/data/provinces';
+  import { brand } from '@/data/site';
+
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const form = q<HTMLFormElement>('[data-co-form]');
+  const F = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  const PAY: Record<string, string> = { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+
+  // ---------- สรุปยอด ----------
+  const miniHtml = (ul: HTMLElement) => {
+    ul.replaceChildren(...rows().map((r) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="m-img"><img alt="" width="48" height="48" loading="lazy" /><b></b></span><span class="m-t"><span class="n"></span><small></small></span><span class="m-p"></span>';
+      li.querySelector('img')!.src = `/images/d/${r.variant.image}.webp`;
+      li.querySelector('b')!.textContent = String(r.qty);
+      li.querySelector('.n')!.textContent = `${r.product.name} ${r.variant.label}`;
+      li.querySelector('small')!.textContent = r.variant.price == null ? 'รอราคา' : `${baht(r.variant.price)} × ${r.qty}`;
+      li.querySelector('.m-p')!.textContent = r.lineTotal == null ? '–' : baht(r.lineTotal);
+      return li;
+    }));
+  };
+  const totals = () => {
+    const sub = subtotal(); const ship = shippingFor(sub);
+    return { sub, ship, total: sub == null ? null : sub + (ship ?? 0),
+      subT: sub == null ? 'รอราคา' : baht(sub),
+      shipT: ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship),
+      totT: sub == null ? 'รอราคา' : baht(sub + (ship ?? 0)) };
+  };
+  const draw = () => {
+    const r = rows(); const t = totals();
+    q('[data-co-empty]').hidden = r.length > 0 || !q('[data-co-done]').hidden;
+    q('[data-co-main]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
+    q('[data-co-bar]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
+    miniHtml(q('[data-mini]'));
+    q('[data-s-sub]').textContent = t.subT; q('[data-s-ship]').textContent = t.shipT; q('[data-s-total]').textContent = t.totT;
+    q('[data-total-top]').textContent = t.totT; q('[data-total-bar]').textContent = t.totT;
+    const n = r.reduce((s, x) => s + x.qty, 0);
+    q('[data-sum-label]').textContent = `ดูรายการสินค้า (${n} ชุด)`;
+  };
+
+  // สรุปพับได้ (มือถือ)
+  const tg = q<HTMLButtonElement>('[data-sum-toggle]');
+  tg.addEventListener('click', () => {
+    const on = tg.getAttribute('aria-expanded') !== 'true';
+    tg.setAttribute('aria-expanded', String(on));
+    q('.co-sum').classList.toggle('open', on);
+  });
+
+  // ---------- ตรวจข้อมูล ----------
+  const digits = (s: string) => s.replace(/\D/g, '');
+  const fmtTel = (s: string) => { const d = digits(s).slice(0, 10); return d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
+  const rules: [name: string, errId: string, check: (v: string, el: HTMLInputElement) => string][] = [
+    ['name', 'e-name', (v) => (v.trim().length >= 2 ? '' : 'กรุณากรอกชื่อ-นามสกุล')],
+    ['phone', 'e-tel', (v) => (/^0\d{8,9}$/.test(digits(v)) ? '' : v ? 'เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678' : 'กรุณากรอกเบอร์มือถือ')],
+    ['email', 'e-email', (v) => (!v.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()) ? '' : 'อีเมลไม่ถูกต้อง')],
+    ['address', 'e-addr', (v) => (v.trim().length >= 5 ? '' : 'กรุณากรอกบ้านเลขที่และถนน')],
+    ['postcode', 'e-zip', (v) => (/^[1-9]\d{4}$/.test(v.trim()) ? '' : 'รหัสไปรษณีย์ 5 หลัก')],
+    ['province', 'e-prov', (v) => (v ? '' : 'กรุณาเลือกจังหวัด')],
+    ['district', 'e-dist', (v) => (v.trim().length >= 2 ? '' : 'กรุณากรอกอำเภอ/เขต')],
+    ['subdistrict', 'e-sub', (v) => (v.trim().length >= 2 ? '' : 'กรุณากรอกตำบล/แขวง')],
+    ['pdpa', 'e-pdpa', (_, el) => (el.checked ? '' : 'กรุณากดยินยอมเพื่อให้ร้านจัดส่งสินค้าได้')],
+  ];
+  const check = (name: string) => {
+    const r = rules.find((x) => x[0] === name); if (!r) return true;
+    const el = F(name); const msg = r[2](el.value, el);
+    const box = el.closest('.f, .ck');
+    el.setAttribute('aria-invalid', String(!!msg));
+    box?.classList.toggle('bad', !!msg);
+    q(`#${r[1]}`).textContent = msg;
+    return !msg;
+  };
+  const touched = new Set<string>();
+  form.addEventListener('focusout', (e) => { const n = (e.target as HTMLInputElement).name; if (n && n !== 'email' || (e.target as HTMLInputElement).value) { touched.add(n); check(n); } });
+  form.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.name === 'phone') { const pos = el.value.length; el.value = fmtTel(el.value); if (pos === el.value.length) el.setSelectionRange(pos, pos); }
+    if (el.name === 'postcode') {
+      el.value = digits(el.value).slice(0, 5);
+      const p = provinceFromZip(el.value);
+      if (p && F('province').value !== p) { F('province').value = p; check('province'); F('province').closest('.f')!.classList.add('flash'); setTimeout(() => F('province').closest('.f')!.classList.remove('flash'), 700); }
+    }
+    if (touched.has(el.name) || el.type === 'checkbox') check(el.name);
+  });
+
+  // ---------- ยืนยัน ----------
+  const data = () => ({
+    name: F('name').value.trim(), phone: fmtTel(F('phone').value), email: F('email').value.trim(),
+    address: F('address').value.trim(), subdistrict: F('subdistrict').value.trim(), district: F('district').value.trim(),
+    province: F('province').value, postcode: F('postcode').value.trim(),
+    pay: (form.querySelector<HTMLInputElement>('input[name=pay]:checked')?.value ?? 'promptpay'),
+    note: (F('note').value || '').trim(),
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    let first: HTMLElement | null = null;
+    for (const [n] of rules) { touched.add(n); if (!check(n) && !first) first = F(n); }
+    const err = q('[data-form-err]');
+    if (first) {
+      err.hidden = false; err.textContent = 'กรุณาตรวจข้อมูลที่ไฮไลต์สีแดง';
+      first.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      first.focus({ preventScroll: true });
+      return;
+    }
+    err.hidden = true;
+    showReview();
+  });
+
+  const showReview = () => {
+    const d = data(); const t = totals(); const r = rows();
+    miniHtml(q('[data-review-items]'));
+    q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT;
+    q('[data-r-name]').textContent = d.name; q('[data-r-tel]').textContent = d.phone;
+    q('[data-r-addr]').textContent = `${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`;
+    q('[data-r-pay]').textContent = PAY[d.pay];
+    const msg = [
+      'สวัสดีครับ/ค่ะ ขอสั่งซื้อสินค้าจากเว็บไซต์',
+      ...r.map((x) => `• ${x.product.name} ${x.variant.label} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
+      `ยอดสินค้า ${t.subT} · ค่าส่ง ${t.shipT}`,
+      `ยอดรวม ${t.totT}`,
+      `ชำระเงิน: ${PAY[d.pay]}`,
+      '',
+      `ผู้รับ: ${d.name}`,
+      `โทร: ${d.phone}`,
+      `ที่อยู่: ${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`,
+      ...(d.note ? [`หมายเหตุ: ${d.note}`] : []),
+    ].join('\n');
+    q<HTMLAnchorElement>('[data-line-go]').href = `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
+    q('[data-co-main]').hidden = true; q('[data-co-bar]').hidden = true;
+    const done = q('[data-co-done]'); done.hidden = false;
+    q('[data-step-confirm]').classList.add('now'); q('.co-steps .now[aria-current]')?.classList.replace('now', 'done');
+    scrollTo({ top: 0 }); done.focus({ preventScroll: true });
+  };
+  q('[data-co-edit]').addEventListener('click', () => {
+    q('[data-co-done]').hidden = true;
+    q('[data-step-confirm]').classList.remove('now');
+    const s = document.querySelectorAll('.co-steps li')[1]; s.classList.remove('done'); s.classList.add('now');
+    draw(); scrollTo({ top: 0 });
+  });
+
+  onChange(draw);
+  draw();
+</script>
+
 <style>
-  .co fieldset { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 16px; margin: 0 0 16px; display: grid; gap: 10px; }
-  .co label { display: grid; gap: 4px; }
-  .co input:not([type=radio]), .co textarea { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); min-height: var(--tap-min); }
-  .co .m { display: flex; align-items: center; gap: 10px; min-height: var(--tap-min); }
+  .co-wrap [hidden] { display: none !important; }
+  :global(.page-co) { background: #faf6f0; }
+  /* หน้าตะกร้า/ชำระเงิน: ซ่อนปุ่มแชตลอย ไม่ให้บังช่องกรอกและปุ่มยืนยัน (ลูกค้ายังกดทัก LINE ได้จากหน้ายืนยัน) */
+  :global(body.page-co .chat-btn) { display: none; }
+  .page-co :global(main) { min-height: 70vh; }
+  .co-wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 40px; }
+  .co-steps ol { list-style: none; display: flex; gap: 8px; margin: 0; padding: 16px 0 12px; font-size: 13px; color: var(--muted); counter-reset: s; }
+  .co-steps li { display: flex; align-items: center; gap: 6px; counter-increment: s; }
+  .co-steps li::before { content: counter(s); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #d9cbb8; font-size: 12px; font-weight: 700; }
+  .co-steps li + li { padding-left: 8px; border-left: 1px solid #e6dccf; }
+  .co-steps .done::before { content: '✓'; background: #2e8b57; border-color: #2e8b57; color: #fff; }
+  .co-steps .now { color: var(--ink); font-weight: 700; }
+  .co-steps .now::before { background: var(--color-cart); border-color: var(--color-cart); color: #fff; }
+  .co-steps a { color: inherit; }
+
+  .co-empty { text-align: center; padding: 48px 16px; border-radius: 20px; background: #fff; }
+  .co-empty .h { font-size: 20px; font-weight: 700; }
+
+  .co-grid { display: grid; gap: 14px; }
+  .co-form h1 { font-size: clamp(26px, 5vw, 34px); margin: 8px 0 2px; }
+  .lead { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .card { background: #fff; border: 1px solid #f0e6d8; border-radius: 20px; padding: 16px; margin: 0 0 14px; box-shadow: 0 1px 2px rgb(60 40 10 / .03); }
+  .card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 18px; }
+  .no { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-brand); color: #fff; font-size: 14px; }
+
+  /* ช่องกรอก: ตัวอักษร 17px (iPhone ไม่ซูมเข้าเองตอนแตะช่อง) แตะง่ายสูง 50px */
+  .f { display: grid; gap: 4px; margin-bottom: 10px; }
+  .f label { font-size: 14px; font-weight: 600; color: #4a3626; }
+  .opt { font-weight: 400; color: var(--muted); }
+  .f input, .f select, .f textarea { width: 100%; min-height: 50px; padding: 12px 14px; border: 1.5px solid #e4d8c7; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 17px; line-height: 1.4; transition: border-color .15s ease, box-shadow .15s ease; -webkit-appearance: none; appearance: none; }
+  .f select { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b5a4c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 40px; }
+  .f textarea { resize: vertical; min-height: 76px; }
+  .f input:focus, .f select:focus, .f textarea:focus { outline: none; border-color: var(--color-cart); box-shadow: 0 0 0 4px rgb(240 138 36 / .15); }
+  .f.bad input, .f.bad select, .f.bad textarea { border-color: var(--color-price); background: #fff7f7; }
+  .f.flash select { animation: flash .7s ease; }
+  @keyframes flash { 0%, 40% { background-color: #fff1d6; } }
+  .err { margin: 0; min-height: 0; font-size: 13px; color: var(--color-price); }
+  .err:empty { display: none; }
+  .f2 { display: grid; gap: 0 12px; }
+
+  .pay { display: grid; gap: 10px; }
+  .pm { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 14px; border: 1.5px solid #e4d8c7; border-radius: 16px; cursor: pointer; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
+  .pm:has(input:checked) { border-color: var(--color-cart); background: #fff8ef; box-shadow: 0 0 0 3px rgb(240 138 36 / .12); }
+  .pm:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .pm input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-cart); flex: none; }
+  .pm.off { opacity: .55; cursor: not-allowed; }
+  .pm-ic { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; }
+  .pm-ic.pp { background: #e8f1fb; color: #1b4f8f; }
+  .pm-ic.cod { background: #eaf6ee; color: #227046; }
+  .pm-ic.card { background: #f2eefa; color: #4b3a8a; }
+  .pm-t { display: grid; line-height: 1.3; }
+  .pm-t small { color: var(--muted); font-size: 13px; }
+
+  .ck { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; font-size: 15px; line-height: 1.5; cursor: pointer; }
+  .ck input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--color-cart); }
+  .ck.bad span { color: var(--color-price); }
+  .ck a { color: var(--color-link); }
+  .form-err { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #fff0f0; color: #a3121a; font-weight: 600; }
+
+  /* สรุปคำสั่งซื้อ */
+  .co-sum { background: #fff; border: 1px solid #f0e6d8; border-radius: 20px; overflow: hidden; }
+  .sum-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 16px; border: 0; background: #fffaf3; color: var(--ink); font: inherit; cursor: pointer; }
+  .sum-toggle .t { display: inline-flex; align-items: center; gap: 8px; color: var(--color-navy); font-weight: 600; font-size: 15px; }
+  .sum-toggle .chev { transition: transform .2s ease; }
+  .co-sum.open .chev { transform: rotate(180deg); }
+  .sum-toggle strong { font-size: 18px; color: var(--color-price); }
+  .sum-body { display: none; padding: 4px 16px 16px; }
+  .co-sum.open .sum-body { display: block; }
+  .sum-body h2 { display: none; }
+  .edit { display: inline-block; margin: 2px 0 10px; font-size: 14px; color: var(--color-link); }
+  .trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+  .trust svg { color: #2e8b57; flex: none; }
+  .co-submit.desk { display: none; }
+
+  .mini { list-style: none; margin: 0; padding: 0; }
+  .mini :global(li) { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; }
+  .mini :global(.m-img) { position: relative; display: block; }
+  .mini :global(.m-img img) { display: block; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: linear-gradient(180deg, #faf6f1, #efdac0); }
+  .mini :global(.m-img b) { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #6b5a4c; color: #fff; font-size: 12px; }
+  .mini :global(.m-t) { display: grid; line-height: 1.3; font-size: 15px; }
+  .mini :global(.m-t small) { color: var(--muted); font-size: 13px; }
+  .mini :global(.m-p) { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* แถบยืนยันล่างจอ (มือถือ) */
+  .co-bar { position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgb(40 24 8 / .08); }
+  .co-bar[hidden] { display: none; }
+  .co-bar .amt { display: grid; line-height: 1.15; }
+  .co-bar small { color: var(--muted); font-size: 12px; }
+  .co-bar strong { font-size: 20px; color: var(--color-price); font-variant-numeric: tabular-nums; }
+  .co-bar .btn { flex: 1; min-height: 52px; font-size: 17px; }
+  .co-submit { box-shadow: 0 6px 16px rgb(240 138 36 / .28); }
+
+  /* หน้ายืนยัน */
+  .co-done { max-width: 560px; margin: 8px auto 0; padding: 24px 18px; background: #fff; border-radius: 24px; border: 1px solid #f0e6d8; text-align: center; outline: none; }
+  .co-done[hidden] { display: none; }
+  .ok-ic { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 50%; background: #e7f6ec; color: #23864f; animation: ok .5s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes ok { from { transform: scale(.5); opacity: 0; } }
+  .co-done h1 { font-size: clamp(22px, 5vw, 28px); margin: 0 0 6px; }
+  .review { margin: 16px 0; padding: 14px; border-radius: 16px; background: #fffaf3; text-align: left; }
+  .who { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #eadfce; font-size: 15px; }
+  .who p { margin: 0 0 2px; }
+  .btn.big { width: 100%; min-height: 56px; gap: 10px; font-size: 18px; }
+  .back { margin-top: 8px; min-height: 44px; border: 0; background: none; color: var(--color-navy); font: inherit; font-weight: 600; cursor: pointer; }
+  .note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+  @media (min-width: 560px) { .f2 { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) {
+    .co-wrap { padding-bottom: 64px; }
+    .co-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+    .co-sum { order: 2; position: sticky; top: 124px; }
+    .sum-toggle { display: none; }
+    .sum-body { display: block; padding: 18px; }
+    .sum-body h2 { display: block; margin: 0 0 8px; font-size: 18px; }
+    .co-submit.desk { display: flex; width: 100%; min-height: 54px; margin-top: 14px; font-size: 18px; }
+    .co-bar { display: none !important; }
+    .card { padding: 20px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ok-ic, .f.flash select { animation: none; } }
 </style>
