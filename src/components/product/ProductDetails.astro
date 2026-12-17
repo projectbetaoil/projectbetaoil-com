@@ -1,0 +1,275 @@
+---
+// ส่วนล่างหน้าสินค้า: การ์ดข้อมูลสินค้า + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วนตามน้ำหนัก + การ์ดแยกกลุ่ม) + วิธีทาน/เก็บรักษา/ผู้ผลิต
+// ข้อมูลทั้งหมดมาจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ห้ามเขียนผลต่อร่างกายในส่วนนี้
+import Icon from '@/components/ui/Icon.astro';
+import { store, product } from '@/data/site';
+import { ingredients, others, inactive } from '@/data/ingredients';
+
+type Item = { name: string; label?: string; plain?: string; mg: number; img?: string; href?: string };
+type Group = { key: string; title: string; note: string; color: string; icon: 'droplets' | 'wheat' | 'sun' | 'flask-conical' | 'leaf' | 'pill'; items: Item[] };
+
+const ing = (slug: string): Item => {
+  const i = ingredients.find((x) => x.slug === slug)!;
+  return { name: i.name, plain: `จาก${i.from}`, mg: i.mg, img: `wheel-${i.slug}`, href: `/ingredients/${i.slug}/` };
+};
+const oth = (title: string): Item => {
+  const i = others.find((x) => x.title === title)!;
+  return { name: i.title, label: i.name, plain: i.title === i.plain || i.plain.startsWith('กรดอะมิโน') ? undefined : i.plain, mg: i.mg, img: i.img };
+};
+
+const groups: Group[] = [
+  { key: 'oil', title: 'น้ำมันพืช 3 ชนิด', note: 'ส่วนหลักของแคปซูล', color: '#c38833', icon: 'droplets', items: ['canola-oil', 'olive-oil', 'rice-bran-oil'].map(ing) },
+  { key: 'rice', title: 'สารสกัดจากข้าว', note: 'เปปไทด์จากรำข้าวสีนิล', color: '#7d5a2c', icon: 'wheat', items: [ing('rice-extract')] },
+  { key: 'vit', title: 'วิตามิน', note: 'วิตามินซีและวิตามินอี', color: '#e08a2e', icon: 'sun', items: [oth('วิตามินซี'), oth('วิตามินอี')] },
+  { key: 'amino', title: 'กรดอะมิโน', note: 'หน่วยย่อยของโปรตีน', color: '#a4552f', icon: 'flask-conical', items: [oth('แอล-อาร์จีนีน'), oth('แอล-ออร์นิทีน')] },
+  { key: 'plant', title: 'สารจากพืช', note: 'พบในน้ำมันพืช ถั่ว และเมล็ดพืช', color: '#7f8f45', icon: 'leaf', items: [oth('ไฟโตสเตอรอล')] },
+  { key: 'shell', title: 'เปลือกแคปซูล', note: 'ฉลากเรียกว่า ส่วนประกอบที่ไม่สำคัญ', color: '#cdbb9c', icon: 'pill', items: inactive.map((i) => ({ name: i.name, plain: i.plain, mg: i.mg })) },
+];
+const sum = (g: Group) => g.items.reduce((s, i) => s + i.mg, 0);
+const TOTAL = groups.reduce((s, g) => s + sum(g), 0); // ต้องได้ 800 ตามฉลาก
+const pct = (mg: number) => (mg / TOTAL) * 100;
+const fmtPct = (mg: number) => { const p = pct(mg); return p >= 1 ? `${Math.round(p)}%` : `${p.toFixed(1)}%`; };
+const MAX = Math.max(...groups.flatMap((g) => g.items.map((i) => i.mg))); // แถบในการ์ดเทียบกับส่วนผสมที่มากที่สุด
+const actives = groups.filter((g) => g.key !== 'shell').reduce((s, g) => s + sum(g), 0);
+const activeCount = groups.filter((g) => g.key !== 'shell').reduce((s, g) => s + g.items.length, 0);
+const adPending = product.adLicense.startsWith('รอข้อมูล');
+---
+<section class="pd" aria-labelledby="pd-info">
+  <header class="pd-head">
+    <p class="pd-eyebrow">ข้อมูลตามฉลาก</p>
+    <h2 id="pd-info">ข้อมูลสินค้า</h2>
+  </header>
+  <ul class="specs">
+    <li class="spec spec-fda">
+      <span class="ic"><Icon name="badge-check" size={22} /></span>
+      <span class="k">เลขสารบบอาหาร (อย.)</span>
+      <span class="v num">{product.fdaNumber}</span>
+      <a class="lnk" href="/certifications/">ดูมาตรฐานและใบอนุญาต <Icon name="arrow-right" size={14} /></a>
+    </li>
+    <li class="spec">
+      <span class="ic"><Icon name="package" size={22} /></span>
+      <span class="k">ขนาดบรรจุ</span>
+      <span class="v">{product.packSize}</span>
+    </li>
+    <li class="spec">
+      <span class="ic"><Icon name="file-text" size={22} /></span>
+      <span class="k">ใบอนุญาตโฆษณา</span>
+      {adPending ? <span class="v"><span class="todo">{product.adLicense.replace('รอข้อมูล: ', 'รอข้อมูล · ')}</span></span> : <span class="v">{product.adLicense}</span>}
+    </li>
+    <li class="spec">
+      <span class="ic"><Icon name="store" size={22} /></span>
+      <span class="k">จำหน่ายโดย</span>
+      <span class="v">{store.name}<small>{store.role}</small></span>
+    </li>
+  </ul>
+</section>
+
+<section class="pd" aria-labelledby="pd-cap">
+  <header class="pd-head">
+    <p class="pd-eyebrow">ส่วนประกอบต่อ 1 แคปซูล</p>
+    <h2 id="pd-cap">ใน 1 แคปซูลมีอะไร</h2>
+  </header>
+
+  <div class="comp">
+    <div class="comp-top">
+      <div class="comp-total">
+        <span class="big num">{TOTAL}</span><span class="unit">มก.</span>
+        <span class="sub">น้ำหนัก 1 แคปซูล</span>
+      </div>
+      <div class="comp-split">
+        <div><b class="num">{actives}</b> มก.<span>ส่วนผสม {activeCount} ชนิด</span></div>
+        <div><b class="num">{sum(groups[5])}</b> มก.<span>เปลือกแคปซูล</span></div>
+      </div>
+    </div>
+    <div class="capsule" role="img" aria-label={`สัดส่วนใน 1 แคปซูล: ${groups.map((g) => `${g.title} ${sum(g)} มก.`).join(', ')}`}>
+      {groups.map((g) => <span class={`seg seg-${g.key}`} style={`--w:${pct(sum(g))}%;--c:${g.color}`} title={`${g.title} ${sum(g)} มก.`}></span>)}
+      <span class="shine" aria-hidden="true"></span>
+    </div>
+    <ul class="legend">
+      {groups.map((g) => (
+        <li style={`--c:${g.color}`}>
+          <a href={`#g-${g.key}`}><i></i><span class="t">{g.title}</span><span class="m"><b class="num">{sum(g)}</b> มก. · {fmtPct(sum(g))}</span></a>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="groups">
+    {groups.map((g) => (
+      <article class={`grp grp-${g.key}`} id={`g-${g.key}`} style={`--c:${g.color}`}>
+        <header>
+          <span class="gic"><Icon name={g.icon} size={20} /></span>
+          <div><h3>{g.title}</h3><p>{g.note}</p></div>
+          <span class="gsum"><b class="num">{sum(g)}</b> มก.</span>
+        </header>
+        <ul>
+          {g.items.map((i) => {
+            const inner = (
+              <>
+                {i.img ? <img src={`/images/design/ingredients/${i.img}.webp`} alt="" width="44" height="44" loading="lazy" decoding="async" /> : <span class="dot" aria-hidden="true"></span>}
+                <span class="nm">
+                  <span class="n">{i.name}{i.href && <Icon name="arrow-right" size={14} />}</span>
+                  {(i.label || i.plain) && <small>{[i.label !== i.name ? i.label : null, i.plain].filter(Boolean).join(' · ')}</small>}
+                </span>
+                <span class="mg"><b class="num">{i.mg}</b> มก.</span>
+                <span class="bar" aria-hidden="true"><span style={`--w:${Math.max((i.mg / MAX) * 100, 2)}%`}></span></span>
+              </>
+            );
+            return <li>{i.href ? <a class="row" href={i.href}>{inner}</a> : <div class="row">{inner}</div>}</li>;
+          })}
+        </ul>
+      </article>
+    ))}
+  </div>
+  <p class="cap"><Icon name="info" size={16} /> รวม {TOTAL} มก. ต่อแคปซูล · ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · แถบสีเทียบกับส่วนผสมที่มากที่สุด ({MAX} มก.)</p>
+</section>
+
+<section class="pd" aria-labelledby="pd-use">
+  <header class="pd-head">
+    <p class="pd-eyebrow">ก่อนรับประทาน</p>
+    <h2 id="pd-use">วิธีรับประทานและการเก็บรักษา</h2>
+  </header>
+  <div class="care">
+    <article class="cc cc-dose">
+      <span class="ic"><Icon name="pill" size={24} /></span>
+      <h3>วิธีรับประทาน</h3>
+      <p>{product.dosage}</p>
+    </article>
+    <article class="cc">
+      <span class="ic"><Icon name="sun" size={24} /></span>
+      <h3>การเก็บรักษา</h3>
+      <p>{product.storage}</p>
+    </article>
+    <article class="cc">
+      <span class="ic"><Icon name="factory" size={24} /></span>
+      <h3>แหล่งผลิต</h3>
+      <p>ผลิตโดย {product.manufacturer.name} {product.manufacturer.address} · {product.origin}</p>
+    </article>
+    <article class="cc cc-cert">
+      <span class="ic"><Icon name="award" size={24} /></span>
+      <h3>มาตรฐานโรงงานผู้ผลิต</h3>
+      <ul class="chips">{product.certifications.map((c) => <li><b>{c.name}</b>{c.detail !== 'โรงงานผู้ผลิต' && <small>{c.detail}</small>}</li>)}</ul>
+      <a class="lnk" href="/certifications/">ดูรายละเอียด <Icon name="arrow-right" size={14} /></a>
+    </article>
+  </div>
+</section>
+
+<style>
+  .pd { margin: 0 0 clamp(48px, 7vw, 80px); }
+  .pd-head { margin-bottom: 20px; }
+  .pd-eyebrow { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--oil); text-transform: uppercase; }
+  .pd-head h2 { margin: 0; font-size: var(--size-h2); line-height: 1.2; }
+  .num { font-variant-numeric: tabular-nums; }
+  .lnk { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--oil); text-decoration: none; }
+  .lnk:hover { text-decoration: underline; }
+  .ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(145deg, #fff, #f6e7cd); color: var(--oil); box-shadow: inset 0 0 0 1px #efdcb9; }
+
+  /* ข้อมูลสินค้า */
+  .specs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .spec { display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+  .spec .ic { grid-row: span 2; align-self: start; }
+  .spec .k { font-size: 14px; color: var(--muted); }
+  .spec .v { font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+  .spec .v small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .spec .todo { white-space: normal; font-weight: 500; font-size: 14px; }
+  .spec .lnk { grid-column: 2; margin-top: 4px; }
+  .spec-fda { background: linear-gradient(135deg, #3b2314, #5b3a1f); border-color: transparent; color: #fff; }
+  .spec-fda .k { color: #e6cfa6; }
+  .spec-fda .v { color: #fff; font-size: clamp(20px, 5vw, 26px); letter-spacing: .02em; }
+  .spec-fda .ic { background: rgba(255, 255, 255, .1); color: #f0c977; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }
+  .spec-fda .lnk { color: #f0c977; }
+  @media (min-width: 720px) {
+    .specs { grid-template-columns: repeat(3, 1fr); }
+    .spec-fda { grid-column: 1 / -1; grid-template-columns: 52px 1fr auto; padding: 22px 26px; }
+    .spec-fda .ic { width: 52px; height: 52px; }
+    .spec-fda .lnk { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+    .spec { grid-template-columns: 44px 1fr; }
+  }
+
+  /* แคปซูลสัดส่วน */
+  .comp { padding: clamp(18px, 3vw, 28px); border-radius: 22px; background: radial-gradient(120% 140% at 0% 0%, #fff8ec, #f6e6c8 70%); border: 1px solid #efdcb9; }
+  .comp-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; }
+  .comp-total { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 6px; }
+  .comp-total .big { font-size: clamp(44px, 9vw, 64px); font-weight: 700; line-height: 1; color: var(--berry); }
+  .comp-total .unit { font-size: 20px; font-weight: 600; color: var(--oil); }
+  .comp-total .sub { grid-column: 1 / -1; font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .comp-split { display: flex; gap: 10px; }
+  .comp-split div { padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .7); font-size: 14px; color: var(--muted); line-height: 1.3; }
+  .comp-split b { font-size: 20px; color: var(--ink); }
+  .comp-split span { display: block; font-size: 13px; }
+  .capsule { position: relative; display: flex; height: clamp(44px, 8vw, 64px); border-radius: 999px; overflow: hidden; background: #fff; box-shadow: 0 10px 24px -12px rgba(59, 35, 20, .45), inset 0 0 0 2px rgba(255, 255, 255, .6); }
+  .seg { flex: 0 0 var(--w); min-width: 4px; background: var(--c); transform-origin: left; animation: grow .9s cubic-bezier(.2, .8, .2, 1) both; }
+  .seg + .seg { box-shadow: inset 2px 0 0 rgba(255, 255, 255, .55); }
+  .seg-shell { background: repeating-linear-gradient(135deg, #d9c9ad 0 8px, #e6d9c2 8px 16px); }
+  .capsule .shine { position: absolute; inset: 14% 4% auto; height: 26%; border-radius: 999px; background: linear-gradient(90deg, rgba(255, 255, 255, .0), rgba(255, 255, 255, .55) 30%, rgba(255, 255, 255, .15)); pointer-events: none; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .legend { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+  .legend a { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; align-items: center; padding: 6px 4px; border-radius: 10px; color: var(--ink); text-decoration: none; min-height: var(--tap-min); }
+  .legend a:hover { background: rgba(255, 255, 255, .6); }
+  .legend i { width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
+  .legend .t { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .legend .m { grid-column: 2; font-size: 13px; color: var(--muted); }
+  .legend .m b { color: var(--ink); }
+  @media (min-width: 720px) { .legend { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1080px) { .legend { grid-template-columns: repeat(6, 1fr); } }
+
+  /* การ์ดกลุ่ม */
+  .groups { display: grid; gap: 14px; margin-top: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) {
+    .groups { grid-template-columns: 1fr 1fr; }
+    .grp-oil { grid-row: span 2; }
+    .grp-shell { grid-column: 1 / -1; }
+    .grp-shell ul { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 18px; }
+    .grp.grp-shell li + li { border-top: 0; }
+  }
+  @media (min-width: 1080px) {
+    .groups { grid-template-columns: repeat(3, 1fr); }
+    .grp-oil { grid-row: span 2; }
+  }
+  .grp { position: relative; padding: 18px; border-radius: 20px; background: #fff; border: 1px solid var(--line); scroll-margin-top: 140px; overflow: hidden; }
+  .grp::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--c); }
+  .grp > header { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .gic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #fff; background: var(--c); }
+  .grp-shell .gic { color: var(--berry); }
+  .grp h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+  .grp header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .gsum { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .gsum b { font-size: 22px; color: var(--ink); }
+  .grp ul { list-style: none; margin: 0; padding: 0; }
+  .grp li + li { border-top: 1px dashed var(--line); }
+  .row { display: grid; grid-template-columns: 44px 1fr auto; grid-template-areas: 'img nm mg' 'img bar bar'; column-gap: 12px; row-gap: 6px; align-items: center; padding: 12px 0; color: var(--ink); text-decoration: none; }
+  a.row { border-radius: 12px; transition: background .2s; }
+  a.row:hover { background: var(--card); }
+  a.row:hover .n :global(svg) { transform: translateX(3px); }
+  .row img, .row .dot { grid-area: img; width: 44px; height: 44px; border-radius: 50%; }
+  .row img { background: var(--card); object-fit: cover; }
+  .row .dot { background: repeating-linear-gradient(135deg, #e9dcc5 0 5px, #f5ede0 5px 10px); box-shadow: inset 0 0 0 1px var(--line); }
+  .nm { grid-area: nm; min-width: 0; }
+  .n { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 16px; line-height: 1.35; }
+  .n :global(svg) { color: var(--oil); transition: transform .2s; flex: none; }
+  a.row .n { color: var(--color-link); }
+  .nm small { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .mg { grid-area: mg; font-size: 13px; color: var(--muted); white-space: nowrap; text-align: right; }
+  .mg b { font-size: 18px; color: var(--ink); }
+  .bar { grid-area: bar; height: 6px; border-radius: 999px; background: #f3ebde; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: var(--w); border-radius: inherit; background: var(--c); transform-origin: left; animation: grow 1s .2s cubic-bezier(.2, .8, .2, 1) both; }
+  .grp-shell .bar span { background: #bfa984; }
+  .cap { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .cap :global(svg) { flex: none; margin-top: 3px; }
+
+  /* วิธีทาน */
+  .care { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .care { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1080px) { .care { grid-template-columns: repeat(4, 1fr); } }
+  .cc { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+  .cc h3 { margin: 6px 0 0; font-size: 18px; }
+  .cc p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink); }
+  .cc-dose { background: linear-gradient(160deg, #fff7e8, #f4dfb7); border-color: #ecd3a3; }
+  .cc-dose p { font-size: 17px; font-weight: 600; }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips li { padding: 6px 10px; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-size: 14px; line-height: 1.3; }
+  .chips small { display: block; font-size: 12px; color: var(--muted); }
+  .cc .lnk { margin-top: auto; padding-top: 4px; }
+
+  @media (prefers-reduced-motion: reduce) { .seg, .bar span { animation: none; } }
+</style>

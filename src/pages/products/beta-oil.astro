@@ -3,10 +3,10 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
+import ProductDetails from '@/components/product/ProductDetails.astro';
 import Disclaimer from '@/components/ui/Disclaimer.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
-import { brand, store, product, SITE_URL } from '@/data/site';
-import { ingredients, others, inactive } from '@/data/ingredients';
+import { brand, product, SITE_URL } from '@/data/site';
 import { faq } from '@/data/faq';
 
 const url = `${SITE_URL}/products/beta-oil/`;
@@ -36,36 +36,8 @@ const productLd = {
   <div class="wrap"><Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} /></div>
   <ProductHero />
   <div class="wrap">
+    <ProductDetails />
     <section class="prose">
-      <h2>ข้อมูลสินค้า</h2>
-      <table class="facts wrap">
-        <tbody>
-          <tr><td>เลขสารบบอาหาร (อย.)</td><td>{product.fdaNumber}</td></tr>
-          <tr><td>ขนาดบรรจุ</td><td>{product.packSize}</td></tr>
-          <tr><td>ใบอนุญาตโฆษณา</td><td><span class="todo">{product.adLicense}</span></td></tr>
-          <tr><td>จำหน่ายโดย</td><td>{store.name} · {store.role}</td></tr>
-        </tbody>
-      </table>
-      <h2>ใน 1 แคปซูลมีอะไร</h2>
-      <table class="facts">
-        <tbody>
-          {ingredients.map((i) => <tr><td><a href={`/ingredients/${i.slug}/`}>{i.name}</a></td><td>{i.mg ? `${i.mg} มก.` : <span class="todo">รอข้อมูล</span>}</td></tr>)}
-          {others.map((i) => <tr><td>{i.name}<br /><small class="plain">{i.plain}</small></td><td>{i.mg} มก.</td></tr>)}
-          <tr><th colspan="2">เปลือกแคปซูล (ฉลากเรียกว่า ส่วนประกอบที่ไม่สำคัญ)</th></tr>
-          {inactive.map((i) => <tr><td>{i.name}<br /><small class="plain">{i.plain}</small></td><td>{i.mg} มก.</td></tr>)}
-        </tbody>
-        <caption style="caption-side:bottom;text-align:left;font-size:14px;color:var(--muted);padding-top:8px">รวม 800 มก. ต่อแคปซูล · ข้อมูลตามฉลาก · มก. = มิลลิกรัม</caption>
-      </table>
-
-      <h2>วิธีรับประทาน</h2>
-      <p>{product.dosage}</p>
-      <h2>การเก็บรักษา</h2>
-      <p>{product.storage}</p>
-
-      <h2>แหล่งผลิตและมาตรฐาน</h2>
-      <p>ผลิตโดย {product.manufacturer.name} {product.manufacturer.address} · {product.origin}</p>
-      <p>โรงงานผู้ผลิตได้รับการรับรอง {product.certifications.map((c) => c.name).join(', ')} ดูรายละเอียดที่ <a href="/certifications/">มาตรฐานและใบอนุญาต</a></p>
-
       <h2>รีวิวจากลูกค้า</h2>
       <p>ยังไม่มีรีวิวที่แสดงบนหน้านี้ <a href="/reviews/">ดูหน้ารีวิว</a></p>
 
@@ -75,6 +47,4 @@ const productLd = {
     </section>
   </div>
 </Base>
-<style>
-  .plain { color: var(--muted); font-size: 14px; }
-</style>
+
