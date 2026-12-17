@@ -12,7 +12,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, InstancedBufferAttribute,
   BoxGeometry, PlaneGeometry, CylinderGeometry, IcosahedronGeometry, MeshPhysicalMaterial, MeshBasicMaterial, SpriteMaterial, Sprite,
   DirectionalLight, HemisphereLight, PMREMGenerator, NeutralToneMapping, SRGBColorSpace, CanvasTexture, Color, Matrix4,
-  AdditiveBlending, BackSide, DoubleSide, Euler, type WebGLProgramParametersWithUniforms,
+  BackSide, DoubleSide, Euler, type WebGLProgramParametersWithUniforms,
 } from 'three';
 
 const PERSP = 1500;
@@ -261,7 +261,7 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   drops.frustumCulled = false;
   root.add(core, tubes, drops);
 
-  // แสงวาบอุ่นตอนแตก (บวกแสงลงบนฉาก ไม่บังอะไร)
+  // แสงวาบอุ่นตอนแตก + แสงหลังเม็ด: ผสมแบบปกติ (ไม่ใช้แบบบวกแสง) เพราะผืนวาดโปร่งใส แบบบวกแสงทำให้ iPhone แสดงจุดเขียวรอบเม็ด
   const halo = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
     const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -269,8 +269,8 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
     x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
   })();
-  const flash = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
-  const backGlow = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
+  const flash = new Sprite(new SpriteMaterial({ map: halo, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
+  const backGlow = new Sprite(new SpriteMaterial({ map: halo, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
   backGlow.renderOrder = -1; flash.renderOrder = 10; flash.position.z = 200;
   root.add(backGlow, flash);
 
@@ -290,13 +290,14 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   }
 
   // ---------- ลดความละเอียดเองถ้าเครื่องวาดไม่ทัน ----------
-  let slow = 0, lastT = 0;
+  let slow = 0, lastT = 0, warm = 60;
   function watch(now: number) {
     if ((window as { __glKeep?: boolean }).__glKeep) return;   // ใช้ตอนทดสอบในเบราว์เซอร์ที่ไม่มีการ์ดจอ
     if (lastT && now - lastT < 100) {
       slow = now - lastT > 26 ? slow + 1 : Math.max(0, slow - 1);
       // ช้า = ลดความละเอียดลงทีละขั้น (ไม่ถอยกลับไปใช้รูป ให้เห็น 3D เสมอเหมือนกล่อง)
-      if (slow > 18 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }
+      if (warm > 0) { warm--; slow = 0; }   // ช่วงแรกหลังโผล่ (ส่งภาพขึ้นการ์ดจอ) ไม่นับ
+      else if (slow > 18 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }   // ไม่ต่ำกว่า 1x (ต่ำกว่านี้ขอบเม็ดเป็นขั้นบันได)
     }
     lastT = now;
   }
@@ -384,7 +385,7 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
     get lost() { return lost; },
     onContextLost(fn: () => void) { onLost = fn; },
     onContextRestored(fn: () => void) { onBack = fn; },
-    show(v: boolean) { const s = v ? 'visible' : 'hidden'; if (canvas.style.visibility !== s) canvas.style.visibility = s; },
+    show(v: boolean) { const s = v ? 'visible' : 'hidden'; if (canvas.style.visibility !== s) { canvas.style.visibility = s; if (v) warm = 60; } },
     destroy() {
       canvas.remove();
       scene.traverse((o) => { const m = o as Mesh; if (m.isMesh || (o as Sprite).isSprite) { m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()); } });
