@@ -1,11 +1,19 @@
-# ใช้ได้กับ Cloudflare Pages / Netlify (ถ้าใช้ Vercel ให้ย้ายไปไว้ใน vercel.json)
-# ไฟล์ใน /_astro/ มีชื่อแบบ hash เปลี่ยนชื่อทุกครั้งที่แก้ จึง cache ได้ 1 ปี
+# ⚠ เว็บนี้อยู่บน Vercel: ค่าที่ใช้จริงอยู่ใน vercel.json (Vercel ไม่อ่านไฟล์นี้)
+# ไฟล์นี้เก็บไว้เผื่อย้ายไป Cloudflare Pages / Netlify ให้แก้ทั้งสองที่ให้ตรงกัน
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 /images/*
   Cache-Control: public, max-age=2592000
 /models/*
   Cache-Control: public, max-age=2592000
+/videos/*
+  Cache-Control: public, max-age=2592000
+/lab/*
+  X-Robots-Tag: noindex, nofollow
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=(), xr-spatial-tracking=(self)
+  Cross-Origin-Opener-Policy: same-origin

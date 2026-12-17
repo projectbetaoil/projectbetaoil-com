@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { SITE_URL } from './src/data/site.ts';
+import { inlineScriptHashes } from './src/lib/inline-scripts.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 
 // บทความที่ยัง draft: true (รอผู้ตรวจทาน) จะไม่อยู่ใน sitemap และหน้าเป็น noindex
@@ -15,6 +16,32 @@ export default defineConfig({
   // host: true = เปิดให้มือถือที่ต่อ Wi-Fi วงเดียวกันเข้าดูได้ตอน npm run dev (ดูที่อยู่ Network ในหน้าจอ Terminal)
   server: { host: true },
   build: { format: 'directory', inlineStylesheets: 'always' }, // CSS เล็กมาก ฝังใน HTML เลย ไม่ต้องรอโหลดไฟล์แยก
+  // ความปลอดภัย: Content-Security-Policy (CSP) บอกเบราว์เซอร์ว่าโหลดสคริปต์/รูป/ไฟล์ได้จากที่ไหนบ้าง
+  // ถ้ามีคนแอบฝังโค้ดแปลกปลอมเข้ามาในหน้า เบราว์เซอร์จะไม่ยอมรัน
+  // Astro คำนวณลายนิ้วมือ (hash) ของสคริปต์ทุกตัวในหน้าให้เองตอน build แล้วใส่เป็น <meta> ในทุกหน้า
+  // ⚠ เมื่อจะเพิ่มของจากเว็บอื่น (แชตบอต, Supabase, payment, analytics) ต้องเพิ่มโดเมนนั้นในรายการด้านล่างด้วย ไม่งั้นจะถูกบล็อก
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data: blob:",
+        "media-src 'self' blob:",
+        "font-src 'self'",
+        // gstatic = ตัวถอดรหัสโมเดล 3D แบบบีบอัด (Draco/KTX2) ของ model-viewer ถ้าวันหน้าใช้โมเดลแบบนั้น
+        "connect-src 'self' blob: data: https://www.gstatic.com",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        'upgrade-insecure-requests',
+      ],
+      // wasm-unsafe-eval = ให้ตัวถอดรหัสโมเดล 3D (WebAssembly) ทำงานได้ ไม่ได้เปิดให้รันโค้ด JavaScript แปลกปลอม
+      scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'"], hashes: inlineScriptHashes }, // + hash ของสคริปต์ใน src/lib/inline-scripts.mjs
+      // สไตล์: ฉาก 3D/แอนิเมชันตั้งค่า style ในหน้าเยอะ (รวมถึง model-viewer) จึงอนุญาต inline style
+      // (ความเสี่ยงต่ำ: สไตล์รันโค้ดไม่ได้ จุดสำคัญคือสคริปต์ ซึ่งล็อกด้วย hash แล้ว)
+      styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
+    },
+  },
   integrations: [
     sitemap({
       filter: (page) => !/\/(cart|checkout|account|lab)\//.test(page) && !drafts.some((d) => page.endsWith(d)),
