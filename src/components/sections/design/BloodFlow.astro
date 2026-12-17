@@ -222,7 +222,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const stopTour = () => { if (auto) setAuto(false); const k = TOUR.indexOf(mode); if (k >= 0) tourAt = k; };
     band.addEventListener('click', (e) => { if (scene?.pick(e.clientX, e.clientY)) stopTour(); });
     tabs.forEach((t) => t.addEventListener('click', stopTour));
-    // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ + การ์ดข้อมูลของตัวนั้น และพักการสลับอัตโนมัติไว้ระหว่างชี้
+    // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ (ยังไม่เปิดการ์ด ต้องคลิกก่อน) และพักการสลับอัตโนมัติไว้ระหว่างชี้
     // คลิกยังเลือกค้างไว้เหมือนเดิม · ตรวจตำแหน่งเมาส์อย่างมากเฟรมละครั้ง (เบา) · มือถือไม่มีผล
     let hovering = false, reading = false;
     // มือถือ: ภาพเส้นเลือดค้างอยู่บนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → ยังสลับเองต่อ (เป็นคำใบ้) แต่ช้าลง ให้อ่านทัน
@@ -249,23 +249,26 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       document.documentElement.classList.toggle('flow-read', e.isIntersecting && stickMq.matches);
     }).observe(info);
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      // ชี้ = ไฮไลต์อนุภาค + วงแหวนป้ายชื่อเท่านั้น (ไม่เปลี่ยนการ์ด/ปุ่ม) · คลิกถึงจะเปิดข้อมูล (ผ่าน set() ตอน click)
       let hx = 0, hy = 0, queued = false, hk = '';
+      const unpreview = () => { if (!hk) return; hk = ''; scene?.setMode(mode); rl.textContent = names[mode] ?? ''; };
       const check = () => {
         queued = false;
         const hit = scene?.pick(hx, hy);
         band.style.cursor = hit ? 'pointer' : '';
-        if (!hit) return;
+        if (!hit) { unpreview(); return; }
         hovering = true; clearTimeout(tourT); tick();
         const k = hit.mode + hit.idx;
-        if (k !== hk) { hk = k; set(hit.mode, hit.idx); }
+        if (k !== hk) { hk = k; scene?.setMode(hit.mode, hit.idx); rl.textContent = names[hit.mode] ?? ''; }
       };
+      band.addEventListener('click', () => { hk = ''; }); // คลิกแล้ว set() เลือกจริง ไม่ต้องคืนค่าตอนเลื่อนเมาส์ออก
       band.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
         hx = e.clientX; hy = e.clientY;
         if (!queued) { queued = true; requestAnimationFrame(check); }
       });
       band.addEventListener('pointerleave', () => {
-        band.style.cursor = ''; hk = '';
+        band.style.cursor = ''; unpreview();
         if (hovering && auto && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 1500); }
         hovering = false;
       });

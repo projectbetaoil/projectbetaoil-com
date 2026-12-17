@@ -7,7 +7,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
   Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
-  PMREMGenerator, Fog, Mesh, DoubleSide, MeshBasicMaterial, AdditiveBlending, BufferGeometry, BufferAttribute, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace, MathUtils,
+  PMREMGenerator, Fog, Mesh, DoubleSide, MeshBasicMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, BufferGeometry, BufferAttribute, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace, MathUtils,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
@@ -189,9 +189,10 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const fatGeo = new BufferGeometry();
   fatGeo.setAttribute('position', new BufferAttribute(fatPos, 3)); fatGeo.setIndex(fatIdx);
   const fatCol = new Float32Array(fatPos.length);
-  for (let i = 0; i < fatCol.length; i += 6) fatCol.set([0.22, 0.05, 0.005, 0.6, 0.24, 0.02], i); // ชิดผนังสีเข้ม → ขอบสีส้มทอง
+  for (let i = 0; i < fatCol.length; i += 6) fatCol.set([0.58, 0.1, 0.1, 0.77, 0.35, 0.05], i); // ชิดผนังสีชมพูแดงแบบเนื้อผนังในรูป → ขอบสีทอง (เดิมน้ำตาลเข้ม ดูเป็นแถบมืดไม่เข้ากับผนัง)
   fatGeo.setAttribute('color', new BufferAttribute(fatCol, 3));
-  const fat = new Mesh(fatGeo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: 0x3a1400, emissiveIntensity: 0.4, side: DoubleSide }));
+  // ไม่ใช้แสง/tone mapping: สีตรงกับฉากสำรองและเนื้อผนังในรูป (แบบมีแสงเดิมออกมาเป็นแถบมืดตามผนัง)
+  const fat = new Mesh(fatGeo, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false, fog: false }));
   fat.frustumCulled = false; fat.visible = false; scene.add(fat);
   const NB = mobile ? 240 : 640; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
   const beadMesh = new InstancedMesh(new SphereGeometry(1, mobile ? 8 : 14, mobile ? 6 : 10), mobile ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
@@ -212,13 +213,14 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const cap = strip(KC, 4), halo = strip(KH, 3);
   // toneMapped: false = สีไม่ถูกบีบให้หม่น (เปลือกขาวอมชมพูจริง ไม่ออกเทา)
   const capMesh = new Mesh(cap.g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, fog: false }));
-  const haloMat = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, toneMapped: false, fog: false });
+  // บวกแค่สี ไม่เขียนค่าโปร่งใส: canvas ฉากนี้โปร่งใสทับรูป ถ้าเขียนค่าทึบลงไป ส่วนที่สีดำจะกลายเป็นแถบมืดทับผนังในรูป
+  const haloMat = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, side: DoubleSide, toneMapped: false, fog: false });
   const haloMesh = new Mesh(halo.g, haloMat);
   capMesh.renderOrder = 2; haloMesh.renderOrder = -1;
   for (const m of [capMesh, haloMesh]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
-  // สีเปลือกตามความหนา: ด้านในใส → กลางชมพูขาวโปร่ง → ขอบสว่าง
+  // สีเปลือกตามความหนา: ด้านในใส → กลางชมพูโปร่ง → ขอบสว่าง (เหมือนผนังชั้นในสุดที่ถูกคราบดันนูนเข้ามา: ของจริงคราบอยู่ใต้ผนังชั้นนี้)
   // CAPP = ระยะดันออก (คูณขนาดเม็ด) ให้ขอบเปลือกคลุมพ้นเม็ดนอกสุด
-  const CAPF = [0.7, 0.92, 1, 1], CAPP = [0, 0.4, 1.0, 1.35], CAPC = [[0.98, 0.84, 0.74, 0], [0.98, 0.84, 0.76, 0.3], [1, 0.88, 0.8, 0.46], [1, 0.95, 0.9, 0.9]];
+  const CAPF = [0.7, 0.92, 1, 1], CAPP = [0, 0.4, 1.0, 1.35], CAPC = [[0.9, 0.32, 0.27, 0], [0.9, 0.34, 0.28, 0.36], [0.95, 0.42, 0.36, 0.52], [1, 0.75, 0.7, 0.9]]; // ชมพูมันวาวแบบผนังชั้นในในรูป
   const rBead = () => half * (mobile ? 0.09 : 0.08) * 1.25;
   function placeExtras(ss: ReturnType<typeof sites>, sp: number, vis: number) {
     const kC = (CZ - ZC) / CZ, kH = (CZ - ZH) / CZ;
@@ -235,7 +237,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
         for (let r = 0; r < KH; r++) {
           const v = (s * (M + 1) + j) * KH + r, k = r === 1 ? I : r === 2 ? I * 0.35 : 0;
           halo.pos.set([x * kH, ys[r] * kH, ZH], v * 3);
-          halo.col.set([0.95 * k, 0.26 * k, 0.16 * k], v * 3);
+          halo.col.set([0.85 * k, 0.14 * k, 0.13 * k], v * 3);
         }
       }
     });
