@@ -165,6 +165,10 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       dots.forEach((b, n) => (b.style.transform = `scaleX(${clamp(p * ch.length - n).toFixed(3)})`));
     };
     // โหลดรูปทุ่งนาล่วงหน้า 1 จอก่อนถึง (เดิมรอเข้าจอก่อน เลยเห็นพื้นว่างแวบหนึ่ง) · หยุดแอนิเมชัน CSS เมื่อออกนอกจอ
+    // มือถือแนวตั้ง: วัดขอบบนของข้อความแต่ละบท ให้ CSS วางภาพกึ่งกลางพื้นที่ว่างด้านบน (วัดเฉพาะตอนเปลี่ยนขนาดจอ/ฟอนต์โหลด ไม่วัดระหว่างเลื่อน)
+    const place = () => ch.forEach((c) => c.el.style.setProperty('--ot', `${c.txt.offsetTop}px`));
+    place();
+    document.fonts?.ready.then(place);
     new IntersectionObserver(([en]) => en.isIntersecting && sec.classList.add('near'), { rootMargin: '100% 0px' }).observe(sec);
     new IntersectionObserver(([en]) => sec.classList.toggle('live', en.isIntersecting)).observe(sec);
     draw();
@@ -175,7 +179,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
         scrollTrigger: {
           trigger: sec, start: 'top bottom', end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true,
           onRefresh: (st) => {
-            M.vh = innerHeight;
+            M.vh = innerHeight; place();
             M.enter = clamp((innerHeight - headerH()) / Math.max(1, st.end - st.start));
             draw();
           },
@@ -220,26 +224,26 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .ring .seg { stroke: var(--c); stroke-linecap: round; stroke-dasharray: var(--len) 1000; stroke-dashoffset: var(--off); }
   .oil .spinc { width: 62% !important; height: auto !important; left: 19% !important; top: 50% !important; translate: 0 -50%; filter: drop-shadow(0 22px 26px rgb(120 70 0 / .35)) !important; }
   /* แสงครีมนุ่ม ๆ หลังเม็ด กว้างเกินกรอบ ให้พื้นเหลืองมีมิติ (ขยับ/จางไปพร้อมเม็ด ไม่มีเลเยอร์แยก) */
-  .oil .halo { display: block; position: absolute; inset: -55%; border-radius: 50%;
-    background: radial-gradient(circle, rgb(255 251 232 / .85) 0, rgb(255 240 180 / .5) 17%, rgb(255 226 120 / .18) 32%, transparent 50%); }
-  .oil .halo::before, .oil .halo::after { inset: 33%; }
-  .oil .halo::after { inset: 31%; }
+  .oil .halo { display: block; position: absolute; inset: -30%; border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 251 232 / .85) 0, rgb(255 240 180 / .5) 22%, rgb(255 226 120 / .18) 42%, transparent 64%); }
+  .oil .halo::before { inset: 27.5%; border: 1px solid rgb(61 40 6 / .1); }
+  .oil .halo::after { inset: 25%; border: 1px dashed rgb(61 40 6 / .12); }
   /* แอ่งแสงสีอำพันใต้เม็ด เหมือนแสงทะลุเนื้อเจลตกกระทบพื้น */
   .pool { position: absolute; left: 22%; width: 56%; top: 63%; height: 13%; border-radius: 50%;
     background: radial-gradient(closest-side, rgb(214 110 0 / .42), rgb(240 150 20 / .18) 55%, transparent); }
-  .oil .bob { animation-duration: 7s; }
+  /* เม็ดกับกล่องนิ่ง (ไม่ลอยวน) ประหยัดแรงเครื่อง */
+  .oil .bob, .who .bob { animation: none; }
   /* ป้ายตัวเลขรอบวงแหวน */
   .tag { position: absolute; translate: -50% -50%; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
     font-size: clamp(11px, 1vw, 13px); font-weight: 600; color: #fff; background: var(--c); box-shadow: 0 4px 10px rgb(90 50 0 / .2); }
   .tag small { font-weight: 400; opacity: .85; }
   /* ===== บทเหมาะกับใคร: กล่องลอยบนแสงนุ่ม · การ์ด 2×2 มีไอคอน · หมายเหตุวิธีกิน ===== */
-  .who .halo { display: block; position: absolute; inset: -45%; border-radius: 50%;
-    background: radial-gradient(circle, rgb(255 255 250 / .95) 0, rgb(255 248 228 / .6) 20%, rgb(240 214 150 / .18) 36%, transparent 52%); }
-  .who .halo::before { inset: 30%; border: 1px solid rgb(138 95 0 / .12); }
-  .who .halo::after { inset: 28%; border: 1px dashed rgb(138 95 0 / .12); }
+  .who .halo { display: block; position: absolute; inset: -25%; border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 250 / .95) 0, rgb(255 248 228 / .6) 25%, rgb(240 214 150 / .18) 46%, transparent 66%); }
+  .who .halo::before { inset: 24.7%; border: 1px solid rgb(138 95 0 / .12); }
+  .who .halo::after { inset: 22%; border: 1px dashed rgb(138 95 0 / .12); }
   .who .pool { left: 14%; width: 72%; top: 80%; height: 9%; background: radial-gradient(closest-side, rgb(90 55 0 / .3), rgb(90 55 0 / .1) 60%, transparent); }
   .who .obj :global(img) { filter: drop-shadow(0 18px 22px rgb(90 55 0 / .22)); }
-  .who .bob { animation-duration: 8s; }
   .tour .txt .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 0; }
   .tour .txt .cards li { display: flex; align-items: center; gap: 10px; padding: 12px; border: 0; border-radius: 14px;
     background: rgb(255 255 255 / .55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7), 0 6px 18px rgb(120 80 10 / .08);
@@ -253,8 +257,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .tour .txt .legend li { row-gap: 6px; }
   .legend em { grid-column: 2 / 4; height: 3px; border-radius: 3px; background: rgb(61 40 6 / .1); overflow: hidden; position: relative; }
   .legend em::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--w)); }
-  .oil .halo::before { inset: 14%; border: 1px solid rgb(61 40 6 / .1); }
-  .oil .halo::after { inset: -2%; border: 1px dashed rgb(61 40 6 / .12); }
   .legend { list-style: none; margin: 18px 0 0; padding: 0; }
   .tour .txt .legend li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgb(61 40 6 / .16); }
   .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px rgb(255 255 255 / .35); }
@@ -275,7 +277,8 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .aw.gold { width: 62%; left: 19%; top: 0; color: #ffe08a; }
   .a1 { left: 1%; top: 55%; animation-delay: -2.3s; } .a2 { left: 52%; top: 55%; animation-delay: -4.6s; }
   @keyframes float { 50% { transform: translateY(-9px); } }
-  .live .aw, .live .rise i { animation-play-state: running; }
+  /* แอนิเมชันวนซ้ำ เล่นเฉพาะบทที่อยู่บนจอ (.on) บทอื่นหยุด ไม่กินแรงเครื่อง */
+  .live .on .aw, .live .rise i { animation-play-state: running; }
 
   /* ===== ฉากค้างจอ ===== */
   .anim { height: calc(var(--vh, 1vh) * 360); position: relative; }
@@ -310,7 +313,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   /* ภาพข้าว+น้ำมันลอยขึ้นลงเบา ๆ ตลอด (CSS ล้วน ทำงานบนการ์ดจอ ไม่กินแรง JS) */
   .bob { position: absolute; inset: 0; animation: bob 6s ease-in-out infinite paused; }
   @keyframes bob { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(0, -12px, 0) rotate(-1.5deg); } }
-  .live .bob { animation-play-state: running; }
+  .live .on .bob { animation-play-state: running; }
   /* บทพ้นจอแล้ว: ซ่อนทุ่งนา/หยดน้ำมัน ไม่ต้องวาดต่อ */
   .dim .paddy, .dim .rise, .dim .glow { visibility: hidden; }
   .dim .rise i { animation-play-state: paused; }
@@ -335,7 +338,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .anim .ch:not(.on) .tag { opacity: 0; scale: .6; transition-duration: .2s; transition-delay: 0s; }
   .anim .legend em::after { transition: transform 1s cubic-bezier(.3, .7, .2, 1) var(--dl); }
   .anim .ch:not(.on) .legend em::after { transform: scaleX(0); transition-duration: .2s; transition-delay: 0s; }
-  .live .oil .halo::after { animation-play-state: running; }
   /* วงแสง + วงแหวนทองหลังภาพข้าว: ให้ภาพมีจุดยึด ไม่ลอยโหวง ๆ (วงนอกหมุนช้า ๆ ด้วย transform ล้วน) */
   /* บทงานวิจัย: แสงสปอตไลต์ทองหลังเหรียญทอง + วงแหวนแบบเดียวกับบทเปปไทด์ */
   .anim .res .halo { display: block; position: absolute; inset: -8% -4% 4%; border-radius: 50%;
@@ -346,9 +348,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     background: radial-gradient(circle, rgb(255 200 90 / .3), rgb(255 160 40 / .1) 42%, transparent 66%); }
   .halo::before, .halo::after { content: ""; position: absolute; border-radius: 50%; }
   .halo::before { inset: 9%; border: 1px solid rgb(255 212 94 / .32); }
-  .halo::after { inset: 1%; border: 1px dashed rgb(255 212 94 / .22); animation: spin 60s linear infinite paused; }
-  .live .halo::after { animation-play-state: running; }
-  @keyframes spin { to { transform: rotate(1turn); } }
+  .halo::after { inset: 1%; border: 1px dashed rgb(255 212 94 / .22); }
   .anim .field .obj { z-index: 1; }
   .anim .field .txt { z-index: 2; text-shadow: 0 2px 14px rgb(0 0 0 / .7); }
   .anim .dots { position: absolute; left: 7vw; right: 7vw; bottom: 5svh; display: flex; gap: 8px; }
@@ -432,5 +432,19 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .ch:nth-of-type(even) .txt { left: auto; right: 4vw; }
     .anim .txt h2 { font-size: 26px; } .anim .txt p { font-size: 13px; margin-top: 6px; } .anim .txt li { padding: 3px 0; font-size: 13px; }
   }
+  /* มือถือแนวตั้ง: วางภาพกึ่งกลางพื้นที่ว่างเหนือข้อความเสมอ (--ot = ขอบบนข้อความ วัดตอนเปลี่ยนขนาดจอเท่านั้น)
+     ไม่ว่าจอสูงเตี้ยแค่ไหน หรือแถบเบราว์เซอร์ iPhone กินที่ไปเท่าไร ก็ไม่เหลือช่องโหว่ระหว่างภาพกับหัวข้อ */
+  @media (max-width: 800px) and (orientation: portrait) {
+    .tour.anim .pin .ch .obj { left: 50%; top: calc((var(--ot, 60%) + 26px) / 2); width: min(var(--wmax, 88vw), calc((var(--ot, 60%) - 44px) * var(--k, 1))); }
+    .tour.anim .pin .ch.oil .obj { --wmax: 74vw; }
+    .tour.anim .pin .ch.who .obj { --wmax: 86vw; --k: 1.3; }
+  }
+  /* ตัวหนังสือบนเหรียญย่อ/ขยายตามขนาดเหรียญจริง (container query) ไม่ล้นวงช่อมะกอกบนจอเตี้ย */
+  .tour.anim .res .obj { container-type: inline-size; }
+  .tour.anim .aw b { font-size: clamp(8px, 4.6cqw, 22px); }
+  .tour.anim .aw.gold b { font-size: clamp(9px, 6cqw, 26px); }
+  .tour.anim .aw span { font-size: clamp(7px, 3cqw, 15px); }
+  .tour.anim .aw.gold span { font-size: clamp(7px, 3.4cqw, 16px); }
+  .tour.anim .aw i { font-size: clamp(7px, 2.8cqw, 14px); }
   @media (prefers-reduced-motion: reduce) { .rise { display: none; } .aw, .bob { animation: none; } }
 </style>
