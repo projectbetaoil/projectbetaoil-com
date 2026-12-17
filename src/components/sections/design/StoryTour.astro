@@ -35,8 +35,9 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
         <ol class="flow rv" aria-label="ขั้นตอนจากข้าวสู่เปปไทด์"><li>ข้าวสีนิล</li><li>รำข้าว</li><li>เปปไทด์</li></ol>
       </div>
     </div>
-    <div class="ch" data-bg={research.bg}>
+    <div class="ch res" data-bg={research.bg}>
       <div class="obj">
+        <div class="halo" aria-hidden="true"></div>
         {awards.map((a, i) => (
           <figure class={`aw ${a.tone} a${i}`}>
             <Laurel tone={a.tone} />
@@ -44,7 +45,11 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
           </figure>
         ))}
       </div>
-      <div class="txt"><small>{research.kicker}</small><h2>{research.title}<i>{research.em}</i></h2><p>{research.text}</p></div>
+      <div class="txt">
+        <small class="rv">{research.kicker}</small>
+        <h2><span class="ln"><span class="rv">{research.title}</span></span><span class="ln"><i class="rv">{research.em}</i></span></h2>
+        <p class="rv">{research.text}</p>
+      </div>
     </div>
     <div class="ch ink" data-bg={oils.bg}>
       <div class="obj">
@@ -229,6 +234,11 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .anim .on p.rv { transition-delay: .3s; }
   .anim .on .flow { transition-delay: .42s; }
   /* วงแสง + วงแหวนทองหลังภาพข้าว: ให้ภาพมีจุดยึด ไม่ลอยโหวง ๆ (วงนอกหมุนช้า ๆ ด้วย transform ล้วน) */
+  /* บทงานวิจัย: แสงสปอตไลต์ทองหลังเหรียญทอง + วงแหวนแบบเดียวกับบทเปปไทด์ */
+  .anim .res .halo { display: block; position: absolute; inset: -8% -4% 4%; border-radius: 50%;
+    background: radial-gradient(circle at 50% 34%, rgb(255 214 120 / .24), rgb(120 150 220 / .08) 45%, transparent 66%); }
+  .anim .res .halo::before { border-color: rgb(255 224 138 / .22); }
+  .anim .res .halo::after { border-color: rgb(232 237 245 / .14); }
   .anim .field .halo { display: block; position: absolute; inset: -4%; border-radius: 50%;
     background: radial-gradient(circle, rgb(255 200 90 / .3), rgb(255 160 40 / .1) 42%, transparent 66%); }
   .halo::before, .halo::after { content: ""; position: absolute; border-radius: 50%; }
@@ -254,26 +264,35 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .dots { top: 14px; bottom: auto; }
     .rise i:nth-child(n + 11) { display: none; }
     .anim .glow { background: radial-gradient(70% 40% at 50% 30%, rgb(255 190 70 / .36), rgb(255 150 40 / .1) 50%, transparent 75%); }
-    .aw b { font-size: 15px; } .aw.gold b { font-size: 19px; } .aw span, .aw i { font-size: 10px; }
+    .aw b { font-size: 16px; } .aw.gold b { font-size: 22px; } .aw span, .aw i { font-size: 11px; } .aw.gold span { font-size: 13px; }
+    /* บทงานวิจัยบนมือถือ: เหรียญใหญ่ขึ้นเต็มช่วงบน · ข้อความยกพ้นปุ่มปรึกษา */
+    .anim .ch.res .obj { top: 31%; width: min(92vw, 46svh); }
+    .anim .ch.res .txt { bottom: max(84px, 12svh); }
+    .anim .ch.res .txt p { font-size: 14px; line-height: 1.65; }
   }
   /* มือถือจอเตี้ย (เช่น 320×568) และมือถือแนวนอน: ย่อรูปและตัวหนังสือไม่ให้ทับกัน */
   @media (max-width: 800px) and (max-height: 700px) {
     .anim .obj, .anim .ch:nth-of-type(even) .obj { top: 22%; width: min(56vw, 30svh); }
     .anim .field .obj { top: 29%; width: min(84vw, 43svh); }
+    .anim .ch.res .obj { top: 26%; width: min(82vw, 40svh); }
+    .anim .ch.res .txt h2 { font-size: 28px; }
+    .anim .ch.res .txt p { font-size: 13px; line-height: 1.6; }
+    .aw b { font-size: 14px; } .aw.gold b { font-size: 19px; } .aw span, .aw i { font-size: 10px; } .aw.gold span { font-size: 11px; }
     .anim .field .txt h2 { font-size: 30px; }
     .anim .field .txt p { font-size: 14px; }
     .anim .ch.ink .txt p { display: none; }
     .anim .txt, .anim .ch:nth-of-type(even) .txt { bottom: 8svh; }
+    .anim .ch.res .txt { bottom: max(80px, 12svh); }
     .anim .txt small { margin-bottom: 6px; }
     .anim .txt h2 { font-size: 28px; } .anim .txt p { font-size: 13px; line-height: 1.6; } .anim .txt li { padding: 4px 0; font-size: 13px; }
     .big { font-size: 40px; }
   }
   @media (max-width: 800px) and (max-height: 680px) { .anim .field .flow { display: none; } }
-  @media (max-width: 800px) and (max-height: 600px) { .anim .field .obj { top: 27%; width: min(74vw, 38svh); } .anim .field .txt h2 { font-size: 27px; } }
+  @media (max-width: 800px) and (max-height: 600px) { .anim .field .obj { top: 27%; width: min(74vw, 38svh); } .anim .field .txt h2 { font-size: 27px; } .anim .ch.res .obj { top: 23%; width: min(64vw, 31svh); } .anim .ch.res .txt h2 { font-size: 25px; } }
   @media (orientation: landscape) and (max-height: 520px) {
     .anim .field .obj { left: 74%; top: 50%; width: min(40vw, 70svh); }
-    .anim .field .txt { bottom: auto; }
-    .anim .field .txt h2 { font-size: 26px; }
+    .anim .field .txt, .anim .ch.res .txt { bottom: auto; }
+    .anim .field .txt h2, .anim .ch.res .txt h2 { font-size: 26px; }
     .anim .field .flow { display: none; }
     .anim .dots { top: auto; bottom: 5svh; }
     .anim .obj, .anim .ch:nth-of-type(even) .obj { left: 74%; top: 50%; width: min(40vw, 70svh); }
