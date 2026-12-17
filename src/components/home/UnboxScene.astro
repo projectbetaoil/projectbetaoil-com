@@ -100,10 +100,10 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
     let W = 0, H = 0, vw = 0, vh = 0, phone = false, len = 0, hinge = 0;
     let inner: HTMLElement, flap: HTMLElement, flapAt = '';
-    // กล่อง 3D จริง (src/components/three/heroBox.ts) โหลดตอนเครื่องว่าง แล้วสลับแทนกล่อง CSS · ถ้าเครื่องไม่ไหว/โหลดไม่ได้ ใช้กล่อง CSS ต่อ
-    let gl: Awaited<ReturnType<typeof import('@/components/three/heroBox').createHeroBox>> | null = null;
-    // ช็อตเม็ดแตก น้ำมันพุ่ง แบบ 3D (src/components/three/capsuleBurst.ts) แทนรูปเม็ด/ซีกเม็ด/น้ำมันพุ่ง/หยด · เครื่องไม่ไหวใช้รูปเดิม
-    let burst: Awaited<ReturnType<typeof import('@/components/three/capsuleBurst').createCapsuleBurst>> | null = null;
+    // กล่อง 3D จริง (src/scenes/heroBox.ts) โหลดตอนเครื่องว่าง แล้วสลับแทนกล่อง CSS · ถ้าเครื่องไม่ไหว/โหลดไม่ได้ ใช้กล่อง CSS ต่อ
+    let gl: Awaited<ReturnType<typeof import('@/scenes/heroBox').createHeroBox>> | null = null;
+    // ช็อตเม็ดแตก น้ำมันพุ่ง แบบ 3D (src/scenes/capsuleBurst.ts) แทนรูปเม็ด/ซีกเม็ด/น้ำมันพุ่ง/หยด · เครื่องไม่ไหวใช้รูปเดิม
+    let burst: Awaited<ReturnType<typeof import('@/scenes/capsuleBurst').createCapsuleBurst>> | null = null;
     let burstWait: (() => void) | null = null;
     const build = () => {
       vw = stage.clientWidth; vh = stage.clientHeight; phone = vw < 720;
@@ -277,9 +277,9 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     // ช็อตเม็ดแตก 3D โหลดพร้อมกล่อง (ไม่ต่อคิว) · ถ้าพร้อมตอนผู้ใช้ดูช็อตนี้อยู่ รอให้เลื่อนพ้นช็อตก่อนค่อยสลับ (ไม่เปลี่ยนภาพกลางฉาก)
     (async () => {
       try {
-        const { hasWebGL2 } = await import('@/components/three/heroBox');
+        const { hasWebGL2 } = await import('@/scenes/heroBox');
         if (!hasWebGL2()) return;
-        const { createCapsuleBurst } = await import('@/components/three/capsuleBurst');
+        const { createCapsuleBurst } = await import('@/scenes/capsuleBurst');
         const b = await createCapsuleBurst(stage, { phone });
         b.resize(vw, vh);
         const on = () => { burst = b; stage.dataset.burst = '1'; draw(performance.now()); };
@@ -292,7 +292,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     // ใช้กล่อง CSS แค่ระหว่างรอ หรือเครื่องที่ไม่มี WebGL2 จริงๆ เท่านั้น
     const startGL = async (tries = 3) => {
       try {
-        const { createHeroBox, hasWebGL2 } = await import('@/components/three/heroBox');
+        const { createHeroBox, hasWebGL2 } = await import('@/scenes/heroBox');
         if (!hasWebGL2()) return;
         const g = await createHeroBox(scene, { phone });
         g.resize(vw, vh, W);

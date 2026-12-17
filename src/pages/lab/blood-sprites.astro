@@ -6,7 +6,7 @@
 <body style="background:#400">
   <img id="out" alt="" />
   <script>
-    import { renderSprites } from '@/components/three/bloodScene';
+    import { renderSprites } from '@/scenes/bloodScene';
     const url = renderSprites();
     (document.getElementById('out') as HTMLImageElement).src = url;
     (window as unknown as { __sprites: string }).__sprites = url;

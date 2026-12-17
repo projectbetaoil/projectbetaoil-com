@@ -1,25 +1,25 @@
 ---
-// หน้าแรก
-// ส่วนบน (Hero) ตามไฟล์ดีไซน์ "Website Beta Oil.pdf" · ตั้งแต่ส่วน "3 น้ำมันพืช" ลงไปใช้ฉากเลื่อนจอจากทีมดีไซน์ (16 ธ.ค. 2569)
-// ฉากจากทีมดีไซน์อยู่ที่ src/components/sections/design/ (ต้นแบบ: design-reference/scroll-prototype/)
-// ส่วนหน้าแรกชุดเดิมที่ไม่ได้ใช้แล้ว (Genuine, Company, Dealer, Proof, Dosage และโฟลเดอร์ _archive) ลบออกแล้ว 17 ธ.ค. 2569 ดูย้อนหลังได้ในประวัติ git
-// อยากสลับลำดับ ซ่อน หรือเพิ่มส่วน: แก้ที่รายการใน <Base> ด้านล่างได้เลย
+// หน้าแรก (/) : แค่ "รายการส่วนต่างๆ" เรียงจากบนลงล่าง ตัวโค้ดของแต่ละส่วนอยู่ใน src/components/home/ (1 ไฟล์ = 1 ส่วน)
+// อยากสลับลำดับ ซ่อน หรือเพิ่มส่วน: แก้รายการใน <Base> ด้านล่าง (ตัวเลขหลัง import = ลำดับบนหน้าจริง)
+// ⚠ ลำดับบรรทัด import มีผลต่อลำดับ CSS ในหน้า จึงคงลำดับเดิมไว้ ไม่ต้องเรียงตามหน้า
+// ส่วนบน (Hero) ตามไฟล์ดีไซน์ "Website Beta Oil.pdf" · ส่วนถัดมาเป็นฉากเลื่อนจอจากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/)
 // ส่วนที่ซ่อนอยู่: BodyMap (ติดกฎ อย. รอเลข ฆอ.) และ MoreProducts (รอรายการสินค้า) จะแสดงเองเมื่อมีข้อมูล ดู docs/DESIGN-HANDOFF.md
+// ส่วนหน้าแรกชุดเดิมที่ไม่ได้ใช้แล้ว (Genuine, Company, Dealer, Proof, Dosage และ _archive) ลบออกแล้ว 17 ธ.ค. 2569 ดูย้อนหลังได้ในประวัติ git
 import Base from '@/layouts/Base.astro';
-import Hero from '@/components/sections/home/Hero.astro';                     // 1 ภาพหลัก
-import UnboxScene from '@/components/sections/design/UnboxScene.astro';       // 2 แกะดูข้างใน → น้ำมัน 3 ชนิด (ทีมดีไซน์)
-import StoryTour from '@/components/sections/design/StoryTour.astro';         // 3 เรื่องเล่า 4 บท: ข้าวสีนิล · งานวิจัย+รางวัล · 509 มก. · เหมาะกับใคร (ทีมดีไซน์)
-import IngredientWheel from '@/components/sections/design/IngredientWheel.astro'; // 4 วงล้อ 9 สารสกัด (ทีมดีไซน์)
-import BloodFlow from '@/components/sections/design/BloodFlow.astro';         // 5 เรื่องของไขมัน เส้นเลือด (ทีมดีไซน์)
-import Marquee from '@/components/sections/design/Marquee.astro';             //   แถบตัววิ่ง (ทีมดีไซน์)
-import GenuineSteps from '@/components/sections/design/GenuineSteps.astro';   // 3 ระวังสินค้าปลอม 7 จุด (ทีมดีไซน์) ย้ายขึ้นมาต่อจากแกะกล่อง ให้ลูกค้าเจอเร็ว
-import ProductFacts from '@/components/sections/design/ProductFacts.astro';   // 7 มาตรฐาน + ส่วนประกอบ วิธีทาน ข้อควรระวัง (ทีมดีไซน์)
-import ReviewGlobe from '@/components/sections/home/ReviewGlobe.astro';   //   ลูกโลกรีวิว 74 คนทั่วไทย (ย้ายมาจากเว็บแยกของทีม) ข้อมูลที่ src/data/reviewGlobe.ts
-import BodyMap from '@/components/sections/home/BodyMap.astro';               // (ซ่อน) ภาพร่างกาย
-import Shop from '@/components/sections/home/Shop.astro';                     // 8 เลือกชุด ใส่ตะกร้า (แทนรายการชุดในต้นแบบ เพราะต่อกับตะกร้าจริง)
-import MoreProducts from '@/components/sections/home/MoreProducts.astro';     // (ซ่อน) สินค้าอื่น
-import Articles from '@/components/sections/home/Articles.astro';             // 9 บทความ
-import Faq from '@/components/sections/home/Faq.astro';                       // คำถามที่พบบ่อย
+import Hero from '@/components/home/Hero.astro';                       // 1 ภาพหลัก
+import UnboxScene from '@/components/home/UnboxScene.astro';           // 2 แกะดูข้างใน → น้ำมัน 3 ชนิด
+import StoryTour from '@/components/home/StoryTour.astro';             // 4 เรื่องเล่า 4 บท: ข้าวสีนิล · งานวิจัย+รางวัล · 509 มก. · เหมาะกับใคร
+import IngredientWheel from '@/components/home/IngredientWheel.astro'; // 5 วงล้อ 9 สารสกัด
+import BloodFlow from '@/components/home/BloodFlow.astro';             // 6 เรื่องของไขมัน ฉากเส้นเลือด
+import Marquee from '@/components/home/Marquee.astro';                 // 7 แถบตัวหนังสือวิ่ง
+import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ระวังสินค้าปลอม เช็กของแท้ 7 จุด
+import ProductFacts from '@/components/home/ProductFacts.astro';       // 8 มาตรฐาน + ส่วนประกอบ วิธีทาน ข้อควรระวัง
+import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
+import BodyMap from '@/components/home/BodyMap.astro';                 //   (ซ่อน) ภาพร่างกาย
+import Shop from '@/components/home/Shop.astro';                       // 10 เลือกชุด ใส่ตะกร้า
+import MoreProducts from '@/components/home/MoreProducts.astro';       //   (ซ่อน) สินค้าอื่น
+import Articles from '@/components/home/Articles.astro';               // 11 บทความล่าสุด 3 เรื่อง
+import Faq from '@/components/home/Faq.astro';                         // 12 คำถามที่พบบ่อย
 ---
 <Base title="BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย" description="BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย" hideBuyBar bodyClass="page-home">
   <Hero />

@@ -1,7 +1,7 @@
 ---
 // ฉากเส้นเลือด (ภาพเส้นเลือดจากทีมดีไซน์ + ฉาก 3D ทับด้านบน)
 // - เครื่องที่ไหว: โหลด Three.js เมื่อฉากใกล้เข้าจอ (ไม่โหลดตอนเปิดหน้า) เม็ดเลือดแดงเป็นโมเดล 3D จานเว้าสองด้าน
-//   มี LDL / HDL / ไตรกลีเซอไรด์ ลอยปนอยู่ (src/components/three/bloodScene.ts)
+//   มี LDL / HDL / ไตรกลีเซอไรด์ ลอยปนอยู่ (src/scenes/bloodScene.ts)
 // - เครื่องสเปกต่ำ / ไม่มี WebGL: เม็ดเลือดแบบ 2D บน canvas (แบบเดิมของทีมดีไซน์)
 // - แตะแถบด้านล่างภาพ หรือแตะอนุภาคในฉาก: อันที่เลือกสว่างขึ้น มีวงแหวนป้ายชื่อตาม และการ์ดอธิบายพร้อมภาพประกอบเปลี่ยน
 //   แตะที่ว่างในภาพ = เลือดไหลเร็วขึ้นครู่หนึ่ง · วาดเฉพาะตอนอยู่บนจอ · ลดการเคลื่อนไหว = ภาพนิ่ง
@@ -100,7 +100,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
 </section>
 
 <script>
-  import type { Mode } from '@/components/three/bloodScene';
+  import type { Mode } from '@/scenes/bloodScene';
   const sec = document.querySelector<HTMLElement>('[data-flow]');
   const band = sec?.querySelector<HTMLElement>('.band');
   if (sec && band) {
@@ -151,7 +151,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       arm();
     });
     const boot = async () => {
-      const { createBloodFlat } = await import('@/components/three/bloodFlat');
+      const { createBloodFlat } = await import('@/scenes/bloodFlat');
       const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, still, onFocus: focusRing });
       flat.setMode(mode); scene = flat; (band as HTMLElement & { _blood?: unknown })._blood = flat; anim = flat; band.classList.add('flat');
       if (visible) flat.start();
@@ -164,7 +164,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       try {
         // สร้างฉาก 3D (หนัก ~0.1–0.5 วิ บนมือถือ) ตอนผู้ใช้หยุดเลื่อนเท่านั้น: เดิมสร้างทันทีตอนเลื่อนผ่านฉากเรื่องเล่าด้านบน
         // ทำให้จอค้างกลางการเลื่อน · ระหว่างรอ ฉากสำรอง (รูปจากฉาก 3D) แสดงอยู่แล้ว หน้าตาเหมือนกัน
-        const [{ createBloodScene }] = await Promise.all([import('@/components/three/bloodScene'), scrollIdle()]);
+        const [{ createBloodScene }] = await Promise.all([import('@/scenes/bloodScene'), scrollIdle()]);
         const s3 = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, still, onFocus: focusRing });
         // รอ shader เตรียมเสร็จ (ไม่บล็อกจอ) ก่อนสลับ · กันค้างไว้ไม่เกิน 4 วิ
         await Promise.race([s3.ready, new Promise((r) => setTimeout(r, 4000))]);

@@ -6,10 +6,10 @@ import { createHash } from 'node:crypto';
 // --vh = 1% ของความสูงจอ (ดูคำอธิบายใน layouts/Base.astro)
 export const vhScript = "(function(){var d=document.documentElement,w=0;function f(){if(innerWidth===w)return;w=innerWidth;d.style.setProperty('--vh',innerHeight/100+'px')}f();addEventListener('resize',f,{passive:true})})()";
 
-// วิดีโอเปิดหน้า: ตั้งความสูงฉากค้างจอก่อนวาดหน้า (ดู sections/home/Hero.astro)
+// วิดีโอเปิดหน้า: ตั้งความสูงฉากค้างจอก่อนวาดหน้า (ดู src/components/home/Hero.astro)
 export const heroScrubScript = "(function(){var s=document.querySelector('[data-hero]');if(s&&s.hasAttribute('data-scrub')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)s.classList.add('scrub')})()";
 
-// ฉากแกะกล่อง: ใส่ .anim ทันทีที่ HTML ส่วนนี้มาถึง ภาพแรกเป็นฉากกล่อง (ภาพกล่อง 3D) เลย ไม่โผล่ภาพนิ่งก่อน (ดู sections/design/UnboxScene.astro)
+// ฉากแกะกล่อง: ใส่ .anim ทันทีที่ HTML ส่วนนี้มาถึง ภาพแรกเป็นฉากกล่อง (ภาพกล่อง 3D) เลย ไม่โผล่ภาพนิ่งก่อน (ดู src/components/home/UnboxScene.astro)
 export const unboxAnimScript = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.currentScript.parentElement.classList.add('anim')";
 
 // โหลดหน้าถัดไปล่วงหน้า (speculation rules)

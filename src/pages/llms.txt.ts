@@ -1,3 +1,4 @@
+// /llms.txt สรุปเว็บเป็นข้อความล้วนให้ AI อ่าน (สร้างจากข้อมูลสินค้า ส่วนผสม และบทความ)
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { product, store, SITE_URL } from '@/data/site';

@@ -1,3 +1,4 @@
+// ตั้งค่า "คลังเนื้อหา" ของ Astro: บอกว่าบทความอยู่ที่ src/content/articles/ และแต่ละบทต้องมีช่องข้อมูลอะไรบ้าง
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';

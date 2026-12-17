@@ -6,13 +6,13 @@
 
 | ส่วนใน wireframe | หน้าจอ | ไฟล์โค้ด | สถานะ |
 |---|---|---|---|
-| 1 แกะสินค้า 8 ขั้น | 1.1–1.8 | `src/components/_archive/Unbox.astro` | ตัวเล่นตามการเลื่อนพร้อมแล้ว ปุ่ม "ข้าม" และจุดบอกขั้นมีแล้ว รอโมเดลแกะกล่อง (ตอนนี้ใช้กล่องหมุนแทน) |
-| 2 ความเชื่อถือ | 2.1–2.4 | `src/components/_archive/Trust.astro` | กล่อง 3D หมุนได้ ใบตัวแทน รางวัลมีแล้ว รอจุดสังเกตของแท้ 3 ข้อ + รูปของแท้/ปลอม |
-| 3 ภาพร่างกาย 6 จุด | 3.0–3.6, 3.x, 3.y | `src/components/sections/home/BodyMap.astro` + `src/data/home.ts` | **ถูกซ่อนไว้** ดูข้อ 4 |
-| 4 รีวิวรวม + ลูกโลก | 4.1–4.4 | `src/components/_archive/Reviews.astro` | โครงพร้อม รอตัวเลขจริงและรีวิวที่ลูกค้ายินยอม |
-| 5 สั่งซื้อ | 5.1–5ค.3 | `src/components/_archive/Order.astro`, `src/pages/cart.astro`, `src/pages/checkout.astro`, `src/lib/cart.ts` | เลือกชุด → ตะกร้าใช้ได้จริง หน้าชำระเงินมี 3 วิธี แต่ยังไม่ส่งออเดอร์ (รอเลือก gateway) |
-| 6 สินค้าอื่น | 6.1–6.3 | `src/components/sections/home/MoreProducts.astro` | ซ่อนไว้จนกว่าจะมีรายการ |
-| 7 บทความ | 7.1–7.3 | `src/components/sections/home/Articles.astro`, `src/pages/articles/` | ใช้ได้แล้ว |
+| 1 แกะสินค้า 8 ขั้น | 1.1–1.8 | `src/components/home/Hero.astro` + `src/components/home/UnboxScene.astro` | ใช้ฉากแกะกล่องจากทีมดีไซน์แทนแล้ว (ตัวเล่นแบบ wireframe เดิมลบออก 17 ธ.ค. 2569 ดูในประวัติ git) |
+| 2 ความเชื่อถือ | 2.1–2.4 | `src/components/home/GenuineSteps.astro` | ใช้ฉากเช็กของแท้ 7 จุดจากทีมดีไซน์แทนแล้ว |
+| 3 ภาพร่างกาย 6 จุด | 3.0–3.6, 3.x, 3.y | `src/components/home/BodyMap.astro` + `src/data/home.ts` | **ถูกซ่อนไว้** ดูข้อ 4 |
+| 4 รีวิวรวม + ลูกโลก | 4.1–4.4 | `src/components/home/ReviewGlobe.astro` | ใช้ลูกโลกรีวิวแทนแล้ว |
+| 5 สั่งซื้อ | 5.1–5ค.3 | `src/components/home/Shop.astro`, `src/pages/cart.astro`, `src/pages/checkout.astro`, `src/lib/cart.ts` | เลือกชุด → ตะกร้าใช้ได้จริง หน้าชำระเงินมี 3 วิธี แต่ยังไม่ส่งออเดอร์ (รอเลือก gateway) |
+| 6 สินค้าอื่น | 6.1–6.3 | `src/components/home/MoreProducts.astro` | ซ่อนไว้จนกว่าจะมีรายการ |
+| 7 บทความ | 7.1–7.3 | `src/components/home/Articles.astro`, `src/pages/articles/` | ใช้ได้แล้ว |
 
 ส่วนที่โค้ดมีแต่ wireframe ไม่มี:
 - หัวข้อ H1 สั้นๆ เหนือฉาก 3D: จำเป็นต่อ SEO ดีไซน์ย้ายไปวางบนฉากได้ แต่ต้องเป็นตัวหนังสือจริง
@@ -72,7 +72,7 @@
 
 ## 7. ไฟล์ดีไซน์ "Website Beta Oil.pdf" (16 ธ.ค. 2569) ใส่แล้ว
 
-หน้าแรกทำตามไฟล์นี้แล้ว (`src/pages/index.astro` + `src/components/sections/home/`) รูปตัดมาจากไฟล์ดีไซน์โดยลบตัวหนังสือออก แล้ววางตัวหนังสือจริงแทน เพื่อให้ Google/AI อ่านได้ และแก้คำได้โดยไม่ต้องทำรูปใหม่ รูปอยู่ที่ `public/images/d/` (ดึงใหม่ได้ด้วยวิธีเดียวกันถ้าดีไซน์เปลี่ยน)
+หน้าแรกทำตามไฟล์นี้แล้ว (`src/pages/index.astro` + `src/components/home/`) รูปตัดมาจากไฟล์ดีไซน์โดยลบตัวหนังสือออก แล้ววางตัวหนังสือจริงแทน เพื่อให้ Google/AI อ่านได้ และแก้คำได้โดยไม่ต้องทำรูปใหม่ รูปอยู่ที่ `public/images/d/` (ดึงใหม่ได้ด้วยวิธีเดียวกันถ้าดีไซน์เปลี่ยน)
 
 สิ่งที่เปลี่ยนจากดีไซน์ และเหตุผล:
 

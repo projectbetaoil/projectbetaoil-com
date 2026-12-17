@@ -2,7 +2,7 @@
 // ลูกโลกรีวิว "ดูแลมาแล้วทั่วไทย" (ย้ายจากเว็บแยกที่ทีมทำ betaoil-review-globe.vercel.app มาเป็นส่วนหนึ่งของเว็บเรา)
 // - HTML ส่วนหัว ปุ่มกรอง กล่องการ์ด อยู่ในหน้าเลย ส่วนแผนที่ (MapLibre ~230 KB gzip + ข้อมูลรีวิว) โหลดเมื่อเลื่อนใกล้ถึงหรือเครื่องว่าง
 // - แผนที่ใช้ข้อมูลในเว็บเราเองทั้งหมด ไม่เรียกเซิร์ฟเวอร์แผนที่ภายนอก
-// - ข้อมูลและสวิตช์ซ่อนเรื่องสุขภาพ: src/data/reviewGlobe.ts · ตัวแผนที่: src/components/globe/reviewGlobe.ts
+// - ข้อมูลและสวิตช์ซ่อนเรื่องสุขภาพ: src/data/reviewGlobe.ts · ตัวแผนที่: src/scenes/reviewGlobe.ts
 import { reviewFilters, reviewCases, filterOf, ALL } from '@/data/reviewGlobe';
 interface Props { id?: string; heading?: 'h1' | 'h2'; full?: boolean } // full: แผนที่เต็มจอ (หน้า /reviews/)
 const { id = 'reviews', heading = 'h2', full = false } = Astro.props;
@@ -77,7 +77,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     const io = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      import('@/components/globe/reviewGlobe')
+      import('@/scenes/reviewGlobe')
         .then((m) => m.mountReviewGlobe(root))
         .catch(() => root.classList.add('is-failed'));
     }, { rootMargin: '150% 0px' });
