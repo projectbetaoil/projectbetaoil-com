@@ -49,7 +49,7 @@ function studio() {
 function boardTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d')!;
-  x.fillStyle = '#e4ddcf'; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = '#ddd4c3'; x.fillRect(0, 0, 128, 128);
   let s = 3; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${r() < 0.5 ? '255,255,250' : '150,135,110'},${0.05 + r() * 0.08})`; x.fillRect(r() * 128, r() * 128, 1 + r() * 3, 1); }
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
@@ -115,7 +115,9 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   const hole = new MeshBasicMaterial({ visible: false });
   const board = new MeshStandardMaterial({ map: boardTexture(), roughness: 0.92, metalness: 0, side: DoubleSide });
   const cut = new MeshStandardMaterial({ color: '#f4f0e6', roughness: 0.85 });   // ขอบกระดาษที่ตัด (สีขาว)
-  const mats: Material[] = [hole, print(left), print(top), print(bottom), frontMat, print(back)];
+  const rightMat = print(right, { clearcoat: 0.45 });
+  // ด้านขวา (ฝา): ตอนปิดใช้ผิวของตัวกล่องเอง (ขอบมนต่อเนื่อง ไม่มีขอบกระดาษโผล่) ตอนเปิดค่อยสลับเป็นฝาแยกชิ้นที่พับได้
+  const mats: Material[] = [rightMat, print(left), print(top), print(bottom), frontMat, print(back)];
 
   // ---------- ตัวกล่อง ----------
   const rig = new Group();          // ทั้งหมดในหน่วย "ความกว้างกล่อง = 1" แล้วขยายเป็น px ตอน resize
@@ -123,7 +125,7 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   const shell = new Mesh(new RoundedBoxGeometry(1, HB, DB, 3, 0.0065), mats);
   // ด้านในกล่อง (มองเห็นตอนฝาเปิด)
   const innerShell = new Mesh(new BoxGeometry(1 - 2 * T, HB - 2 * T, DB - 2 * T), [hole, board, board, board, board, board]);
-  innerShell.material = innerShell.material.map((m) => (m === hole ? hole : new MeshStandardMaterial({ map: (board.map as Texture), roughness: 0.92, side: BackSide })));
+  innerShell.material = innerShell.material.map((m) => (m === hole ? hole : new MeshStandardMaterial({ map: (board.map as Texture), color: '#8f887c', roughness: 0.92, side: BackSide })));   // ด้านในกล่องแสงเข้าน้อย: มืดลง
   // ขอบปากกล่อง: แถบกระดาษขาวบางๆ รอบช่องเปิด
   const rimShape = new Shape().moveTo(-DB / 2, -HB / 2).lineTo(DB / 2, -HB / 2).lineTo(DB / 2, HB / 2).lineTo(-DB / 2, HB / 2).closePath();
   rimShape.holes.push(new Path().moveTo(-DB / 2 + T, -HB / 2 + T).lineTo(-DB / 2 + T, HB / 2 - T).lineTo(DB / 2 - T, HB / 2 - T).lineTo(DB / 2 - T, -HB / 2 + T).closePath());
@@ -134,7 +136,7 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   // ฝาข้าง (บานพับที่ขอบหลัง) + ลิ้นเสียบที่ปลายฝา
   const flap = new Group();
   flap.position.set(0.5, 0, -DB / 2);
-  const lid = new Mesh(new BoxGeometry(T, HB - 0.002, DB), [print(right, { clearcoat: 0.45 }), board, cut, cut, cut, cut]);
+  const lid = new Mesh(new BoxGeometry(T, HB - 0.002, DB), [rightMat, new MeshStandardMaterial({ map: board.map, color: '#cfc8bb', roughness: 0.9 }), cut, cut, cut, cut]);
   lid.position.set(T / 2, 0, DB / 2);
   const tongueShape = new Shape();   // ลิ้นเสียบ ปลายมนแบบกล่องยาจริง
   const tw = HB * 0.92, tl = 0.085, cr = 0.03;
@@ -204,6 +206,10 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
     rig.scale.setScalar(W * p.scale);
     rig.rotation.set(-p.rx * D2R, p.ry * D2R, 0, 'XYZ');   // CSS rotateX(a) rotateY(b): แกน y ของ CSS ชี้ลง จึงกลับเครื่องหมาย X
     flap.rotation.y = p.open * 102 * D2R;
+    const opened = p.open > 0.002;
+    mats[0] = opened ? hole : rightMat;
+    flap.visible = rim.visible = innerShell.visible = opened || p.inner;
+    for (const { g } of dust) g.visible = opened;
     const sp = Math.min(1, p.open * 1.6);
     for (const { g, side } of dust) g.rotation.z = side * sp * 0.62;   // ดีดออก ~35°
     inner.visible = p.inner;
