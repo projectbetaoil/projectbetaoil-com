@@ -139,14 +139,17 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   const lid = new Mesh(new BoxGeometry(T, HB - 0.002, DB), [rightMat, new MeshStandardMaterial({ map: board.map, color: '#cfc8bb', roughness: 0.9 }), cut, cut, cut, cut]);
   lid.position.set(T / 2, 0, DB / 2);
   const tongueShape = new Shape();   // ลิ้นเสียบ ปลายมนแบบกล่องยาจริง
-  const tw = HB * 0.92, tl = 0.085, cr = 0.03;
+  const tw = HB * 0.78, tl = 0.085, cr = 0.03;   // ลิ้นแคบกว่าช่อง ไม่ชนปีกกันฝุ่น
   tongueShape.moveTo(-tw / 2, 0).lineTo(tw / 2, 0).lineTo(tw / 2, tl - cr).quadraticCurveTo(tw / 2, tl, tw / 2 - cr, tl)
     .lineTo(-tw / 2 + cr, tl).quadraticCurveTo(-tw / 2, tl, -tw / 2, tl - cr).closePath();
   const tongue = new Mesh(new ShapeGeometry(tongueShape, 6), board);
   // วางลิ้นที่ปลายฝา (z = DB) พับเข้าด้านในกล่อง (ไปทาง -x) ชิดผนังหน้า
   tongue.rotation.z = Math.PI / 2;
-  tongue.position.set(0, 0, DB - 1.6 * T);
-  flap.add(lid, tongue);
+  // บานพับของลิ้นอยู่ที่ปลายฝา: ลิ้นงอตามจังหวะเปิด ไม่ให้ทะลุผนังหน้ากล่อง (ดู render())
+  const tongueHinge = new Group();
+  tongueHinge.position.set(0, 0, DB - 1.6 * T);
+  tongueHinge.add(tongue);
+  flap.add(lid, tongueHinge);
   rig.add(flap);
 
   // ปีกกันฝุ่นบน/ล่าง: ติดที่ขอบบน-ล่างของปากกล่อง ปกติพับปิดปากกล่องอยู่ใต้ฝา พอฝาเปิดจะดีดออกมานิดหน่อย
@@ -205,12 +208,17 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
     lastKey = key;
     rig.scale.setScalar(W * p.scale);
     rig.rotation.set(-p.rx * D2R, p.ry * D2R, 0, 'XYZ');   // CSS rotateX(a) rotateY(b): แกน y ของ CSS ชี้ลง จึงกลับเครื่องหมาย X
-    flap.rotation.y = p.open * 102 * D2R;
+    const th = p.open * 102;
+    flap.rotation.y = th * D2R;
+    // ลิ้นเสียบ: ช่วงแรกลิ้นยังค้างในกล่อง ค่อยๆ ไถลออกขนานผนัง (ไม่ทะลุผนังหน้า) พ้นปากกล่องแล้วค่อยกางเกือบตรง
+    const tu = Math.min(1, Math.max(0, (th - 56) / 46));
+    tongueHinge.rotation.y = (th <= 56 ? -th : -56 + (70 + 56) * tu * tu * (3 - 2 * tu)) * D2R;
     const opened = p.open > 0.002;
     mats[0] = opened ? hole : rightMat;
     flap.visible = rim.visible = innerShell.visible = opened || p.inner;
     for (const { g } of dust) g.visible = opened;
-    const sp = Math.min(1, p.open * 1.6);
+    // ปีกกันฝุ่นดีดออกหลังฝาพ้นแนวหลังกล่องแล้ว (ฝาเกิน 90°) ไม่ให้ปีกชนฝา
+    const so = Math.min(1, Math.max(0, (p.open - 0.88) / 0.12)), sp = so * so * (3 - 2 * so);
     for (const { g, side } of dust) g.rotation.z = side * sp * 0.62;   // ดีดออก ~35°
     inner.visible = p.inner;
     inner.position.x = (0.5 + LEN / 2 - 0.012) * p.slide;
