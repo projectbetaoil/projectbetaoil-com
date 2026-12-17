@@ -1,0 +1,161 @@
+---
+// ท้ายหน้าสินค้า: เรื่องจากลูกค้า (รูป+จังหวัด) · สั่งซื้อง่าย 3 ขั้น · การจัดส่ง/คืนสินค้า/ข้อมูลส่วนตัว · คำถามที่พบบ่อย · ปุ่มสั่งซื้อปิดท้าย
+// ⚠ กฎ อย.: ส่วนรีวิวในหน้านี้แสดงแค่รูป จำนวนคน และจังหวัด ไม่แสดงอาการ/ชื่อโรค/คำพูดเรื่องสุขภาพ (อ่านเต็มได้ที่ /reviews/)
+//   ไม่ใส่ดาวหรือคะแนนรีวิว · ไม่บอกระยะเวลา/ค่าส่งจนกว่าร้านจะยืนยัน (หน้า /shipping/ /returns/ ยังรอข้อมูล)
+import Icon from '@/components/ui/Icon.astro';
+import Disclaimer from '@/components/ui/Disclaimer.astro';
+import { brand, product } from '@/data/site';
+import { faq } from '@/data/faq';
+import { reviewCases } from '@/data/reviewGlobe';
+
+const withPhoto = reviewCases.filter((c) => !c.nophoto);
+const provinces = new Set(reviewCases.map((c) => c.province));
+const faces = withPhoto.slice(0, 7);
+const topProv = [...provinces].slice(0, 8);
+// คำถามที่ช่วยตัดสินใจซื้อก่อน แล้วตามด้วยข้อมูลสินค้า (ไม่เอาคำตอบที่ยังรอข้อมูล และคำถามเรื่องไขมัน)
+const order = ['ต้องสมัคร', 'เก็บเงินปลายทาง', '1 กล่องมีกี่', 'รับประทานอย่างไร', 'ใครไม่ควร', 'ร่วมกับยา', 'ตรวจสอบเลข อย.', 'ฮาลาล', 'อายุกี่ปี', 'ผลิตที่ไหน'];
+const qs = order.map((k) => faq.find((f) => f.q.includes(k))).filter((f): f is (typeof faq)[number] => !!f && !f.a.startsWith('รอข้อมูล') && !f.q.includes('ไขมัน'));
+const steps = [
+  { icon: 'shopping-bag', t: 'เลือกชุด ใส่ตะกร้า', s: 'เลือกจำนวนกล่องที่ต้องการ' },
+  { icon: 'clipboard-list', t: 'กรอกชื่อและที่อยู่', s: 'ไม่ต้องสมัครสมาชิก' },
+  { icon: 'hand-coins', t: 'เลือกวิธีชำระเงิน', s: 'โอน/พร้อมเพย์ หรือเก็บเงินปลายทาง' },
+] as const;
+---
+<section class="pm pm-proof" aria-labelledby="pm-proof">
+  <div class="proof">
+    <div class="faces" aria-hidden="true">
+      {faces.map((c, i) => <img src={`/images/reviews/pin/${c.id}.webp`} alt="" width="104" height="104" loading="lazy" decoding="async" style={`--i:${i}`} />)}
+      <span class="more">+{reviewCases.length - faces.length}</span>
+    </div>
+    <div class="proof-t">
+      <p class="pm-eyebrow">เรื่องจากลูกค้า</p>
+      <h2 id="pm-proof">ลูกค้า <b class="num">{reviewCases.length}</b> คน จาก <b class="num">{provinces.size}</b> จังหวัด เล่าประสบการณ์ไว้</h2>
+      <ul class="prov">{topProv.map((p) => <li><Icon name="map-pin" size={14} />{p}</li>)}<li class="etc">และอีก {provinces.size - topProv.length} จังหวัด</li></ul>
+      <a class="pm-btn ghost" href="/reviews/">อ่านเรื่องจากลูกค้า <Icon name="arrow-right" size={18} /></a>
+      <p class="note">ประสบการณ์ของแต่ละคนแตกต่างกัน</p>
+    </div>
+  </div>
+</section>
+
+<section class="pm" aria-labelledby="pm-how">
+  <header class="pm-head">
+    <p class="pm-eyebrow">สั่งซื้อง่าย</p>
+    <h2 id="pm-how">สั่งซื้อได้ใน 3 ขั้นตอน</h2>
+  </header>
+  <ol class="steps">
+    {steps.map((s, i) => (
+      <li>
+        <span class="st-n num">{i + 1}</span>
+        <span class="st-ic"><Icon name={s.icon} size={26} /></span>
+        <b>{s.t}</b><small>{s.s}</small>
+      </li>
+    ))}
+  </ol>
+  <ul class="assure">
+    <li><a href="/shipping/"><Icon name="truck" size={22} /><span><b>การจัดส่ง</b><small>วิธีจัดส่งและค่าส่ง</small></span><Icon name="chevron-right" size={20} /></a></li>
+    <li><a href="/returns/"><Icon name="undo-2" size={22} /><span><b>การคืนสินค้า</b><small>เงื่อนไขการคืนและเปลี่ยน</small></span><Icon name="chevron-right" size={20} /></a></li>
+    <li><a href="/privacy/"><Icon name="shield-check" size={22} /><span><b>ข้อมูลส่วนตัวของคุณ</b><small>อ่านนโยบายความเป็นส่วนตัว (PDPA)</small></span><Icon name="chevron-right" size={20} /></a></li>
+  </ul>
+</section>
+
+<section class="pm" aria-labelledby="pm-faq">
+  <header class="pm-head">
+    <p class="pm-eyebrow">ก่อนตัดสินใจ</p>
+    <h2 id="pm-faq">คำถามที่พบบ่อย</h2>
+  </header>
+  <div class="faq">
+    {qs.map((f) => (
+      <details>
+        <summary><span>{f.q}</span><i aria-hidden="true"></i></summary>
+        <p>{f.a}</p>
+      </details>
+    ))}
+  </div>
+  <p class="faq-more">ไม่เจอคำตอบ? <a href="/faq/">ดูคำถามทั้งหมด</a> หรือ <a href={brand.line.url} rel="noopener">ถามเราทาง LINE</a></p>
+</section>
+
+<section class="pm-end" aria-labelledby="pm-end">
+  <picture>
+    <source type="image/avif" srcset="/images/product/box-3-hero-480.avif" />
+    <img src="/images/product/box-3-hero-480.webp" alt="" width="480" height="480" loading="lazy" decoding="async" />
+  </picture>
+  <div>
+    <h2 id="pm-end">พร้อมสั่ง {product.name.split(' ')[0]} แล้วหรือยัง</h2>
+    <p>เลือกจำนวนกล่องที่ต้องการ ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก</p>
+    <div class="end-btns">
+      <a class="pm-btn" href="#buy" data-goto-buy><Icon name="shopping-bag" size={20} />เลือกชุดและสั่งซื้อ</a>
+      <a class="pm-btn ghost" href={brand.line.url} rel="noopener"><Icon name="message-circle" size={20} />ถามทาง LINE</a>
+    </div>
+  </div>
+</section>
+
+<Disclaimer />
+
+<style>
+  .pm { margin: 0 0 clamp(48px, 7vw, 80px); }
+  .pm-head { margin-bottom: 18px; }
+  .pm-eyebrow { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--oil); }
+  .pm h2, .pm-end h2 { margin: 0; font-size: var(--size-h2); line-height: 1.25; text-wrap: balance; }
+  .num { font-variant-numeric: tabular-nums; }
+  .pm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 24px; border-radius: 999px; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; box-shadow: 0 8px 20px rgb(240 138 36 / .3); transition: transform .15s ease; }
+  .pm-btn.ghost { background: #fff; color: var(--color-brand); border: 1.5px solid #e2cfae; box-shadow: none; }
+  .pm-btn:active { transform: scale(.97); }
+
+  /* เรื่องจากลูกค้า */
+  .proof { display: grid; gap: 20px; padding: clamp(22px, 4vw, 40px); border-radius: 28px; background: linear-gradient(150deg, #3b2314, #5d3b1e 70%, #7a5226); color: #fff; overflow: hidden; }
+  .proof .pm-eyebrow { color: #f0c977; }
+  .proof h2 { color: #fff; }
+  .proof h2 b { color: #f7c768; }
+  .faces { display: flex; align-items: center; padding-left: 12px; }
+  .faces img, .faces .more { flex: none; width: 52px; height: 52px; margin-left: -12px; border-radius: 50%; border: 3px solid #5a3a1e; object-fit: cover; background: #7a5226; }
+  .faces .more { display: grid; place-items: center; background: #f0c977; color: #3b2314; font-weight: 700; font-size: 15px; }
+  .prov { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; padding: 0; }
+  .prov li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; background: rgb(255 255 255 / .1); font-size: 14px; }
+  .prov li.etc { background: none; color: #e6cfa6; }
+  .proof .note { margin: 10px 0 0; font-size: 13px; color: #d9c3a0; }
+  @media (min-width: 900px) {
+    .proof { grid-template-columns: 340px 1fr; align-items: center; gap: 40px; }
+    .faces { display: grid; grid-template-columns: repeat(4, 76px); gap: 12px; padding: 0; justify-content: center; }
+    .faces img, .faces .more { width: 76px; height: 76px; margin: 0; }
+    .faces img:nth-child(2n) { transform: translateY(18px); }
+  }
+
+  /* 3 ขั้นตอน */
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
+  .steps li { position: relative; display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 16px; align-items: center; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+  .st-n { position: absolute; top: 10px; right: 14px; font-size: 36px; font-weight: 800; line-height: 1; color: #ecdcc0; }
+  .st-ic { grid-row: span 2; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: #fff; color: var(--oil); box-shadow: inset 0 0 0 1px #efdcb9; }
+  .steps b { font-size: 18px; line-height: 1.3; }
+  .steps small { font-size: 15px; color: var(--muted); }
+  @media (min-width: 820px) { .steps { grid-template-columns: repeat(3, 1fr); } .steps li { grid-template-columns: 1fr; justify-items: start; row-gap: 6px; padding: 22px; } .st-ic { grid-row: auto; margin-bottom: 6px; } }
+  .assure { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+  @media (min-width: 820px) { .assure { grid-template-columns: repeat(3, 1fr); } }
+  .assure a { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border-radius: 18px; background: #fff; border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .2s; }
+  .assure a:hover { border-color: var(--oil); }
+  .assure a > :global(svg:first-child) { flex: none; color: #1f8a4c; }
+  .assure a > :global(svg:last-child) { flex: none; margin-left: auto; color: var(--muted); }
+  .assure b { display: block; font-size: 16px; }
+  .assure small { display: block; font-size: 14px; color: var(--muted); }
+
+  /* คำถามที่พบบ่อย */
+  .faq { display: grid; gap: 10px; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; background: #fff; padding: 0; transition: border-color .2s, box-shadow .2s; }
+  .faq details[open] { border-color: #e2cfae; box-shadow: 0 10px 26px -16px rgb(59 35 20 / .35); }
+  .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 14px 18px; font-size: 17px; font-weight: 600; line-height: 1.45; cursor: pointer; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary i { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--card); }
+  .faq summary i::before, .faq summary i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; border-radius: 2px; background: var(--oil); transition: transform .25s ease; }
+  .faq summary i::after { transform: rotate(90deg); }
+  .faq details[open] summary i::after { transform: rotate(0); }
+  .faq p { margin: 0; padding: 0 18px 18px; font-size: 16px; line-height: 1.7; color: #4a3a2c; }
+  .faq-more { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+
+  /* ปิดท้าย */
+  .pm-end { display: grid; gap: 8px; align-items: center; margin: 0 0 32px; padding: 20px clamp(20px, 4vw, 48px) 28px; border-radius: 28px; background: radial-gradient(80% 90% at 20% 40%, #fffaf0, #f6e4c0 70%, #efd29f); text-align: center; }
+  .pm-end picture { justify-self: center; width: min(260px, 70%); }
+  .pm-end img { width: 100%; height: auto; }
+  .pm-end p { margin: 8px 0 18px; font-size: 17px; color: #5b4a3c; }
+  .end-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  @media (min-width: 820px) { .pm-end { grid-template-columns: 300px 1fr; text-align: left; gap: 32px; } .pm-end picture { width: 100%; } .end-btns { justify-content: flex-start; } }
+  @media (prefers-reduced-motion: reduce) { .faq summary i::after { transition: none; } }
+</style>

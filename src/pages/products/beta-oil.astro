@@ -4,10 +4,9 @@ import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import ProductHero from '@/components/product/ProductHero.astro';
 import ProductDetails from '@/components/product/ProductDetails.astro';
-import Disclaimer from '@/components/ui/Disclaimer.astro';
+import ProductMore from '@/components/product/ProductMore.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { brand, product, SITE_URL } from '@/data/site';
-import { faq } from '@/data/faq';
 
 const url = `${SITE_URL}/products/beta-oil/`;
 const priced = product.packs.filter((p) => p.price !== null);
@@ -37,14 +36,7 @@ const productLd = {
   <ProductHero />
   <div class="wrap">
     <ProductDetails />
-    <section class="prose">
-      <h2>รีวิวจากลูกค้า</h2>
-      <p>ยังไม่มีรีวิวที่แสดงบนหน้านี้ <a href="/reviews/">ดูหน้ารีวิว</a></p>
-
-      <h2>คำถามที่พบบ่อยเกี่ยวกับ BetaOil</h2>
-      {faq.filter((f) => !f.q.includes('ไขมัน')).map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
-      <Disclaimer />
-    </section>
+    <ProductMore />
   </div>
 </Base>
 

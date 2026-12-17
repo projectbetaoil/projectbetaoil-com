@@ -1,5 +1,6 @@
 ---
-// ส่วนล่างหน้าสินค้า: การ์ดข้อมูลสินค้า + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วนตามน้ำหนัก + การ์ดแยกกลุ่ม) + วิธีทาน/เก็บรักษา/ผู้ผลิต
+// ส่วนล่างหน้าสินค้า: ส่วนผสมหลัก 4 อย่าง (ภาพใหญ่) + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วน + รายการเต็มแบบกดเปิด)
+//   + วิธีทาน/เก็บรักษา + ข้อมูลตามฉลาก (อย. ขนาดบรรจุ ผู้ผลิต มาตรฐาน)
 // ข้อมูลทั้งหมดมาจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ห้ามเขียนผลต่อร่างกายในส่วนนี้
 import Icon from '@/components/ui/Icon.astro';
 import { store, product } from '@/data/site';
@@ -33,34 +34,29 @@ const MAX = Math.max(...groups.flatMap((g) => g.items.map((i) => i.mg))); // แ
 const actives = groups.filter((g) => g.key !== 'shell').reduce((s, g) => s + sum(g), 0);
 const activeCount = groups.filter((g) => g.key !== 'shell').reduce((s, g) => s + g.items.length, 0);
 const adPending = product.adLicense.startsWith('รอข้อมูล');
+const itemCount = groups.reduce((s, g) => s + g.items.length, 0);
+// ส่วนผสมหลัก (ภาพจากทีมดีไซน์ public/images/design/ingredients/<slug>.webp พื้นโปร่งใส)
+const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((slug) => ingredients.find((x) => x.slug === slug)!);
 ---
-<section class="pd" aria-labelledby="pd-info">
+<section class="pd" aria-labelledby="pd-key">
   <header class="pd-head">
-    <p class="pd-eyebrow">ข้อมูลตามฉลาก</p>
-    <h2 id="pd-info">ข้อมูลสินค้า</h2>
+    <p class="pd-eyebrow">ส่วนผสมหลัก</p>
+    <h2 id="pd-key">น้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</h2>
   </header>
-  <ul class="specs">
-    <li class="spec spec-fda">
-      <span class="ic"><Icon name="badge-check" size={22} /></span>
-      <span class="k">เลขสารบบอาหาร (อย.)</span>
-      <span class="v num">{product.fdaNumber}</span>
-      <a class="lnk" href="/certifications/">ดูมาตรฐานและใบอนุญาต <Icon name="arrow-right" size={14} /></a>
-    </li>
-    <li class="spec">
-      <span class="ic"><Icon name="package" size={22} /></span>
-      <span class="k">ขนาดบรรจุ</span>
-      <span class="v">{product.packSize}</span>
-    </li>
-    <li class="spec">
-      <span class="ic"><Icon name="file-text" size={22} /></span>
-      <span class="k">ใบอนุญาตโฆษณา</span>
-      {adPending ? <span class="v"><span class="todo">{product.adLicense.replace('รอข้อมูล: ', 'รอข้อมูล · ')}</span></span> : <span class="v">{product.adLicense}</span>}
-    </li>
-    <li class="spec">
-      <span class="ic"><Icon name="store" size={22} /></span>
-      <span class="k">จำหน่ายโดย</span>
-      <span class="v">{store.name}<small>{store.role}</small></span>
-    </li>
+  <ul class="keys">
+    {keys.map((k, i) => (
+      <li class={`key key-${k.slug}`}>
+        <a href={`/ingredients/${k.slug}/`}>
+          <picture>
+            <source type="image/avif" srcset={`/images/design/ingredients/${k.slug}.avif 320w, /images/design/ingredients/${k.slug}@3x.avif 480w`} sizes="(min-width: 960px) 260px, 46vw" />
+            <img src={`/images/design/ingredients/${k.slug}.webp`} srcset={`/images/design/ingredients/${k.slug}.webp 320w, /images/design/ingredients/${k.slug}@3x.webp 480w`} sizes="(min-width: 960px) 260px, 46vw" alt="" width="320" height="350" loading="lazy" decoding="async" />
+          </picture>
+          <span class="k-mg"><b class="num">{k.mg}</b> มก.</span>
+          <span class="k-n">{k.short}<Icon name="arrow-right" size={16} /></span>
+          <span class="k-f">จาก{k.from}</span>
+        </a>
+      </li>
+    ))}
   </ul>
 </section>
 
@@ -94,6 +90,8 @@ const adPending = product.adLicense.startsWith('รอข้อมูล');
     </ul>
   </div>
 
+  <details class="all">
+    <summary><span>ดูส่วนผสมทั้งหมดตามฉลาก <b>{itemCount} รายการ</b></span><Icon name="chevron-down" size={22} /></summary>
   <div class="groups">
     {groups.map((g) => (
       <article class={`grp grp-${g.key}`} id={`g-${g.key}`} style={`--c:${g.color}`}>
@@ -121,6 +119,7 @@ const adPending = product.adLicense.startsWith('รอข้อมูล');
       </article>
     ))}
   </div>
+  </details>
   <p class="cap"><Icon name="info" size={16} /> รวม {TOTAL} มก. ต่อแคปซูล · ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · แถบสีเทียบกับส่วนผสมที่มากที่สุด ({MAX} มก.)</p>
 </section>
 
@@ -131,28 +130,35 @@ const adPending = product.adLicense.startsWith('รอข้อมูล');
   </header>
   <div class="care">
     <article class="cc cc-dose">
-      <span class="ic"><Icon name="pill" size={24} /></span>
-      <h3>วิธีรับประทาน</h3>
-      <p>{product.dosage}</p>
+      <span class="ic"><Icon name="pill" size={26} /></span>
+      <div><h3>วิธีรับประทาน</h3><p>{product.dosage}</p></div>
     </article>
     <article class="cc">
-      <span class="ic"><Icon name="sun" size={24} /></span>
-      <h3>การเก็บรักษา</h3>
-      <p>{product.storage}</p>
-    </article>
-    <article class="cc">
-      <span class="ic"><Icon name="factory" size={24} /></span>
-      <h3>แหล่งผลิต</h3>
-      <p>ผลิตโดย {product.manufacturer.name} {product.manufacturer.address} · {product.origin}</p>
-    </article>
-    <article class="cc cc-cert">
-      <span class="ic"><Icon name="award" size={24} /></span>
-      <h3>มาตรฐานโรงงานผู้ผลิต</h3>
-      <ul class="chips">{product.certifications.map((c) => <li><b>{c.name}</b>{c.detail !== 'โรงงานผู้ผลิต' && <small>{c.detail}</small>}</li>)}</ul>
-      <a class="lnk" href="/certifications/">ดูรายละเอียด <Icon name="arrow-right" size={14} /></a>
+      <span class="ic"><Icon name="sun" size={26} /></span>
+      <div><h3>การเก็บรักษา</h3><p>{product.storage}</p></div>
     </article>
   </div>
+
+  <h3 class="lbl-h" id="pd-info">ข้อมูลตามฉลาก</h3>
+  <dl class="lbl">
+    <div class="lbl-fda"><dt><Icon name="badge-check" size={20} />เลขสารบบอาหาร (อย.)</dt><dd class="num">{product.fdaNumber} <a class="lnk" href="/certifications/">ดูใบอนุญาต <Icon name="arrow-right" size={14} /></a></dd></div>
+    <div><dt><Icon name="package" size={20} />ขนาดบรรจุ</dt><dd>{product.packSize}</dd></div>
+    <div><dt><Icon name="factory" size={20} />ผู้ผลิต</dt><dd>{product.manufacturer.name} {product.manufacturer.address} · {product.origin}</dd></div>
+    <div><dt><Icon name="award" size={20} />มาตรฐานโรงงานผู้ผลิต</dt><dd><ul class="chips">{product.certifications.map((c) => <li><b>{c.name}</b>{c.detail !== 'โรงงานผู้ผลิต' && <small>{c.detail}</small>}</li>)}</ul></dd></div>
+    <div><dt><Icon name="store" size={20} />จำหน่ายโดย</dt><dd>{store.name} · {store.role}</dd></div>
+    <div><dt><Icon name="file-text" size={20} />ใบอนุญาตโฆษณา</dt><dd>{adPending ? <span class="todo">{product.adLicense.replace('รอข้อมูล: ', 'รอข้อมูล · ')}</span> : product.adLicense}</dd></div>
+  </dl>
 </section>
+
+<script>
+  // กดชื่อกลุ่มในแถบสี → เปิดรายการเต็มแล้วเลื่อนไปที่กลุ่มนั้น
+  const all = document.querySelector<HTMLDetailsElement>('details.all');
+  document.querySelectorAll<HTMLAnchorElement>('.legend a').forEach((a) => a.addEventListener('click', (e) => {
+    if (!all) return;
+    e.preventDefault(); all.open = true;
+    document.querySelector(a.hash)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }));
+</script>
 
 <style>
   .pd { margin: 0 0 clamp(48px, 7vw, 80px); }
@@ -164,26 +170,22 @@ const adPending = product.adLicense.startsWith('รอข้อมูล');
   .lnk:hover { text-decoration: underline; }
   .ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(145deg, #fff, #f6e7cd); color: var(--oil); box-shadow: inset 0 0 0 1px #efdcb9; }
 
-  /* ข้อมูลสินค้า */
-  .specs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: 1fr; }
-  .spec { display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
-  .spec .ic { grid-row: span 2; align-self: start; }
-  .spec .k { font-size: 14px; color: var(--muted); }
-  .spec .v { font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
-  .spec .v small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
-  .spec .todo { white-space: normal; font-weight: 500; font-size: 14px; }
-  .spec .lnk { grid-column: 2; margin-top: 4px; }
-  .spec-fda { background: linear-gradient(135deg, #3b2314, #5b3a1f); border-color: transparent; color: #fff; }
-  .spec-fda .k { color: #e6cfa6; }
-  .spec-fda .v { color: #fff; font-size: clamp(20px, 5vw, 26px); letter-spacing: .02em; }
-  .spec-fda .ic { background: rgba(255, 255, 255, .1); color: #f0c977; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }
-  .spec-fda .lnk { color: #f0c977; }
-  @media (min-width: 720px) {
-    .specs { grid-template-columns: repeat(3, 1fr); }
-    .spec-fda { grid-column: 1 / -1; grid-template-columns: 52px 1fr auto; padding: 22px 26px; }
-    .spec-fda .ic { width: 52px; height: 52px; }
-    .spec-fda .lnk { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
-    .spec { grid-template-columns: 44px 1fr; }
+  /* ส่วนผสมหลัก */
+  .keys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (min-width: 900px) { .keys { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
+  .key a { position: relative; display: grid; justify-items: center; text-align: center; gap: 2px; height: 100%; padding: 12px 12px 16px; border-radius: 24px; color: var(--ink); text-decoration: none; background: radial-gradient(90% 70% at 50% 35%, #fff, var(--kc, #fbf1dc) 80%); border: 1px solid #f0e2c8; transition: transform .25s ease, box-shadow .25s ease; }
+  .key-canola-oil { --kc: #fbf1c4; } .key-olive-oil { --kc: #eef0d2; } .key-rice-bran-oil { --kc: #f8ead2; } .key-rice-extract { --kc: #efe1e6; }
+  .key picture { display: block; width: 100%; max-width: 220px; aspect-ratio: 320 / 340; }
+  .key img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 16px rgb(90 60 10 / .18)); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+  .k-mg { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .k-mg b { font-size: 26px; color: var(--color-brand); }
+  .k-n { display: inline-flex; align-items: center; gap: 4px; font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .k-n :global(svg) { color: var(--oil); transition: transform .2s; }
+  .k-f { font-size: 14px; color: var(--muted); line-height: 1.4; }
+  @media (hover: hover) {
+    .key a:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -18px rgb(90 60 10 / .4); }
+    .key a:hover img { transform: scale(1.04) rotate(-1deg); }
+    .key a:hover .k-n :global(svg) { transform: translateX(3px); }
   }
 
   /* แคปซูลสัดส่วน */
@@ -257,19 +259,38 @@ const adPending = product.adLicense.startsWith('รอข้อมูล');
   .cap { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
   .cap :global(svg) { flex: none; margin-top: 3px; }
 
+  /* รายการเต็ม (กดเปิด) */
+  .all { margin-top: 16px; border: 0; padding: 0; }
+  .all > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 12px 20px; border-radius: 18px; background: #fff; border: 1.5px solid #e8d6b6; font-size: 17px; font-weight: 600; cursor: pointer; list-style: none; }
+  .all > summary::-webkit-details-marker { display: none; }
+  .all > summary b { color: var(--oil); }
+  .all > summary :global(svg) { flex: none; color: var(--oil); transition: transform .3s ease; }
+  .all[open] > summary :global(svg) { transform: rotate(180deg); }
+  .all > summary:hover { border-color: var(--oil); }
+
   /* วิธีทาน */
-  .care { display: grid; gap: 14px; grid-template-columns: 1fr; }
+  .care { display: grid; gap: 12px; grid-template-columns: 1fr; }
   @media (min-width: 720px) { .care { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 1080px) { .care { grid-template-columns: repeat(4, 1fr); } }
-  .cc { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
-  .cc h3 { margin: 6px 0 0; font-size: 18px; }
-  .cc p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink); }
+  .cc { display: flex; gap: 16px; align-items: flex-start; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+  .cc .ic { flex: none; width: 52px; height: 52px; border-radius: 16px; }
+  .cc h3 { margin: 0 0 4px; font-size: 19px; }
+  .cc p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
   .cc-dose { background: linear-gradient(160deg, #fff7e8, #f4dfb7); border-color: #ecd3a3; }
-  .cc-dose p { font-size: 17px; font-weight: 600; }
-  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips li { padding: 6px 10px; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-size: 14px; line-height: 1.3; }
-  .chips small { display: block; font-size: 12px; color: var(--muted); }
-  .cc .lnk { margin-top: auto; padding-top: 4px; }
+  .cc-dose p { font-weight: 600; }
+
+  /* ข้อมูลตามฉลาก */
+  .lbl-h { margin: 28px 0 10px; font-size: 19px; }
+  .lbl { margin: 0; display: grid; grid-template-columns: 1fr; border-radius: 20px; border: 1px solid var(--line); background: #fff; overflow: hidden; }
+  @media (min-width: 900px) { .lbl { grid-template-columns: 1fr 1fr; } .lbl > div:nth-child(odd):not(:last-child) { border-right: 1px solid var(--line); } }
+  .lbl > div { display: grid; gap: 4px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .lbl dt { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .lbl dt :global(svg) { color: var(--oil); }
+  .lbl dd { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  .lbl-fda dd { font-size: 20px; letter-spacing: .02em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .lbl .todo { font-weight: 500; font-size: 14px; color: var(--muted); }
+  .chips { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips li { padding: 4px 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 14px; line-height: 1.3; }
+  .chips small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
 
   @media (prefers-reduced-motion: reduce) { .seg, .bar span { animation: none; } }
 </style>
