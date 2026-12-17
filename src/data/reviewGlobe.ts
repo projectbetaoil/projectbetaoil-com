@@ -37,7 +37,9 @@ const regionOf: Record<string, string> = {
   'ระยอง': 'ภาคตะวันออก', 'ชลบุรี': 'ภาคตะวันออก', 'ปราจีนบุรี': 'ภาคตะวันออก',
   'สุราษฎร์ธานี': 'ภาคใต้', 'สงขลา': 'ภาคใต้', 'ภูเก็ต': 'ภาคใต้', 'พัทลุง': 'ภาคใต้', 'ตรัง': 'ภาคใต้',
 };
-export const filterOf = (c: ReviewCase) => (SHOW_HEALTH_STORIES ? c.group || 'อื่นๆ' : regionOf[c.province] || 'ภาคกลาง');
+export const regionName = (c: ReviewCase) => regionOf[c.province] || 'ภาคกลาง';
+export const regionOrder = ['ภาคเหนือ', 'ภาคอีสาน', 'ภาคกลาง', 'ภาคตะวันออก', 'ภาคใต้'];
+export const filterOf = (c: ReviewCase) => (SHOW_HEALTH_STORIES ? c.group || 'อื่นๆ' : regionName(c));
 
 export const ALL = 'ทั้งหมด';
 export const reviewFilters = [ALL, ...new Set(reviewCases.map(filterOf))];

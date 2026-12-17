@@ -6,7 +6,7 @@
 // - หมุดรวมกลุ่มเมื่ออยู่ใกล้กัน คำนวณใหม่ตอนแผนที่หยุดขยับเท่านั้น
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { reviewCases, provinceEn, filterOf, ALL, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
+import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 const IMG = '/images/reviews/';
@@ -21,12 +21,23 @@ export function mountReviewGlobe(root: HTMLElement) {
   const title = root.querySelector<HTMLElement>('.rg-title')!;
   // มุมกล้องเริ่มต้น: ให้ประเทศไทยทั้งประเทศอยู่ในพื้นที่ใต้หัวข้อพอดี (ไม่ให้รูปไปซ้อนกับหัวข้อ) ทุกขนาดจอ
   const TH: [[number, number], [number, number]] = [[97.3, 5.6], [105.7, 20.5]];
+  // เว้นที่ให้ส่วนหัว/แถบควบคุม (แต่ละแบบวางไม่เหมือนกัน) แล้วจัดให้ไทยอยู่ในพื้นที่ที่เหลือ
+  const pads = () => {
+    const st = stage.getBoundingClientRect(), p = { top: 30, bottom: 30, left: 30, right: 30 };
+    for (const el of root.querySelectorAll<HTMLElement>('.rg-title, .rg-head, .rg-ctrl')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.height > st.height * 0.8) continue;
+      const top = r.top - st.top, bottom = r.bottom - st.top, left = r.left - st.left;
+      if (r.width < st.width * 0.45 && left < st.width * 0.25) p.left = Math.max(p.left, r.right - st.left + 30);
+      else if (top + r.height / 2 < st.height / 2) p.top = Math.max(p.top, bottom + 24);
+      else p.bottom = Math.max(p.bottom, st.height - top + 16);
+    }
+    return p;
+  };
   const home = () => {
-    const top = title.offsetHeight + 36;
-    const cam = map.cameraForBounds(TH, { padding: { top, bottom: 40, left: 40, right: 40 } });
+    const cam = map.cameraForBounds(TH, { padding: pads() });
     return { center: cam?.center ?? [100.9, 13], zoom: Math.min(cam?.zoom ?? 5, 5.6) };
   };
-
   let group = ALL, open: ReviewCase[] = [], idx = 0, markers: maplibregl.Marker[] = [];
   const list = () => reviewCases.filter((c) => group === ALL || filterOf(c) === group);
 
@@ -101,7 +112,7 @@ export function mountReviewGlobe(root: HTMLElement) {
           hideCard();
           const bb = new maplibregl.LngLatBounds();
           g.items.forEach((x) => bb.extend([x.lng, x.lat]));
-          map.fitBounds(bb, { padding: { top: title.offsetHeight + 30, bottom: 70, left: 50, right: 50 }, maxZoom: 9, duration: still ? 0 : 900 });
+          map.fitBounds(bb, { padding: pads(), maxZoom: 9, duration: still ? 0 : 900 });
           return;
         }
         open = g.items; idx = 0; show();
@@ -166,17 +177,44 @@ export function mountReviewGlobe(root: HTMLElement) {
   });
   story.addEventListener('cancel', (e) => { e.preventDefault(); closeDialog(); }); // ปุ่ม Esc
 
-  function renderList() {
-    const l = list();
-    sb.innerHTML = `<div class="rg-lh"><h3>${group === ALL ? 'ทั้งหมด' : esc(group)} <small>${l.length} คน</small></h3></div>
-      <div class="rg-list">${l.map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async"><span><b>${esc(c.name)}</b><small>${c.age ? esc(c.age) + ' ปี · ' : ''}จ.${esc(c.province)}</small>${SHOW_HEALTH_STORIES && c.condition ? `<i>${esc(c.condition)}</i>` : ''}</span></button>`).join('')}</div>`;
-    sb.querySelectorAll<HTMLButtonElement>('.rg-gi').forEach((b) => (b.onclick = () => openStory(reviewCases.find((c) => c.id === b.dataset.id)!, true)));
-    openDialog();
+  // รายชื่อ: ค้นหาชื่อ/จังหวัด + เลือกกลุ่ม + แบ่งตามภาค (หัวภาคติดด้านบนตอนเลื่อน) แถวกะทัดรัด คอมแสดง 2 คอลัมน์
+  let lq = '', lg = ALL, lastTop = 0;
+  const norm = (t: string) => t.toLowerCase().replace(/\s+/g, '');
+  function rows() {
+    const q = norm(lq);
+    const l = reviewCases.filter((c) => (lg === ALL || filterOf(c) === lg) && (!q || norm(c.name + c.province + (c.condition || '')).includes(q)));
+    const body = sb.querySelector<HTMLElement>('.rg-list')!;
+    sb.querySelector('.rg-ln')!.textContent = `${l.length} คน`;
+    if (!l.length) { body.innerHTML = '<p class="rg-empty">ไม่พบชื่อหรือจังหวัดนี้</p>'; return; }
+    body.innerHTML = regionOrder.map((r) => {
+      const g = l.filter((c) => regionName(c) === r);
+      return g.length ? `<section><h4>${r} <small>${g.length}</small></h4><div class="rg-rows">${g.map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="44" height="44" alt="" loading="lazy" decoding="async"><span><b>${esc(c.name)}</b><small>จ.${esc(c.province)}${c.age ? ' · ' + esc(c.age) + ' ปี' : ''}${SHOW_HEALTH_STORIES && c.condition ? ' · ' + esc(c.condition) : ''}</small></span></button>`).join('')}</div></section>` : '';
+    }).join('');
+    body.querySelectorAll<HTMLButtonElement>('.rg-gi').forEach((b) => (b.onclick = () => openStory(reviewCases.find((c) => c.id === b.dataset.id)!, true)));
   }
-  function openList() { viaList = true; push('list'); renderList(); }
+  function renderList() {
+    story.classList.add('is-list');
+    sb.innerHTML = `<div class="rg-lh"><h3>รายชื่อทั้งหมด <small class="rg-ln"></small></h3>
+      <input class="rg-q" type="search" inputmode="search" placeholder="ค้นหาชื่อ หรือจังหวัด" aria-label="ค้นหาชื่อ หรือจังหวัด" value="${esc(lq)}">
+      <div class="rg-lchips" role="group" aria-label="เลือกกลุ่ม">${reviewFilters.map((g) => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === lg}">${esc(g)}</button>`).join('')}</div></div>
+      <div class="rg-list"></div>`;
+    const qi = sb.querySelector<HTMLInputElement>('.rg-q')!;
+    requestAnimationFrame(() => sb.style.setProperty('--lh', `${sb.querySelector<HTMLElement>('.rg-lh')!.offsetHeight}px`));
+    let t = 0;
+    qi.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(() => { lq = qi.value; rows(); }, 120); });
+    sb.querySelectorAll<HTMLButtonElement>('.rg-lchips button').forEach((b) => (b.onclick = () => {
+      lg = b.dataset.g!; sb.querySelectorAll('.rg-lchips button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); rows();
+    }));
+    rows();
+    openDialog();
+    sb.scrollTop = lastTop; // กลับจากเรื่องเต็ม ให้อยู่ตำแหน่งเดิมในรายชื่อ
+  }
+  function openList() { viaList = true; lq = ''; lg = group; lastTop = 0; push('list'); renderList(); }
 
   function openStory(c: ReviewCase, fromList = false) {
+    if (fromList) lastTop = sb.scrollTop;
     push('story');
+    story.classList.remove('is-list');
     sb.innerHTML = `${fromList ? '<button type="button" class="rg-back">‹ กลับไปรายชื่อ</button>' : ''}<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" alt="${esc(c.name)}" decoding="async"></div>
       <div class="rg-b">${c.condition ? `<span class="rg-sym">${esc(c.condition)}</span>` : ''}<h3>${esc(c.headline || c.name)}</h3>
       ${c.tags?.length ? `<div class="rg-tags">${c.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` : ''}
@@ -193,8 +231,11 @@ export function mountReviewGlobe(root: HTMLElement) {
     story.querySelector<HTMLButtonElement>('.rg-sx')!.onclick = closeDialog;
     story.addEventListener('click', (e) => { if (e.target === story) closeDialog(); }); // แตะพื้นที่มืดด้านนอกเพื่อปิด
     root.querySelector<HTMLButtonElement>('.rg-listbtn')!.onclick = openList;
+    const sel = root.querySelector<HTMLSelectElement>('.rg-sel');
+    sel?.addEventListener('change', () => chips.find((b) => b.dataset.g === sel.value)?.click());
     chips.forEach((b) => b.addEventListener('click', () => {
       group = b.dataset.g!;
+      if (sel) sel.value = group;
       chips.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       hideCard(); onFilter();
     }));
