@@ -6,6 +6,7 @@
 //   รูปเป็น AVIF/WebP ขนาดพอดีจอ · ไม่มี JS / ตั้งลดการเคลื่อนไหว = ภาพนิ่ง (กล่อง + น้ำมัน 3 ชนิด)
 // ปรับจังหวะ: ตัวเลขใน seg(a, b) ของฟังก์ชัน draw() คือช่วงของการเลื่อน (0 = เริ่มฉาก, 1 = น้ำมันออกครบ, 1.2 = จบฉาก)
 import { unboxHeads, unboxOils, designImg } from '@/data/design';
+import { unboxAnimScript } from '@/lib/inline-scripts.mjs';
 interface Props { orderHref?: string }
 const { orderHref = '#order' } = Astro.props;
 const u = (n: string) => designImg('unbox', n);
@@ -23,12 +24,23 @@ const imgs = {
 const SZ = '(max-width: 719px) 60vw, 380px';
 const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3x.avif ${Math.round(x.w * 1.5)}w`, webp: `${x.b}.webp ${x.w}w, ${x.b}@3x.webp ${Math.round(x.w * 1.5)}w` });
 ---
+{/* โหลดรูปผิวกล่อง 3D ล่วงหน้าพร้อมหน้าเว็บ (ไม่ต้องรอสคริปต์ 3D โหลดเสร็จก่อนค่อยเริ่มโหลดรูป) มือถือ/คอมใช้คนละขนาด */}
+<link rel="preload" as="image" href="/images/design/box3d/front-1024.webp" type="image/webp" media="(max-width: 719px)" fetchpriority="high" />
+<link rel="preload" as="image" href="/images/design/box3d/front-1654.webp" type="image/webp" media="(min-width: 720px)" fetchpriority="high" />
+<link rel="preload" as="image" href="/images/design/box3d/front-n.webp" type="image/webp" />
+<link rel="preload" as="image" href="/images/design/box3d/front-r.webp" type="image/webp" />
 <section class="ubx" data-ubx aria-label="แกะดูข้างในกล่อง BETA OIL" >
+  {/* ใส่ .anim ทันทีที่ HTML ส่วนนี้มาถึง (ไม่ต้องรอสคริปต์หลักหรือ HTML ทั้งหน้า) ภาพแรกเป็นฉากกล่องเลย ไม่โผล่ภาพนิ่งก่อน */}
+  <script is:inline set:html={unboxAnimScript} />
   <div class="stage">
     <div class="dark"></div>
     <div class="floor"></div>
-    {unboxHeads.map((h) => <div class="head"><b>{h.title}</b><span>{h.sub}</span></div>)}
-    <div class="scene"><div class="box" role="img" aria-label="กล่อง BETA OIL"></div></div>
+    {unboxHeads.map((h, i) => <div class:list={['head', { first: i === 0 }]}><b>{h.title}</b><span>{h.sub}</span></div>)}
+    <div class="scene poster-on">
+      {/* ภาพกล่อง 3D ท่าแรก (เรนเดอร์จากโมเดล 3D เดียวกัน) ขึ้นทันทีตอนเปิดหน้า ระหว่างรอตัว 3D จริงโหลด แล้วสลับแบบภาพตรงกันพอดี */}
+      <picture class="poster" aria-hidden="true"><source type="image/avif" srcset="/images/design/box3d/poster-sm.avif 720w, /images/design/box3d/poster.avif 1040w" sizes="(max-width: 719px) 102vw, 624px" /><img src="/images/design/box3d/poster.webp" srcset="/images/design/box3d/poster-sm.webp 720w, /images/design/box3d/poster.webp 1040w" sizes="(max-width: 719px) 102vw, 624px" width="1040" height="800" alt="" fetchpriority="high" /></picture>
+      <div class="box" role="img" aria-label="กล่อง BETA OIL"></div>
+    </div>
     <div class="o" id="ubx-blister">
       <picture><source type="image/avif" srcset={L(imgs.blister).avif} sizes={SZ} /><img src={`${imgs.blister.b}.webp`} srcset={L(imgs.blister).webp} sizes={SZ} loading="lazy" alt={imgs.blister.alt} width={imgs.blister.w} height={imgs.blister.h} decoding="async" /></picture>
       <picture class="hole"><source type="image/avif" srcset={L(imgs.hole).avif} sizes={SZ} /><img src={`${imgs.hole.b}.webp`} srcset={L(imgs.hole).webp} sizes={SZ} loading="lazy" alt="" width={imgs.hole.w} height={imgs.hole.h} decoding="async" /></picture>
@@ -94,6 +106,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     const build = () => {
       vw = stage.clientWidth; vh = stage.clientHeight; phone = vw < 720;
       W = Math.min(vw * (phone ? 0.78 : 0.4), 480, vh * 0.6); H = W * 1181 / 1654; const D = W * 194 / 1654;
+      scene.style.setProperty('--bw', `${W}px`);
       const faces: [string, number, number, string][] = [['front', W, H, `translateZ(${D / 2}px)`], ['back', W, H, `rotateY(180deg) translateZ(${D / 2}px)`],
         ['left', D, H, `rotateY(-90deg) translateZ(${W / 2}px)`], ['right', D, H, `rotateY(90deg) translateZ(${W / 2}px)`],
         ['top', W, D, `rotateX(90deg) translateZ(${H / 2}px)`], ['bottom', W, D, `rotateX(-90deg) translateZ(${H / 2}px)`]];
@@ -167,6 +180,8 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       if (gl) gl.render({ scale: bsc, rx: (fin ? -10 : tiltX) + rx * user, ry: (fin ? -24 + wave(2600) * 6 : turnY) + ry * user,
         open: open0, slide: rise, inner: !(front > 0 || fin || p < 0.1) });
       scene.style.opacity = String(fin ? fin : 1 - seg(0.34, 0.39));
+      // ภาพกล่องท่าแรก: ใช้ระหว่างรอ 3D จริง เฉพาะตอนกล่องยังอยู่ท่าเริ่ม (ยังไม่เลื่อน/ไม่ลากหมุน) ไม่งั้นใช้กล่อง CSS
+      scene.classList.toggle('poster-on', !gl && p < 0.012 && Math.abs(rx) < 0.5 && Math.abs(ry) < 0.5);
       const canGrab = p < 0.06 || fin > 0.9;
       grab.style.width = `${W}px`; grab.style.height = `${H * 1.15}px`; grab.style.pointerEvents = canGrab ? 'auto' : 'none'; grab.style.marginTop = `${boxY}px`;
       spin.style.opacity = canGrab && !fin ? '1' : '0'; spin.style.marginTop = `${boxY + H * 0.68}px`;
@@ -328,7 +343,13 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
   .anim .still { display: none; }
   .o { position: absolute; left: 50%; top: 54%; translate: -50% -50%; will-change: transform, opacity; pointer-events: none; opacity: 0; }
   .o img, .o picture { width: 100%; height: auto; display: block; }
-  .scene { position: absolute; left: 50%; top: 54%; perspective: 1500px; z-index: 3; }
+  .scene { position: absolute; left: 50%; top: 54%; perspective: 1500px; z-index: 3; --bw: min(78vw, 480px, 60svh); }
+  @media (min-width: 720px) { .scene { --bw: min(40vw, 480px, 60svh); } }
+  .poster { position: absolute; display: none; width: calc(var(--bw) * 1.3); left: calc(var(--bw) * -0.65); top: calc(var(--bw) * -0.5); pointer-events: none; }
+  .poster img { display: block; width: 100%; height: auto; }
+  .scene.poster-on .poster { display: block; }
+  .scene.poster-on .box { visibility: hidden; }
+  .anim .head.first { opacity: 1; }
   .box { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
   .box :global(div) { position: absolute; background-size: 100% 100%; backface-visibility: hidden; }
   .box :global(.in) { filter: drop-shadow(0 10px 14px rgb(70 45 5 / .3)); }

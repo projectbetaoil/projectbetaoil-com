@@ -55,7 +55,7 @@ function boardTexture() {
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
 }
 
-const idle = () => new Promise<void>((ok) => ('requestIdleCallback' in window ? requestIdleCallback(() => ok(), { timeout: 400 }) : setTimeout(ok, 30)));
+const tick = () => new Promise<void>((ok) => setTimeout(ok, 0));   // คืนจังหวะให้เบราว์เซอร์วาดจอ 1 รอบ
 /** รอจังหวะที่ผู้ใช้ไม่ได้เลื่อน/แตะจออยู่ (งานหนักครั้งเดียวจะได้ไม่ไปชนตอนเลื่อน) */
 let lastInput = 0;
 const inputs = new AbortController();
@@ -63,7 +63,9 @@ for (const n of ['scroll', 'touchmove', 'wheel', 'pointerdown']) addEventListene
 // รอได้ไม่เกิน max ms แล้วทำต่อเลย (เดิมรอไม่จำกัด ถ้าผู้ใช้เลื่อนจอตลอด กล่อง 3D จะไม่ขึ้นสักที)
 async function quiet(max = 700) {
   const t0 = performance.now();
-  while (performance.now() - t0 < max) { await idle(); if (performance.now() - lastInput > 300) return; await new Promise((r) => setTimeout(r, 80)); }
+  // ถ้าผู้ใช้ไม่ได้แตะ/เลื่อนอยู่ ทำต่อทันที (เดิมรอ requestIdleCallback ทุกขั้น ซึ่งตอนหน้ากำลังโหลดจะรอนานถึง 0.4 วิ/ขั้น)
+  await tick();
+  while (performance.now() - lastInput < 250 && performance.now() - t0 < max) await new Promise((r) => setTimeout(r, 50));
 }
 
 /** เครื่องนี้วาด 3D ได้ไหม: ดูแค่ว่ามี WebGL2 (ทุกเบราว์เซอร์หลักตั้งแต่ปี 2021 มีหมด ทั้ง iPhone, Android, คอม) */
@@ -246,7 +248,8 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   await quiet(400);
   await renderer.compileAsync(scene, camera);
   const all = [front, nrm, rough, left, right, top, bottom, blister, back];
-  for (const t of all) { await quiet(150); renderer.initTexture(t); }
+  await quiet(150);
+  for (const t of all) renderer.initTexture(t);   // รูปบนมือถือรวมเล็กมาก ส่งขึ้นการ์ดจอรวดเดียวได้
 
   inputs.abort();
   // การ์ดจอถูกยึดคืน (เช่น iPhone สลับแอปไปนาน): โชว์กล่องแบนชั่วคราว พอได้คืนก็ส่งภาพขึ้นใหม่แล้วกลับมาเป็น 3D
