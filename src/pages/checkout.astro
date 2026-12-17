@@ -7,6 +7,7 @@ import Icon from '@/components/ui/Icon.astro';
 import Base from '@/layouts/Base.astro';
 import { provinces } from '@/data/provinces';
 import { brand, product } from '@/data/site';
+import PromoField from '@/components/cart/PromoField.astro';
 ---
 <Base title="ชำระเงิน" description="ชำระเงินสำหรับคำสั่งซื้อ BetaOil" noindex hideBuyBar bodyClass="page-co">
   <div class="co-wrap">
@@ -34,8 +35,10 @@ import { brand, product } from '@/data/site';
           <h2 id="sum-h">สรุปคำสั่งซื้อ</h2>
           <ul class="mini" data-mini></ul>
           <a class="edit" href="/cart/" data-cart-open>แก้ไขตะกร้า</a>
+          <PromoField />
           <dl class="sum">
             <div><dt>ยอดสินค้า</dt><dd data-s-sub></dd></div>
+            <div class="disc" data-s-disc hidden><dt>ส่วนลด <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
             <div><dt>ค่าจัดส่ง</dt><dd data-s-ship></dd></div>
             <div class="tot"><dt>ยอดชำระ</dt><dd data-s-total></dd></div>
           </dl>
@@ -156,6 +159,8 @@ import { brand, product } from '@/data/site';
         <ul class="mini" data-review-items></ul>
         <dl class="sum">
           <div><dt>ยอดสินค้า</dt><dd data-r-sub></dd></div>
+          <div class="disc" data-r-disc hidden><dt>ส่วนลด <small data-r-dcode></small></dt><dd data-r-damt></dd></div>
+          <div class="disc pend" data-r-pend hidden><dt>โค้ดส่วนลด</dt><dd data-r-pcode></dd></div>
           <div><dt>ค่าจัดส่ง</dt><dd data-r-ship></dd></div>
           <div class="tot"><dt>ยอดชำระ</dt><dd data-r-total></dd></div>
         </dl>
@@ -182,7 +187,8 @@ import { brand, product } from '@/data/site';
 </Base>
 
 <script>
-  import { rows, subtotal, shippingFor, onChange, baht } from '@/lib/cart';
+  import { rows, onChange, baht } from '@/lib/cart';
+  import { totals as promoTotals, get as promo, onPromoChange } from '@/lib/promo';
   import { provinceFromZip } from '@/data/provinces';
   import { brand } from '@/data/site';
 
@@ -205,11 +211,16 @@ import { brand, product } from '@/data/site';
     }));
   };
   const totals = () => {
-    const sub = subtotal(); const ship = shippingFor(sub);
-    return { sub, ship, total: sub == null ? null : sub + (ship ?? 0),
+    const { sub, ship, discount, total } = promoTotals(); const pr = promo();
+    return { sub, ship, discount, total, pr,
+      discT: discount ? `−${baht(discount)}` : 'ส่งฟรี',
       subT: sub == null ? 'รอราคา' : baht(sub),
       shipT: ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship),
-      totT: sub == null ? 'รอราคา' : baht(sub + (ship ?? 0)) };
+      totT: total == null ? 'รอราคา' : baht(total) };
+  };
+  const discRows = (pre: string, t: ReturnType<typeof totals>) => {
+    q(`[data-${pre}-disc]`).hidden = t.pr.status !== 'applied';
+    if (t.pr.status === 'applied') { q(`[data-${pre}-dcode]`).textContent = t.pr.code; q(`[data-${pre}-damt]`).textContent = t.discT; }
   };
   const draw = () => {
     const r = rows(); const t = totals();
@@ -217,7 +228,7 @@ import { brand, product } from '@/data/site';
     q('[data-co-main]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
     q('[data-co-bar]').hidden = r.length === 0 || !q('[data-co-done]').hidden;
     miniHtml(q('[data-mini]'));
-    q('[data-s-sub]').textContent = t.subT; q('[data-s-ship]').textContent = t.shipT; q('[data-s-total]').textContent = t.totT;
+    q('[data-s-sub]').textContent = t.subT; q('[data-s-ship]').textContent = t.shipT; q('[data-s-total]').textContent = t.totT; discRows('s', t);
     q('[data-total-top]').textContent = t.totT; q('[data-total-bar]').textContent = t.totT;
     const n = r.reduce((s, x) => s + x.qty, 0);
     q('[data-sum-label]').textContent = `ดูรายการสินค้า (${n} ชุด)`;
@@ -293,7 +304,9 @@ import { brand, product } from '@/data/site';
   const showReview = () => {
     const d = data(); const t = totals(); const r = rows();
     miniHtml(q('[data-review-items]'));
-    q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT;
+    q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; discRows('r', t);
+    q('[data-r-pend]').hidden = t.pr.status !== 'pending';
+    if (t.pr.status === 'pending') q('[data-r-pcode]').textContent = `${t.pr.code} (รอร้านตรวจสอบ)`;
     q('[data-r-name]').textContent = d.name; q('[data-r-tel]').textContent = d.phone;
     q('[data-r-addr]').textContent = `${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`;
     q('[data-r-pay]').textContent = PAY[d.pay];
@@ -301,6 +314,7 @@ import { brand, product } from '@/data/site';
       'สวัสดีครับ/ค่ะ ขอสั่งซื้อสินค้าจากเว็บไซต์',
       ...r.map((x) => `• ${x.product.name} ${x.variant.label} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
       `ยอดสินค้า ${t.subT} · ค่าส่ง ${t.shipT}`,
+      ...(t.pr.status === 'applied' ? [`โค้ดส่วนลด ${t.pr.code}: ${t.discT}`] : t.pr.status === 'pending' ? [`โค้ดส่วนลด: ${t.pr.code} (รบกวนร้านตรวจสอบและหักส่วนลดให้ด้วยครับ/ค่ะ)`] : []),
       `ยอดรวม ${t.totT}`,
       `ชำระเงิน: ${PAY[d.pay]}`,
       '',
@@ -323,6 +337,7 @@ import { brand, product } from '@/data/site';
   });
 
   onChange(draw);
+  onPromoChange(draw);
   draw();
 </script>
 

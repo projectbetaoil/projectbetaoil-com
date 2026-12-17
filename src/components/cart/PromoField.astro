@@ -1,0 +1,113 @@
+---
+// ช่องโค้ดส่วนลด ใช้ในลิ้นชักตะกร้า หน้าตะกร้า และหน้าชำระเงิน (สถานะใช้ร่วมกันผ่าน src/lib/promo.ts)
+// ไม่มีรายการโค้ดในหน้าเว็บ: ตรวจที่ระบบหลังบ้าน หรือระหว่างยังไม่เปิดระบบ ร้านตรวจให้ทาง LINE
+import Icon from '@/components/ui/Icon.astro';
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+---
+<div class:list={['promo', { compact }]} data-promo>
+  <button type="button" class="pr-tog" aria-expanded="false" data-pr-tog>
+    <Icon name="ticket-percent" size={18} />
+    <span>มีโค้ดส่วนลด?</span>
+    <Icon name="chevron-down" size={16} />
+  </button>
+  <div class="pr-form" data-pr-form hidden>
+    <div class="pr-row">
+      <input type="text" data-pr-in aria-label="โค้ดส่วนลด" placeholder="กรอกโค้ดส่วนลด" maxlength="24"
+        autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" />
+      <button type="button" class="pr-go" data-pr-go><span>ใช้โค้ด</span><i aria-hidden="true"></i></button>
+    </div>
+    <p class="pr-msg" data-pr-msg role="status" aria-live="polite" hidden></p>
+  </div>
+  <div class="pr-chip" data-pr-chip hidden>
+    <span class="pr-ic"><Icon name="ticket-percent" size={18} /></span>
+    <span class="pr-t"><b data-pr-code></b><small data-pr-note></small></span>
+    <button type="button" class="pr-x" data-pr-x aria-label="ลบโค้ดส่วนลด"><Icon name="x" size={16} /></button>
+  </div>
+</div>
+
+<script>
+  import { apply, clear, get, onPromoChange, errorText } from '@/lib/promo';
+  import { baht } from '@/lib/cart';
+
+  const paint = (el: HTMLElement) => {
+    const s = get();
+    const chip = el.querySelector<HTMLElement>('[data-pr-chip]')!;
+    const tog = el.querySelector<HTMLButtonElement>('[data-pr-tog]')!;
+    const form = el.querySelector<HTMLElement>('[data-pr-form]')!;
+    const on = s.status !== 'none';
+    chip.hidden = !on; tog.hidden = on;
+    if (on) form.hidden = true;
+    el.classList.toggle('is-applied', s.status === 'applied');
+    el.classList.toggle('is-pending', s.status === 'pending');
+    if (s.status === 'none') return;
+    el.querySelector('[data-pr-code]')!.textContent = s.code;
+    el.querySelector('[data-pr-note]')!.textContent = s.status === 'applied'
+      ? (s.quote.free_shipping ? 'ส่งฟรี' : `ลด ${baht(s.quote.discount)}`)
+      : 'ร้านตรวจสอบและหักส่วนลดให้ตอนยืนยันยอดทาง LINE';
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-promo]').forEach((el) => {
+    const tog = el.querySelector<HTMLButtonElement>('[data-pr-tog]')!;
+    const form = el.querySelector<HTMLElement>('[data-pr-form]')!;
+    const input = el.querySelector<HTMLInputElement>('[data-pr-in]')!;
+    const go = el.querySelector<HTMLButtonElement>('[data-pr-go]')!;
+    const msg = el.querySelector<HTMLElement>('[data-pr-msg]')!;
+    const say = (t: string, kind: 'err' | 'ok' = 'err') => { msg.textContent = t; msg.hidden = !t; msg.dataset.kind = kind; input.setAttribute('aria-invalid', String(kind === 'err' && !!t)); };
+
+    tog.addEventListener('click', () => {
+      const open = form.hidden; form.hidden = !open; tog.setAttribute('aria-expanded', String(open));
+      if (open) input.focus();
+    });
+    input.addEventListener('input', () => { if (!msg.hidden) say(''); });
+    const submit = async () => {
+      if (go.disabled) return;
+      if (!input.value.trim()) { say('กรอกโค้ดส่วนลดก่อน'); input.focus(); return; }
+      go.disabled = true; el.classList.add('busy');
+      const r = await apply(input.value);
+      go.disabled = false; el.classList.remove('busy');
+      if (!r.ok) { say(errorText(r.error, r.min)); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; }
+      input.value = ''; say('');
+    };
+    go.addEventListener('click', submit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    el.querySelector('[data-pr-x]')!.addEventListener('click', () => { clear(); tog.setAttribute('aria-expanded', 'false'); tog.focus(); });
+    paint(el);
+  });
+  onPromoChange(() => document.querySelectorAll<HTMLElement>('[data-promo]').forEach(paint));
+</script>
+
+<style>
+  .promo { margin: 10px 0 12px; }
+  .promo [hidden] { display: none !important; }
+  .pr-tog { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--oil); cursor: pointer; }
+  .pr-tog :global(svg:last-child) { transition: transform .2s ease; }
+  .pr-tog[aria-expanded='true'] :global(svg:last-child) { transform: rotate(180deg); }
+  .pr-row { display: flex; gap: 8px; }
+  .pr-row input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font: inherit; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+  .pr-row input::placeholder { text-transform: none; letter-spacing: 0; color: #a8998a; font-size: 15px; }
+  .pr-row input:focus { outline: none; border-color: var(--oil); box-shadow: 0 0 0 3px rgb(195 136 51 / .18); }
+  .pr-row input[aria-invalid='true'] { border-color: #d14343; }
+  .pr-go { position: relative; flex: none; min-width: 92px; height: 46px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--color-brand); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .pr-go:disabled { cursor: progress; }
+  .pr-go i { position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .35); border-top-color: #fff; opacity: 0; }
+  .busy .pr-go span { opacity: 0; }
+  .busy .pr-go i { opacity: 1; animation: pr-spin .7s linear infinite; }
+  @keyframes pr-spin { to { transform: rotate(360deg); } }
+  .pr-msg { margin: 6px 2px 0; font-size: 14px; line-height: 1.45; color: #b42318; }
+  .pr-chip { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 10px; padding: 8px 6px 8px 8px; border-radius: 14px; border: 1.5px dashed #d9b56f; background: #fff8ea; }
+  .is-applied .pr-chip { border-color: #5fb07f; background: #eefaf2; }
+  .pr-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fff; color: var(--oil); }
+  .is-applied .pr-ic { color: #1f8a4c; }
+  .pr-t { min-width: 0; line-height: 1.35; }
+  .pr-t b { display: block; font-size: 15px; letter-spacing: .06em; }
+  .pr-t small { display: block; font-size: 13px; color: var(--muted); }
+  .is-applied .pr-t small { color: #1f7a45; font-weight: 600; }
+  .pr-x { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+  .pr-x:hover { background: rgb(0 0 0 / .05); color: var(--ink); }
+  .shake .pr-row { animation: pr-shake .38s ease; }
+  @keyframes pr-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  .compact { margin: 0 0 8px; }
+  .compact .pr-tog { min-height: 34px; font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .shake .pr-row, .busy .pr-go i { animation: none; } }
+</style>
