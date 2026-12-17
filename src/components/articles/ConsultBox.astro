@@ -1,0 +1,21 @@
+---
+// กล่องติดต่อท้ายหน้า ใช้แทนปุ่มลอย "ปรึกษาผู้เชี่ยวชาญฟรี" ในส่วนบทความ (ปุ่มลอยบังตัวหนังสือบนมือถือ)
+// ไม่มีปุ่มซื้อ: บทความเรื่องโรคต้องแยกจากการขาย (กฎโฆษณา อย.)
+import { brand } from '@/data/site';
+---
+<aside class="consult" aria-label="ติดต่อเรา">
+  <p class="h">มีคำถามเพิ่มเติม?</p>
+  <p>ทักทีมงานทาง LINE ได้ ถ้าเป็นเรื่องผลตรวจหรือการใช้ยา ให้ปรึกษาแพทย์หรือเภสัชกรที่ดูแลคุณโดยตรง</p>
+  <a class="go" href={brand.line.url} rel="noopener">ทัก LINE {brand.line.id}</a>
+</aside>
+<style>
+  .consult { margin: 32px 0 8px; padding: 18px 20px; border-radius: 16px; background: var(--card); }
+  .h { margin: 0 0 4px; font-weight: 700; font-size: 17px; }
+  .consult p { margin: 0 0 12px; font-size: 15px; line-height: 1.65; color: var(--muted); }
+  .go { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 20px; border-radius: var(--radius-pill); background: #06c755; color: #fff; font-weight: 600; text-decoration: none; }
+</style>
+<style is:global>
+  /* ส่วนบทความ: ไม่มีปุ่มลอยมาบังตัวหนังสือ และไม่ต้องเว้นที่ให้แถบซื้อด้านล่าง */
+  body.page-articles .chat-btn { display: none; }
+  body.page-articles { padding-bottom: env(safe-area-inset-bottom); }
+</style>

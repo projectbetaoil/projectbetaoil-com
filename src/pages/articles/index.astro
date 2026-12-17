@@ -1,27 +1,74 @@
 ---
-import Page from '@/components/layout/Page.astro';
+// หน้ารวมบทความ: แบ่งตามหมวด (topic cluster) 1 หมวด = 1 กลุ่มคำค้น ให้บทความในหมวดลิงก์หากัน
+// ไม่มีปุ่มซื้อและปุ่มลอยในส่วนบทความ (ดู ConsultBox)
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
-import { getCollection } from 'astro:content';
+import ArticleCard from '@/components/articles/ArticleCard.astro';
+import ConsultBox from '@/components/articles/ConsultBox.astro';
+import { allArticles, topics, topicId } from '@/lib/articles';
 import { SITE_URL } from '@/data/site';
-const list = (await getCollection('articles')).sort((a, b) => +b.data.published - +a.data.published);
-// หน้ารวมแบ่งตามหมวด (topic cluster): 1 หมวด = 1 กลุ่มคำค้น ให้บทความในหมวดลิงก์หากัน
-const intro: Record<string, string> = {
-  'ไขมันในเลือด': 'ผลตรวจไขมันแต่ละตัวคืออะไร ค่าเท่าไรถือว่าสูง และควรถามหมอเรื่องอะไรต่อ',
-  'น้ำมันและส่วนผสม': 'น้ำมันพืชแต่ละชนิดต่างกันยังไง มีไขมันแบบไหนอยู่เท่าไร',
+
+const list = await allArticles();
+const groups = [...new Set(list.map((a) => a.data.topic))].map((t) => ({ t, id: topicId(t), intro: topics[t]?.intro, items: list.filter((a) => a.data.topic === t) }));
+const live = list.filter((a) => !a.data.draft);
+const url = `${SITE_URL}/articles/`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': url,
+  name: 'บทความความรู้เรื่องไขมันในเลือดและน้ำมันพืช',
+  url,
+  inLanguage: 'th-TH',
+  isPartOf: { '@id': `${SITE_URL}/#website` },
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: live.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE_URL}/articles/${a.id}/`, name: a.data.title })),
+  },
 };
-const topics = [...new Set(list.map((a) => a.data.topic))];
-const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'บทความความรู้', url: `${SITE_URL}/articles/`, inLanguage: 'th-TH',
-  hasPart: list.filter((a) => !a.data.draft).map((a) => ({ '@type': 'Article', headline: a.data.title, url: `${SITE_URL}/articles/${a.id}/` })) };
 ---
-<Page title="บทความความรู้" description="บทความความรู้เรื่องไขมันในเลือด น้ำมันพืช และการอ่านผลตรวจ เขียนภาษาง่าย มีแหล่งอ้างอิงทุกเรื่อง" path="/articles/">
+<Base title="บทความความรู้ ไขมันในเลือดและน้ำมันพืช" description="อ่านผลตรวจไขมันให้เข้าใจ LDL HDL ไตรกลีเซอไรด์คืออะไร และน้ำมันพืชแต่ละชนิดต่างกันอย่างไร เขียนภาษาง่าย มีแหล่งอ้างอิงทุกเรื่อง" hideBuyBar bodyClass="page-articles">
   <JsonLd slot="head" data={ld} />
-  {topics.map((t) => (
-    <section>
-      <h2>{t}</h2>
-      {intro[t] && <p style="color:var(--muted)">{intro[t]}</p>}
-      <div class="grid">
-        {list.filter((a) => a.data.topic === t).map((a) => <a class="card" href={`/articles/${a.id}/`}><h3>{a.data.title}</h3><p style="margin:0;color:var(--muted)">{a.data.description}</p></a>)}
-      </div>
-    </section>
-  ))}
-</Page>
+  <div class="wrap hub">
+    <Breadcrumbs items={[{ name: 'บทความ', href: '/articles/' }]} />
+    <header class="hero">
+      <h1>บทความความรู้</h1>
+      <p class="lead">เรื่องไขมันในเลือดและน้ำมันพืช เขียนด้วยภาษาง่าย ตอบคำถามตั้งแต่ย่อหน้าแรก ทุกบทมีแหล่งอ้างอิงท้ายบทความ</p>
+      <p class="trust">ดูวิธีเขียนและตรวจทานได้ที่ <a href="/editorial-policy/">นโยบายบรรณาธิการ</a></p>
+      {groups.length > 1 && (
+        <nav class="chips" aria-label="หมวดบทความ">
+          {groups.map((g) => <a href={`#${g.id}`}>{g.t} <span>{g.items.length}</span></a>)}
+        </nav>
+      )}
+    </header>
+
+    {groups.map((g) => (
+      <section class="topic" id={g.id} aria-labelledby={`${g.id}-h`}>
+        <h2 id={`${g.id}-h`}>{g.t}</h2>
+        {g.intro && <p class="intro">{g.intro}</p>}
+        <div class="cards">
+          {g.items.map((a) => <ArticleCard a={a} />)}
+        </div>
+      </section>
+    ))}
+
+    <div class="narrow"><ConsultBox /></div>
+  </div>
+</Base>
+<style>
+  .hub { padding-bottom: 32px; }
+  .hero { padding: 4px 0 8px; max-width: 46rem; }
+  .hero h1 { margin-bottom: 10px; }
+  .lead { margin: 0 0 6px; font-size: 18px; line-height: 1.7; }
+  .trust { margin: 0; font-size: 14px; color: var(--muted); }
+  .trust a { color: var(--color-link); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chips a { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+  .chips a:hover { border-color: var(--gold); }
+  .chips span { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--card); border-radius: var(--radius-pill); padding: 1px 8px; }
+  .topic { margin-top: 36px; }
+  .topic h2 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 28px); }
+  .intro { margin: 0 0 16px; color: var(--muted); font-size: 16px; line-height: 1.7; }
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .narrow { max-width: 46rem; }
+</style>
