@@ -99,7 +99,12 @@ function glow(m: MeshPhysicalMaterial, rim: string, core: string, kRim: number, 
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uRim; uniform vec3 uCore;\nvoid main() {')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float nv = clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.);
-        totalEmissiveRadiance += uRim * pow(1. - nv, 2.6) + uCore * ${coreFacing ? 'pow(nv, 2.4)' : '(0.35 + 0.65 * nv)'};`);
+        totalEmissiveRadiance += uRim * pow(1. - nv, 2.6) + uCore * ${coreFacing ? 'pow(nv, 2.4)' : '(0.35 + 0.65 * nv)'};`)
+      // กันจุดสีเพี้ยน (เขียว) บน iPhone: พิกเซลที่คำนวณแสงพัง (NaN/อนันต์ ที่ขอบมุมเฉียง) ให้ใช้สีเนื้อวัสดุแทน · และสีไม่เกินค่าความทึบ (ผืนวาดแบบโปร่งใส)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(diffuseColor.rgb * diffuseColor.a, diffuseColor.a);
+        gl_FragColor = clamp(gl_FragColor, 0., 1.);
+        gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(gl_FragColor.a));`);
   };
   return m;
 }
@@ -155,13 +160,12 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
 
   // ---------- เม็ดซอฟต์เจล ----------
   const gelMat = glow(new MeshPhysicalMaterial({
-    color: GEL, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, ior: 1.47, specularIntensity: 1,
-    sheen: 0.4, sheenColor: new Color('#ffd27a'), sheenRoughness: 0.35, envMapIntensity: 1.25,
+    color: GEL, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, ior: 1.47, specularIntensity: 1, envMapIntensity: 1.25,
   }), '#ffb030', '#b85e00', 1.0, 0.28);
   const wetMat = glow(new MeshPhysicalMaterial({   // ด้านในเปลือก: เปียกน้ำมัน มืดกว่า เงากว่า
     color: '#9c5200', roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.4, side: BackSide,
   }), '#ffc04a', '#7a3a00', 0.7, 0.25);
-  const edgeMat = new MeshPhysicalMaterial({ color: '#f5a62a', roughness: 0.3, emissive: '#c46a00', emissiveIntensity: 0.55, side: DoubleSide });
+  const edgeMat = glow(new MeshPhysicalMaterial({ color: '#f5a62a', roughness: 0.3, emissive: '#c46a00', emissiveIntensity: 0.55, side: DoubleSide }), '#000000', '#000000', 0, 0);
   const halves = ([-1, 1] as const).map((side) => {
     const { g, band, K } = shell(side);
     const pivot = new Group(), spin = new Group();   // pivot = ตำแหน่ง/หมุนแบบ CSS · spin = หมุน 3D ของซีก (เปิดให้เห็นด้านใน)
