@@ -137,23 +137,19 @@ def softgel_prims(g, scale=1.0, c=(0, 0, 0), mat=None):
     return (P, N, None, I, mat)
 
 def softgel():
-    g = GLB(); m = g.mat(srgb2lin(GEL), rough=0.18, clearcoat=1.0)
-    seam = g.mat(srgb2lin((0.83, 0.62, 0.17, 1)), rough=0.3)
-    P, N, I = ellipsoid(0.5, 0.3, 0.32)
-    # rotate so the long axis is X: ellipsoid() builds Y as polar axis -> swap X/Y
-    # seam ring around the long axis
-    R = []; RN = []; RI = []; seg = 64
+    # ตามโมเดลเม็ดของทีมดีไซน์ (beta-oil-capsule-3d ที่วัดจากรูปเม็ดจริง): ยาว 14.4 กว้าง 9.9 หนา 9.1 มม. ทรงรีเรียบ
+    # สีเหลืองไข่แดงนวลๆ ผิวเจลเงา มีตะเข็บเส้นเล็กรอบเม็ด (ระนาบที่แบ่งความหนา) · ไม่มีรูป ไฟล์เล็ก
+    L, Wd, T = 14.4, 9.9, 9.1
+    rx, ry, rz = 0.5, 0.5 * T / L, 0.5 * Wd / L          # x = ยาว, y = หนา (แนวตั้งตอนวางนอน), z = กว้าง
+    g = GLB(); m = g.mat(srgb2lin((0.80, 0.62, 0.27, 1)), rough=0.22, clearcoat=1.0)
+    seam = g.mat(srgb2lin((0.66, 0.50, 0.23, 1)), rough=0.25, clearcoat=1.0)
+    P, N, I = ellipsoid(rx, ry, rz, seg=56, ring=36)
+    R, RN, RI = [], [], []; seg = 112
     for k in range(seg + 1):
         a = 2 * math.pi * k / seg
-        for d in (-0.006, 0.006):
-            x = d; y = 0.305 * math.cos(a); z = 0.325 * math.sin(a)
-            R.append((x * 1.0 + 0.0, y, z)); RN.append((0, math.cos(a), math.sin(a)))
-    # seam runs lengthwise (as in the photo): rotate ring into the XZ... keep simple: lengthwise seam on plane y=0
-    R = []; RN = []
-    for k in range(seg + 1):
-        a = 2 * math.pi * k / seg
-        for d in (-0.005, 0.005):
-            R.append((0.502 * math.cos(a), d, 0.322 * math.sin(a))); RN.append((math.cos(a), 0, math.sin(a)))
+        n = np.array([math.cos(a) / rx, 0, math.sin(a) / rz]); n /= np.linalg.norm(n)
+        for d in (-0.0035, 0.0035):
+            R.append((rx * 1.004 * math.cos(a), d, rz * 1.004 * math.sin(a))); RN.append(tuple(n))
     for k in range(seg):
         a = 2 * k; RI += [a, a + 2, a + 1, a + 1, a + 2, a + 3]
     g.mesh([(P, N, None, I, m), (R, RN, None, RI, seam)], "softgel")
@@ -196,4 +192,5 @@ def blister():
     g.mesh(prims, "blister")
     g.save(f"{OUT}/betaoil-blister.glb")
 
-box(); pouch(); softgel(); blister()
+# ใส่ชื่อท้ายคำสั่งเพื่อสร้างเฉพาะบางชิ้น เช่น  python3 scripts/build_models.py <ref> public/models softgel
+for f in (sys.argv[3:] or ['box', 'pouch', 'softgel', 'blister']): globals()[f]()
