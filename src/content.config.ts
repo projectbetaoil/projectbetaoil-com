@@ -22,6 +22,7 @@ const articles = defineCollection({
     faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
     sources: z.array(z.object({ title: z.string(), publisher: z.string(), url: z.string().url() })).min(1),
     draft: z.boolean().default(false),
+    featured: z.boolean().default(false), // ปักเป็นบทความเด่นบนหน้ารวม (ถ้าไม่มีบทไหนปัก ใช้บทล่าสุด)
   }),
 });
 export const collections = { articles };

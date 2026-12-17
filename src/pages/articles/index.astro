@@ -7,15 +7,16 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import ArticleCard from '@/components/articles/ArticleCard.astro';
 import ConsultBox from '@/components/articles/ConsultBox.astro';
-import { allArticles, topics, topicId } from '@/lib/articles';
+import { allArticles, topics, topicId, topicOrder } from '@/lib/articles';
 import { SITE_URL } from '@/data/site';
 
 const list = await allArticles();
-const featured = list[0];
-const rest = list.slice(1);
-const groups = [...new Set(list.map((a) => a.data.topic))].map((t) => ({ t, id: topicId(t), intro: topics[t]?.intro, all: list.filter((a) => a.data.topic === t), items: rest.filter((a) => a.data.topic === t) })).filter((g) => g.items.length);
+const featured = list.find((a) => a.data.featured) ?? list[0];
+const rest = list.filter((a) => a !== featured);
+const order = topicOrder(list);
+const groups = order.map((t) => ({ t, id: topicId(t), intro: topics[t]?.intro, all: list.filter((a) => a.data.topic === t), items: rest.filter((a) => a.data.topic === t) })).filter((g) => g.items.length);
 // คำถามยอดนิยม: คำถามแรกจาก FAQ ของแต่ละบท ลิงก์ไปที่คำตอบในบทความ (ช่วย AEO: คำถามตรงกับที่คนค้น)
-const questions = list.filter((a) => a.data.faq.length).map((a) => ({ q: a.data.faq[0].q, href: `/articles/${a.id}/#faq` }));
+const questions = list.filter((a) => a.data.faq.length).slice(0, 6).map((a) => ({ q: a.data.faq[0].q, href: `/articles/${a.id}/#faq` }));
 const live = list.filter((a) => !a.data.draft);
 const url = `${SITE_URL}/articles/`;
 const ld = {
@@ -32,24 +33,24 @@ const ld = {
   },
 };
 ---
-<Base title="บทความความรู้ ไขมันในเลือดและน้ำมันพืช" description="อ่านผลตรวจไขมันให้เข้าใจ LDL HDL ไตรกลีเซอไรด์คืออะไร และน้ำมันพืชแต่ละชนิดต่างกันอย่างไร เขียนภาษาง่าย มีแหล่งอ้างอิงทุกเรื่อง" hideBuyBar hideChat bodyClass="page-articles">
+<Base title="บทความความรู้ ไขมันในเลือดและน้ำมันพืช" description="อ่านผลตรวจไขมันให้เข้าใจ LDL HDL ไตรกลีเซอไรด์คืออะไร ควรกินอะไร ออกกำลังกายเท่าไร และน้ำมันพืชแต่ละชนิดต่างกันอย่างไร มีแหล่งอ้างอิงทุกเรื่อง" hideBuyBar hideChat bodyClass="page-articles">
   <JsonLd slot="head" data={ld} />
   {featured && <link slot="head" rel="preload" as="image" href={`/images/articles/${featured.id}.svg`} />}
   <div class="wrap hub">
     <Breadcrumbs items={[{ name: 'บทความ', href: '/articles/' }]} />
     <header class="hero">
       <h1>บทความความรู้</h1>
-      <p class="lead">เรื่องไขมันในเลือดและน้ำมันพืช เขียนภาษาง่าย ตอบคำถามตั้งแต่ย่อหน้าแรก มีแหล่งอ้างอิงทุกบท</p>
+      <p class="lead">เรื่องไขมันในเลือด อาหาร การออกกำลังกาย และน้ำมันพืช เขียนภาษาง่าย ตอบคำถามตั้งแต่ย่อหน้าแรก มีแหล่งอ้างอิงทุกบท</p>
       <nav class="chips" aria-label="หมวดบทความ">
         <a href="#all" aria-current="true">ทั้งหมด <span>{list.length}</span></a>
-        {[...new Set(list.map((a) => a.data.topic))].map((t) => <a href={`#${topicId(t)}`}>{t} <span>{list.filter((a) => a.data.topic === t).length}</span></a>)}
+        {order.map((t) => <a href={`#${topicId(t)}`}>{t} <span>{list.filter((a) => a.data.topic === t).length}</span></a>)}
       </nav>
     </header>
 
     <div id="all">
       {featured && (
         <section class="feat" aria-labelledby="feat-h">
-          <h2 id="feat-h" class="label">บทความล่าสุด</h2>
+          <h2 id="feat-h" class="label">บทความแนะนำ</h2>
           <ArticleCard a={featured} featured eager />
         </section>
       )}
