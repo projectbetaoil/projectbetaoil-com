@@ -58,7 +58,6 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
 <script>
   import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
-  import { canUseGL } from '@/components/three/oilBox';
   const sec = document.querySelector<HTMLElement>('[data-ubx]');
   if (sec && !reduceMotion()) {
     syncHeaderVar();
@@ -239,18 +238,24 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       if (e.isIntersecting) raf = requestAnimationFrame(loop);
     }).observe(sec);
     build(); hydrate(); draw(0);
-    if (canUseGL()) whenNear(sec, async () => {
+    // โหลดกล่อง 3D ทันทีที่สคริปต์ทำงาน (ไม่รอหน้าโหลดเสร็จ) ถ้าพลาด (เน็ตสะดุด) ลองใหม่อีก 2 ครั้ง
+    // ใช้กล่อง CSS แค่ระหว่างรอ หรือเครื่องที่ไม่มี WebGL2 จริงๆ เท่านั้น
+    const startGL = async (tries = 3) => {
       try {
-        const { createHeroBox } = await import('@/components/three/heroBox');
+        const { createHeroBox, hasWebGL2 } = await import('@/components/three/heroBox');
+        if (!hasWebGL2()) return;
         const g = await createHeroBox(scene, { phone });
         g.resize(vw, vh, W);
         gl = g; draw(performance.now());
         g.show(true); box.style.visibility = 'hidden';   // สลับหลังวาดเฟรมแรกเสร็จ ไม่มีจังหวะว่าง
-        const back = () => { gl = null; g.show(false); box.style.visibility = ''; };
-        g.onContextLost(back);
-        g.onTooSlow(() => { back(); g.destroy(); });
-      } catch { /* โหลดไม่ได้ ใช้กล่อง CSS ต่อ */ }
-    });
+        g.onContextLost(() => { gl = null; g.show(false); box.style.visibility = ''; });
+        g.onContextRestored(() => { gl = g; draw(performance.now()); g.show(true); box.style.visibility = 'hidden'; });
+      } catch (err) {
+        console.warn('กล่อง 3D โหลดไม่สำเร็จ', err);
+        if (tries > 1) setTimeout(() => startGL(tries - 1), 1500);
+      }
+    };
+    startGL();
     // ใกล้ถึงฉาก (1.5 จอ) เปลี่ยนเป็นโหลดทันทีทุกรูป ให้พร้อมก่อนเลื่อนถึงจังหวะที่รูปโผล่ (ไม่ใช่โผล่มาแล้วยังว่าง)
     const near = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return; near.disconnect();

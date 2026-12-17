@@ -12,7 +12,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, BoxGeometry, PlaneGeometry, ShapeGeometry, Shape, Path,
   MeshPhysicalMaterial, MeshStandardMaterial, MeshBasicMaterial, DirectionalLight, HemisphereLight, PMREMGenerator,
-  NeutralToneMapping, SRGBColorSpace, ImageBitmapLoader, CanvasTexture, Texture, Color, DoubleSide, BackSide, Vector2,
+  NeutralToneMapping, SRGBColorSpace, TextureLoader, CanvasTexture, Texture, Color, DoubleSide, BackSide, Vector2,
   type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -60,8 +60,15 @@ const idle = () => new Promise<void>((ok) => ('requestIdleCallback' in window ? 
 let lastInput = 0;
 const inputs = new AbortController();
 for (const n of ['scroll', 'touchmove', 'wheel', 'pointerdown']) addEventListener(n, () => (lastInput = performance.now()), { passive: true, capture: true, signal: inputs.signal });
-async function quiet() {
-  for (let i = 0; i < 40; i++) { await idle(); if (performance.now() - lastInput > 350) return; await new Promise((r) => setTimeout(r, 120)); }
+// รอได้ไม่เกิน max ms แล้วทำต่อเลย (เดิมรอไม่จำกัด ถ้าผู้ใช้เลื่อนจอตลอด กล่อง 3D จะไม่ขึ้นสักที)
+async function quiet(max = 700) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < max) { await idle(); if (performance.now() - lastInput > 300) return; await new Promise((r) => setTimeout(r, 80)); }
+}
+
+/** เครื่องนี้วาด 3D ได้ไหม: ดูแค่ว่ามี WebGL2 (ทุกเบราว์เซอร์หลักตั้งแต่ปี 2021 มีหมด ทั้ง iPhone, Android, คอม) */
+export function hasWebGL2() {
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 }
 
 export async function createHeroBox(host: HTMLElement, opts: { phone: boolean }) {
@@ -90,11 +97,11 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   camera.position.set(0, 0, PERSP);
 
   // ---------- ภาพผิว ----------
-  const loader = new ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+  // โหลดรูปด้วย <img> ธรรมดา (ใช้ได้ทุกเบราว์เซอร์ รวม Safari รุ่นเก่า) + ถอดรหัสรูปล่วงหน้าแบบไม่บล็อกจอ
+  const loader = new TextureLoader();
   const tex = async (name: string, color = true) => {
-    const bmp = await loader.loadAsync(`${DIR}/${name}`);
-    const t = new Texture(bmp as unknown as HTMLImageElement);
-    t.flipY = false; t.needsUpdate = true;
+    const t = await loader.loadAsync(`${DIR}/${name}`);
+    await (t.image as HTMLImageElement).decode?.().catch(() => {});
     if (color) t.colorSpace = SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
@@ -190,12 +197,12 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   }
 
   // ---------- ปรับความละเอียดเองถ้าเครื่องวาดไม่ทัน ----------
-  let slow = 0, lastT = 0, gaveUp = false, onSlow: (() => void) | null = null;
+  let slow = 0, lastT = 0;
   function watch(now: number) {
     if (lastT && now - lastT < 100) { // นับเฉพาะเฟรมต่อเนื่อง
-      slow = (now - lastT > 24) ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 20 && dpr > 1) { dpr = Math.max(1, dpr - 0.35); renderer.setPixelRatio(dpr); slow = 0; lastKey = ''; }
-      else if (slow > 30 && !gaveUp) { gaveUp = true; onSlow?.(); }   // ลดความละเอียดสุดแล้วยังช้า: กลับไปใช้กล่อง CSS (ลื่นแน่นอน)
+      slow = (now - lastT > 28) ? slow + 1 : Math.max(0, slow - 2);
+      // ช้าต่อเนื่องจริงๆ (เกิน 40 เฟรม) ค่อยลดความละเอียดทีละขั้น ไม่ถอยกลับไปกล่องแบน กล่อง 3D ต้องขึ้นทุกครั้ง
+      if (slow > 40 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; lastKey = ''; }
     }
     lastT = now;
   }
@@ -229,12 +236,18 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   resize(400, 400, 200);
   await quiet();
   await renderer.compileAsync(scene, camera);
-  for (const t of [front, nrm, rough, left, right, top, bottom, blister, back]) { await quiet(); renderer.initTexture(t); }
+  const all = [front, nrm, rough, left, right, top, bottom, blister, back];
+  for (const t of all) { await quiet(300); renderer.initTexture(t); }
 
   inputs.abort();
-  let lost = false;
+  // การ์ดจอถูกยึดคืน (เช่น iPhone สลับแอปไปนาน): โชว์กล่องแบนชั่วคราว พอได้คืนก็ส่งภาพขึ้นใหม่แล้วกลับมาเป็น 3D
+  let lost = false, onLost: (() => void) | null = null, onBack: (() => void) | null = null;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; onLost?.(); });
-  let onLost: (() => void) | null = null;
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false; lastKey = '';
+    for (const t of all) t.needsUpdate = true;
+    onBack?.();
+  });
 
   return {
     canvas,
@@ -242,12 +255,12 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
     render,
     get lost() { return lost; },
     onContextLost(fn: () => void) { onLost = fn; },
-    onTooSlow(fn: () => void) { onSlow = fn; },
+    onContextRestored(fn: () => void) { onBack = fn; },
     show(v: boolean) { canvas.style.visibility = v ? 'visible' : 'hidden'; },
     destroy() {
       canvas.remove();
       scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()); } });
-      [front, back, left, right, top, bottom, nrm, rough, blister].forEach((t) => { (t.image as ImageBitmap).close?.(); t.dispose(); });
+      [front, back, left, right, top, bottom, nrm, rough, blister].forEach((t) => { t.dispose(); });
       scene.environment?.dispose(); renderer.dispose();
     },
   };
