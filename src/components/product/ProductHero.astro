@@ -1,11 +1,13 @@
 ---
 // ส่วนบนของหน้าสินค้า: ชื่อ/คำอธิบาย · สินค้าลอยตรงกลาง · คอลัมน์ซื้อ (เลือกจำนวนกล่อง ราคา ใส่ตะกร้า)
 // ดัดแปลงจาก component "Sneaker Product Hero" ที่ทีมส่งมา ให้เข้ากับ Astro (ไม่ใช้ React/Tailwind) และแบรนด์เรา
-//  - เลือกชุด: ภาพกล่องเดิมลอยขึ้นออก ชุดใหม่ลอยขึ้นมาแทน พื้นหลังเปลี่ยนโทนทอง ตัวเลขใหญ่ด้านหลังเลื่อนเปลี่ยน แสงวิ่งผ่านกล่อง
+//  - ภาพสินค้า: เรนเดอร์จากโมเดล 3D ของทีมดีไซน์ (BETA-OIL-3d-web.zip) วางบนพื้นมีเงาจริง ไฟชุดเดียวกันทุกภาพ
+//    สร้างใหม่: node scripts/product-shots/render.cjs → public/images/product/ (ดู README ในโฟลเดอร์)
+//  - เลือกชุด: ภาพจางเปลี่ยนเป็นชุดใหม่ (1 / 2 / 3 กล่อง) พื้นหลังเปลี่ยนโทนทอง ตัวเลขใหญ่ด้านหลังเลื่อนเปลี่ยน
 //  - ราคา/ราคาต่อกล่อง/ส่วนที่ประหยัด นับไปหาค่าใหม่
 //  - รูปย่อ กล่อง/ซอง/แผง/เม็ด สลับภาพตรงกลาง · ปุ่ม 3D เปิดตัวหมุนดู 3D (โหลดเมื่อกดเท่านั้น)
 //  - ใส่ตะกร้า: หมุน → ✓ เพิ่มแล้ว → แจ้งเตือนพร้อมปุ่มดูตะกร้า · มือถือมีแถบซื้อติดล่างจอเมื่อเลื่อนผ่านปุ่มหลัก
-//  - ภาพเอียงตามเมาส์ (คอมเท่านั้น) และลอยช้าๆ · ถ้าผู้ใช้ตั้งลดการเคลื่อนไหว ทุกอย่างเปลี่ยนทันทีไม่ขยับ
+//  - แสงพื้นหลังขยับตามเมาส์เล็กน้อย (คอมเท่านั้น) · ถ้าผู้ใช้ตั้งลดการเคลื่อนไหว ทุกอย่างเปลี่ยนทันทีไม่ขยับ
 // ⚠ กฎ อย.: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/รักษา ในข้อความส่วนนี้ · ไม่แสดงดาวรีวิวจนกว่าจะมีรีวิวจริงบนหน้า
 // ใช้ Web Animations API ของเบราว์เซอร์ (ไม่ต้องโหลด GSAP) หน้าแรกจึงยังเบา
 import Icon from '@/components/ui/Icon.astro';
@@ -22,6 +24,11 @@ const first = packs[0];
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
 const perBox = (p: (typeof packs)[number]) => Math.round(p.price! / p.boxes);
 const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 0);
+// ภาพสินค้า (public/images/product/{name}-{480|800}.{avif|webp})
+const shot = (name: string) => ({ avif: `/images/product/${name}-480.avif 480w, /images/product/${name}-800.avif 800w`, webp: `/images/product/${name}-480.webp 480w, /images/product/${name}-800.webp 800w`, src: `/images/product/${name}-800.webp` });
+const SIZES = '(min-width: 960px) 440px, 82vw';
+const boxShot = (n: number) => `box-${Math.min(n, 3)}`;
+const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 'blister', softgel: 'softgel' };
 ---
 <section class="ph" data-ph style={`--t:${tints[0]}`} aria-labelledby="ph-title">
   <div class="ph-bg" aria-hidden="true"></div>
@@ -33,8 +40,8 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
       <p class="ph-desc">ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว กล่องละ 10 แคปซูล รับประทานวันละ 1 แคปซูล</p>
       <div class="ph-thumbs" role="group" aria-label="ดูภาพสินค้า">
         {models.map((m, i) => (
-          <button type="button" class="ph-thumb" aria-pressed={i === 0 ? 'true' : 'false'} data-view={m.poster} data-alt={m.alt}>
-            <img src={m.poster.replace('.webp', '-400.webp')} alt="" width="56" height="56" loading="lazy" decoding="async" />
+          <button type="button" class="ph-thumb" aria-pressed={i === 0 ? 'true' : 'false'} data-view={viewOf[m.id] ?? 'box-1'} data-alt={m.alt}>
+            <img src={`/images/product/${viewOf[m.id] ?? 'box-1'}-480.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
             <span>{m.label}</span>
           </button>
         ))}
@@ -48,23 +55,20 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
     <!-- กลาง: สินค้าลอย -->
     <div class="ph-stage" data-stage>
       {packs.map((p, i) => <span class="ph-word" data-word={i} aria-hidden="true" style={i ? 'opacity:0' : undefined}>{p.boxes}<small>กล่อง</small></span>)}
-      <div class="ph-float" data-float>
-        <div class="ph-tilt" data-tilt>
-          {packs.map((p, i) => (
-            <div class="ph-stack" data-stack={i} data-n={Math.min(p.boxes, 3)} style={i ? 'opacity:0;visibility:hidden' : undefined}>
-              {Array.from({ length: Math.min(p.boxes, 3) }, (_, k) => (
-                <img src="/images/poster-box.webp" srcset="/images/poster-box-400.webp 400w, /images/poster-box.webp 600w" sizes="(max-width: 719px) 70vw, 420px"
-                  alt={k === 0 ? `BetaOil ${p.label}` : ''} width="600" height="600" decoding="async"
-                  loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 && k === 0 ? 'high' : undefined} />
-              ))}
-              {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{p.boxes}</b>}
-            </div>
-          ))}
-          <img class="ph-view" data-view-img alt="" width="600" height="600" hidden />
-          <span class="ph-sheen" data-sheen aria-hidden="true"></span>
-        </div>
+      <span class="ph-floor" aria-hidden="true"></span>
+      <div class="ph-shots">
+        {packs.map((p, i) => { const sh = shot(boxShot(p.boxes)); return (
+          <div class="ph-stack" data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
+            <picture>
+              <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
+              <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={`BetaOil ${p.label}`} width="800" height="800" decoding="async"
+                loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
+            </picture>
+            {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{p.boxes}</b>}
+          </div>
+        ); })}
+        <img class="ph-view" data-view-img alt="" width="800" height="800" sizes={SIZES} hidden />
       </div>
-      <span class="ph-floor" data-floor aria-hidden="true"></span>
     </div>
 
     <!-- ขวา: ซื้อ -->
@@ -104,7 +108,7 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
 
   <!-- แถบซื้อติดล่างจอ (มือถือ) แสดงเมื่อเลื่อนผ่านปุ่มใส่ตะกร้าหลัก -->
   <div class="ph-bar" data-ph-bar aria-hidden="true" inert>
-    <img src="/images/poster-box-400.webp" alt="" width="44" height="44" />
+    <img src="/images/product/box-1-480.webp" alt="" width="44" height="44" />
     <span class="b-t"><span data-bar-name>{first.label}</span><b data-bar-price>{baht(first.price!)}</b></span>
     <button type="button" class="b-cta" data-bar-cta>ใส่ตะกร้า</button>
   </div>
@@ -142,10 +146,6 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
     const anim = (el: Element, k: Keyframe[], o: KeyframeAnimationOptions) => (reduce ? null : el.animate(k, { fill: 'forwards', ...o }));
     const show = (el: HTMLElement, on: boolean) => { el.style.opacity = on ? '1' : '0'; el.style.visibility = on ? 'visible' : 'hidden'; };
 
-    // ---------- แสงวิ่งผ่านกล่อง ----------
-    const sheen = $('[data-sheen]');
-    const sweep = (delay = 0) => anim(sheen, [{ backgroundPosition: '130% 0' }, { backgroundPosition: '-30% 0' }], { duration: 1200, delay, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'none' });
-    sweep(600);
 
     // ---------- ตัวเลขนับไปหาค่าใหม่ ----------
     const roll = (el: HTMLElement, from: number, to: number, fmt: (n: number) => string) => {
@@ -169,23 +169,22 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
       if (focus) b.focus();
       root.style.setProperty('--t', b.dataset.tint!);
       backToBox();
-      // กล่องเดิมลอยขึ้นออกด้านบน ชุดใหม่ลอยขึ้นมาจากด้านล่าง
+      // ภาพเดิมจางออก ชุดใหม่จางเข้าพร้อมเลื่อนขึ้นเล็กน้อย (ของวางบนพื้น ไม่ลอย)
       stacks.forEach((s, i) => { if (i !== prev && i !== next) { s.getAnimations().forEach((x) => x.cancel()); show(s, false); } });
       if (reduce) { show(stacks[prev], false); show(stacks[next], true); words.forEach((w, i) => (w.style.opacity = i === next ? '1' : '0')); }
       else {
         stacks[prev].getAnimations().forEach((x) => x.cancel());
         stacks[next].getAnimations().forEach((x) => x.cancel());
         show(stacks[next], true);
-        anim(stacks[prev], [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-110%) rotate(-7deg)', opacity: 0 }], { duration: 450, easing: 'cubic-bezier(.55,0,1,.45)' })!
+        anim(stacks[prev], [{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' })!
           .finished.then(() => { if (cur !== prev) show(stacks[prev], false); }).catch(() => {});
-        anim(stacks[next], [{ transform: 'translateY(110%) rotate(9deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 60, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+        anim(stacks[next], [{ transform: 'translateY(14px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 80, easing: 'cubic-bezier(.2,.8,.2,1)' });
         words.forEach((w, i) => {
           w.getAnimations().forEach((x) => x.cancel());
           if (i === prev) anim(w, [{ transform: 'translate(-50%,0)', opacity: 1 }, { transform: 'translate(-50%,-40%)', opacity: 0 }], { duration: 550, easing: 'ease-in' });
           else if (i === next) anim(w, [{ transform: 'translate(-50%,40%)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 900, delay: 100, easing: 'cubic-bezier(.2,.8,.2,1)' });
           else w.style.opacity = '0';
         });
-        sweep(550);
       }
       // ราคา
       roll($('[data-o-price]'), Number(a.dataset.price), Number(b.dataset.price), baht);
@@ -216,16 +215,17 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
 
     // ---------- รูปย่อ: กล่อง / ซอง / แผง / เม็ด ----------
     const thumbs = $$<HTMLButtonElement>('.ph-thumb');
-    const backToBox = () => { thumbs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === 0))); viewImg.hidden = true; stacks[cur].style.visibility = 'visible'; };
+    const backToBox = () => { root.classList.remove('alt-view'); thumbs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === 0))); viewImg.hidden = true; stacks[cur].style.visibility = 'visible'; };
     thumbs.forEach((t, i) => t.addEventListener('click', () => {
       thumbs.forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
       if (i === 0) { backToBox(); }
       else {
-        viewImg.src = t.dataset.view!; viewImg.alt = t.dataset.alt!; viewImg.hidden = false;
+        const v = t.dataset.view!; root.classList.add('alt-view');
+        viewImg.srcset = `/images/product/${v}-480.webp 480w, /images/product/${v}-800.webp 800w`;
+        viewImg.src = `/images/product/${v}-800.webp`; viewImg.alt = t.dataset.alt!; viewImg.hidden = false;
         stacks[cur].style.visibility = 'hidden';
       }
-      anim(i === 0 ? stacks[cur] : viewImg, [{ transform: 'scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      sweep(150);
+      anim(i === 0 ? stacks[cur] : viewImg, [{ transform: 'translateY(10px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
     }));
 
     // ---------- 3D ----------
@@ -269,24 +269,19 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
     });
     io.observe($('[data-main-cta]'));
 
-    // ---------- ลอยช้าๆ + เอียงตามเมาส์ (คอม) ----------
-    if (!reduce) {
-      const fl = anim($('[data-float]'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px)' }], { duration: 2600, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'none' });
-      const fo = anim($('[data-floor]'), [{ transform: 'scaleX(1)', opacity: 1 }, { transform: 'scaleX(.86)', opacity: .65 }], { duration: 2600, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'none' });
-      new IntersectionObserver(([e]) => { [fl, fo].forEach((a) => (e.isIntersecting ? a?.play() : a?.pause())); }).observe(root);
-      if (matchMedia('(pointer: fine)').matches) {
-        const tilt = $('[data-tilt]'); const stage = $('[data-stage]');
-        let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
-        const loop = () => { x += (tx - x) * 0.08; y += (ty - y) * 0.08; tilt.style.transform = `perspective(1100px) rotateY(${x * 12}deg) rotateX(${-y * 7}deg)`; root.style.setProperty('--mx', `${x * 8}%`); root.style.setProperty('--my', `${y * 6}%`); raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(loop) : 0; };
-        root.addEventListener('pointermove', (e) => {
-          if (e.pointerType !== 'mouse') return;
-          const r = stage.getBoundingClientRect();
-          tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-          ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-          raf ||= requestAnimationFrame(loop);
-        });
-        root.addEventListener('pointerleave', () => { tx = 0; ty = 0; raf ||= requestAnimationFrame(loop); });
-      }
+    // ---------- แสงพื้นหลังขยับตามเมาส์เล็กน้อย (คอม) ----------
+    if (!reduce && matchMedia('(pointer: fine)').matches) {
+      const stage = $('[data-stage]');
+      let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
+      const loop = () => { x += (tx - x) * 0.08; y += (ty - y) * 0.08; root.style.setProperty('--mx', `${x * 8}%`); root.style.setProperty('--my', `${y * 6}%`); raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(loop) : 0; };
+      root.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const r = stage.getBoundingClientRect();
+        tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+        ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+        raf ||= requestAnimationFrame(loop);
+      });
+      root.addEventListener('pointerleave', () => { tx = 0; ty = 0; raf ||= requestAnimationFrame(loop); });
     }
   }
 </script>
@@ -302,22 +297,14 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
   .ph-stage { position: relative; order: -1; height: min(86cqw, 420px); margin: 0 -20px; }
   .ph-word { position: absolute; left: 50%; top: 4%; transform: translate(-50%, 0); display: flex; align-items: baseline; gap: .1em; font-size: min(44cqw, 220px); line-height: 1; font-weight: 700; letter-spacing: -.04em; white-space: nowrap; color: color-mix(in oklab, var(--t) 70%, #fff); opacity: .9; pointer-events: none; user-select: none; transition: color .8s ease; }
   .ph-word small { font-size: .22em; letter-spacing: 0; }
-  .ph-float, .ph-tilt { position: absolute; inset: 0; }
-  .ph-tilt { transform-style: preserve-3d; }
-  .ph-stack { position: absolute; left: 50%; top: 52%; width: min(64cqw, 340px); aspect-ratio: 1; translate: -50% -50%; }
-  .ph-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 16px rgb(80 50 10 / .18)); }
-  /* ชุดหลายกล่อง: วางกล่องซ้อนเยื้องกันให้รู้ว่ามีหลายกล่อง */
-  .ph-stack[data-n='2'] img:nth-child(1) { transform: translate(9%, -3%) scale(.92); }
-  .ph-stack[data-n='2'] img:nth-child(2) { transform: translate(-9%, 3%) scale(.92); }
-  .ph-stack[data-n='3'] img:nth-child(1) { transform: translate(-16%, -4%) scale(.8) rotate(-6deg); }
-  .ph-stack[data-n='3'] img:nth-child(2) { transform: translate(16%, -4%) scale(.8) rotate(6deg); }
-  .ph-stack[data-n='3'] img:nth-child(3) { transform: translate(0, 5%) scale(.86); }
-  .ph-count { position: absolute; right: 2%; top: 8%; display: grid; place-items: center; min-width: 58px; height: 58px; padding: 0 10px; border-radius: 99px; background: var(--color-brand); color: #fff; font-size: 22px; font-weight: 700; box-shadow: 0 8px 20px rgb(59 35 20 / .3); }
-  .ph-view { position: absolute; left: 50%; top: 52%; width: min(64cqw, 340px); height: auto; aspect-ratio: 1; translate: -50% -50%; object-fit: contain; filter: drop-shadow(0 14px 16px rgb(80 50 10 / .18)); }
-  .ph-sheen { position: absolute; left: 50%; top: 52%; width: min(64cqw, 340px); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; mix-blend-mode: soft-light;
-    background: linear-gradient(100deg, transparent 40%, rgb(255 255 255 / .9) 50%, transparent 60%) 130% 0 / 300% 100% no-repeat;
-    -webkit-mask: url(/images/poster-box.webp) center / contain no-repeat; mask: url(/images/poster-box.webp) center / contain no-repeat; }
-  .ph-floor { position: absolute; left: 22%; right: 22%; bottom: 6%; height: 24px; border-radius: 50%; background: radial-gradient(closest-side, rgb(60 35 10 / .25), transparent); filter: blur(4px); }
+  .alt-view .ph-word { visibility: hidden; }
+  .ph-shots { position: absolute; left: 50%; bottom: 0; width: min(84cqw, 400px); aspect-ratio: 1; translate: -50% 0; }
+  .ph-stack, .ph-view { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ph-stack img, .ph-view { width: 100%; height: 100%; object-fit: contain; }
+  .ph-count { position: absolute; right: 4%; top: 14%; display: grid; place-items: center; min-width: 54px; height: 54px; padding: 0 10px; border-radius: 99px; background: var(--color-brand); color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 8px 20px rgb(59 35 20 / .3); }
+  /* พื้นโต๊ะนุ่มๆ ใต้สินค้า (ภาพมีเงาตกกระทบในตัวอยู่แล้ว) */
+  .ph-floor { position: absolute; left: 50%; bottom: 0; width: min(120cqw, 640px); height: 34%; translate: -50% 0; pointer-events: none;
+    background: radial-gradient(50% 42% at 50% 62%, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 100%); }
 
   /* ----- ข้อมูลสินค้า ----- */
   .ph-eyebrow { margin: 0; font-size: 14px; color: var(--muted); letter-spacing: .02em; }
@@ -397,7 +384,7 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
     .ph-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 28px; align-items: center; min-height: 560px; padding: 32px 32px 48px; }
     .ph-stage { order: 0; height: 520px; margin: 0; }
     .ph-word { font-size: 200px; top: 6%; }
-    .ph-stack, .ph-view, .ph-sheen { width: 380px; }
+    .ph-shots { width: 470px; bottom: 4%; }
     .ph-thumbs { margin: 28px 0 0; padding: 2px 0; gap: 8px; }
     .ph-thumb, .ph-3d { width: 56px; }
     .ph-3d { height: 70px; }
