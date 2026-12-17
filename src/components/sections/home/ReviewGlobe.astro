@@ -19,11 +19,6 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
         <span class="rg-kick">เสียงจากลูกค้าจริง</span>
         <H id={`${id}-h`}>ดูแลมาแล้ว <b>ทั่วไทย</b></H>
         <p class="rg-sub">{reviewCases.length} เรื่องจริงจาก {provinces} จังหวัด<span class="rg-how"> · แตะที่รูปเพื่อฟังเรื่องของแต่ละคน</span></p>
-        <ul class="rg-stats">
-          <li><b>{reviewCases.length}</b><span>เรื่องเล่า</span></li>
-          <li><b>{provinces}</b><span>จังหวัด</span></li>
-          <li><b>{reviewFilters.length - 1}</b><span>กลุ่ม</span></li>
-        </ul>
       </div>
       <div class="rg-ctrl">
         <div class="rg-chips" role="group" aria-label="เลือกดูตามกลุ่ม">
@@ -77,10 +72,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     document.addEventListener('pointerdown', (e) => { if (!ul.hidden && !dd.contains(e.target as Node)) set(false); });
   });
 
-  // เทียบหน้าตาส่วนหัว: ต่อท้ายลิงก์ด้วย ?rgv=1 ถึง 4 (ค่าเริ่มต้นตั้งที่ data-v ด้านบน)
-  const v = new URLSearchParams(location.search).get('rgv');
   document.querySelectorAll<HTMLElement>('[data-rg]').forEach((root) => {
-    if (v && /^[1-4]$/.test(v)) root.dataset.v = v;
     const io = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       io.disconnect();
@@ -100,25 +92,17 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg-poster { position: absolute; left: 0; right: 0; bottom: 30%; margin: 0; text-align: center; color: var(--color-muted); font-size: 14px; pointer-events: none; }
   :global(.rg.is-ready) .rg-poster { display: none; }
 
-  /* ===== ส่วนหัวบนแผนที่ · มี 4 แบบ (data-v) ส่วนกลางก่อน ===== */
+  /* ===== ส่วนหัวบนแผนที่ (แบบ 2 ที่เลือก 17 ธ.ค. 2569: หัวข้อกลาง + เมนูเลือกกลุ่ม + ปุ่มรายชื่อ) ===== */
   .rg-title { position: absolute; left: 0; right: 0; top: 0; z-index: 3; pointer-events: none; }
   .rg-head, .rg-ctrl { pointer-events: auto; }
   .rg-kick { display: none; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--color-oil); }
   .rg-title :is(h1, h2) { margin: 0; font-size: clamp(28px, 4vw, 44px); font-weight: 700; line-height: 1.2; color: var(--color-brand); }
   .rg-title b { color: var(--color-accent); }
   .rg-sub { margin: 4px 0 0; font-size: clamp(14px, 1.4vw, 17px); color: var(--color-muted); }
-  .rg-stats { display: none; list-style: none; margin: 0; padding: 0; }
   .rg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .rg-chips button { font: 500 14px/1 var(--font-body); min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--color-line); background: #fff; color: var(--color-ink); cursor: pointer; white-space: nowrap; flex: none; transition: background .15s, color .15s; }
   .rg-chips button[aria-pressed='true'] { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
   .rg-listbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--color-brand); background: #fff; color: var(--color-brand); font: 500 14px/1 var(--font-body); cursor: pointer; white-space: nowrap; }
-
-  /* แบบ 1: การ์ดขาวมุมซ้ายบน (คอม) / แถบการ์ดบนสุด (มือถือ) · แผนที่โล่ง เห็นไทยเต็มๆ */
-  [data-v='1'] .rg-title { left: 24px; top: 24px; right: auto; width: 360px; padding: 22px 22px 18px; background: rgb(255 253 248 / .96); border-radius: 20px; box-shadow: 0 12px 40px rgb(59 35 20 / .14); }
-  [data-v='1'] .rg-kick { display: block; margin-bottom: 4px; }
-  [data-v='1'] :is(h1, h2) { font-size: 34px; white-space: nowrap; }
-  [data-v='1'] .rg-ctrl { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--color-line); }
-  [data-v='1'] .rg-listbtn { margin-top: 12px; width: 100%; justify-content: center; border: 0; background: var(--color-brand); color: #fff; }
 
   /* แบบ 2: หัวข้อกลางจอ เรียบๆ + เมนูเลือกกลุ่ม 1 ปุ่ม + ปุ่มรายชื่อ */
   [data-v='2'] .rg-title { text-align: center; padding: 28px 16px 0; }
@@ -143,30 +127,6 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg-ddl li[aria-selected='true'] { font-weight: 600; color: var(--color-brand); }
   .rg-ddl li[aria-selected='true'] svg { visibility: visible; }
   @media (prefers-reduced-motion: reduce) { .rg-ddl { animation: none; } }
-
-  /* แบบ 3: หัวข้อบน · ปุ่มกรองย้ายไปแถบลอยด้านล่าง (นิ้วโป้งกดถึงง่ายบนมือถือ) */
-  [data-v='3'] .rg-title { position: static; }
-  [data-v='3'] .rg-head { position: absolute; left: 0; right: 0; top: 0; z-index: 3; text-align: center; padding: 28px 16px 40px; background: linear-gradient(#fffdf8 30%, rgb(255 253 248 / 0)); }
-  [data-v='3'] .rg-kick { display: block; margin-bottom: 2px; }
-  [data-v='3'] .rg-ctrl { position: absolute; z-index: 4; left: 50%; bottom: 84px; transform: translateX(-50%); max-width: calc(100% - 24px); display: flex; align-items: center; gap: 6px; padding: 6px; background: #fff; border-radius: 99px; box-shadow: 0 10px 30px rgb(59 35 20 / .18); }
-  [data-v='3'] .rg-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 2px; }
-  [data-v='3'] .rg-chips::-webkit-scrollbar { display: none; }
-  [data-v='3'] .rg-chips button { border-color: transparent; }
-  [data-v='3'] .rg-listbtn { flex: none; border: 0; background: var(--color-cream); }
-  [data-v='3'] :global(.maplibregl-ctrl-bottom-right) { bottom: 140px; }
-
-  /* แบบ 4: ตัวเลขสรุป + แท็บขีดเส้นใต้ แบบหน้ารายงาน */
-  [data-v='4'] .rg-title { text-align: center; padding: 26px 16px 0; background: linear-gradient(#fffdf8 55%, rgb(255 253 248 / 0)); padding-bottom: 36px; }
-  [data-v='4'] .rg-sub { display: none; }
-  [data-v='4'] .rg-stats { display: flex; justify-content: center; gap: clamp(20px, 4vw, 48px); margin-top: 10px; }
-  [data-v='4'] .rg-stats li { display: flex; flex-direction: column; line-height: 1.1; }
-  [data-v='4'] .rg-stats b { font-size: clamp(22px, 2.6vw, 30px); color: var(--color-accent); }
-  [data-v='4'] .rg-stats span { font-size: 13px; color: var(--color-muted); }
-  [data-v='4'] .rg-ctrl { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
-  [data-v='4'] .rg-chips { gap: 0; flex-wrap: nowrap; border-bottom: 1px solid var(--color-line); }
-  [data-v='4'] .rg-chips button { border: 0; border-radius: 0; background: none; padding: 0 12px; min-height: 40px; color: var(--color-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  [data-v='4'] .rg-chips button[aria-pressed='true'] { background: none; color: var(--color-brand); font-weight: 600; border-bottom-color: var(--color-accent); }
-  [data-v='4'] .rg-listbtn { border: 0; padding: 0 8px; background: none; text-decoration: underline; text-underline-offset: 4px; }
 
   /* หมุดรูป (สร้างด้วย JS จึงต้อง :global) */
   .rg :global(.rg-pin) { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background: #fff center / cover; box-shadow: 0 0 0 2px var(--color-accent), 0 6px 16px rgb(90 67 20 / .33); cursor: pointer; padding: 0; }
@@ -254,17 +214,6 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .rg-chips::-webkit-scrollbar { display: none; }
     .rg-how { display: none; }
-    [data-v='1'] .rg-title { left: 10px; right: 10px; top: 10px; width: auto; padding: 14px 14px 12px; border-radius: 16px; }
-    [data-v='1'] .rg-kick { display: none; }
-    [data-v='1'] .rg-ctrl { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; }
-    [data-v='1'] .rg-chips { flex: 1; min-width: 0; }
-    [data-v='1'] .rg-listbtn { margin: 0; width: auto; flex: none; padding: 0 12px; }
-    [data-v='1'] .rg-listbtn span { display: none; }
-    [data-v='3'] .rg-ctrl { left: 12px; right: 12px; transform: none; max-width: none; }
-    [data-v='3'] .rg-listbtn span { display: none; }
-    [data-v='4'] .rg-ctrl { display: block; }
-    [data-v='4'] .rg-chips { justify-content: flex-start; margin: 0 -16px; padding: 0 16px; }
-    [data-v='4'] .rg-listbtn { margin-top: 8px; }
     .rg :global(.rg-pin) { width: 46px; height: 46px; }
     .rg :global(.maplibregl-ctrl-group button) { width: 44px; height: 44px; }
     .rg-card { bottom: 10px; max-height: min(calc(100% - 20px), calc(100svh - 250px)); }
