@@ -21,7 +21,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 ---
 <section class="nine" data-wheel aria-labelledby="nine-h">
   <div class="nwrap">
-    <div class="nh"><small>BETA OIL</small><h2 id="nine-h">ซอฟเจล 1 เม็ด รวม <i>9 สารสกัด</i></h2><p class="nhint" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg>แตะรูปในวงล้อ หรือปุ่มชื่อ เพื่อดูทีละชนิด</p></div>
+    <div class="nh"><small>BETA OIL</small><h2 id="nine-h">ซอฟเจล 1 เม็ด รวม <i>9 สารสกัด</i></h2><p class="nhint" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg>แตะรูปในวงล้อ เพื่อดูทีละชนิด</p></div>
     <div class="ngrid">
       <div class="nleft">
         <div class="nbox">
@@ -56,16 +56,17 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
         <div class="ncards" aria-live="polite">
           {segs.map((s) => (
             <article class="ncard" data-i={s.i} style={`--c:${s.color}`}>
-              <div class="ntop"><span class="ntag">{s.tag}</span><span class="nidx">{pad2(s.i + 1)}<i>/{pad2(N)}</i></span></div>
+              <div class="ntop"><span class="ntag">{s.tag}</span></div>
               <h3>{s.name}<span class="nmg">{s.mg} มก.</span></h3>
               <p>{s.note}</p>
               {s.href && <a href={s.href}>รู้จัก{s.name}เพิ่มเติม<span aria-hidden="true"> →</span></a>}
             </article>
           ))}
         </div>
-        <p class="nlabel" aria-hidden="true">เลือกดูทีละชนิด</p>
-        <div class="nchips" role="group" aria-label="เลือกดูสารสกัด">
-          {segs.map((s) => <button type="button" data-i={s.i} style={`--c:${s.color}`} aria-pressed="false"><i></i>{s.name}</button>)}
+        <div class="nstep">
+          <button type="button" class="prev" aria-label="สารก่อนหน้า"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <p><span class="nnum"><b class="ncount">01</b> / {pad2(N)}</span><span class="ndots" aria-hidden="true">{segs.map((s) => <i style={`--c:${s.color}`}></i>)}</span></p>
+          <button type="button" class="next" aria-label="สารถัดไป">ถัดไป<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
         </div>
         <p class="nfoot">ปริมาณต่อ 1 แคปซูลตามฉลาก · <a href="/ingredients/">ดูส่วนประกอบทั้งหมด</a></p>
       </div>
@@ -78,7 +79,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   if (sec) {
     sec.classList.add('js');
     const box = sec.querySelector<HTMLElement>('.nbox')!, lens = sec.querySelector<SVGSVGElement>('.nlens')!;
-    const cards = [...sec.querySelectorAll<HTMLElement>('.ncard')], chips = [...sec.querySelectorAll<HTMLButtonElement>('.nchips button')];
+    const cards = [...sec.querySelectorAll<HTMLElement>('.ncard')], dots = [...sec.querySelectorAll<HTMLElement>('.ndots i')], count = sec.querySelector<HTMLElement>('.ncount')!;
     const mgs = [...sec.querySelectorAll<HTMLElement>('.ncore p')], segs = [...sec.querySelectorAll<SVGGElement>('.seg')];
     const N = cards.length, STEP = 360 / N;
     let cur = -1, turn = 0;
@@ -91,7 +92,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
       cards.forEach((c, k) => c.classList.toggle('on', k === i));
       mgs.forEach((m, k) => m.classList.toggle('on', k === i));
       segs.forEach((g, k) => g.classList.toggle('on', k === i));
-      chips.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+      dots.forEach((d, k) => d.classList.toggle('on', k === i));
+      count.textContent = String(i + 1).padStart(2, '0');
     };
     // คำใบ้ครั้งเดียว: ตอนเลื่อนมาถึง มือแตะรูปชิ้นที่ 2 สองครั้ง แล้วหายไป (แตะเองก่อนก็ไม่แสดง)
     const tap = sec.querySelector<HTMLElement>('.ntap')!;
@@ -107,13 +109,9 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
     } else done();
     sec.addEventListener('pointerdown', () => { if (!used) done(); }, { once: true });
     segs.forEach((g) => g.addEventListener('click', () => show(Number(g.dataset.i))));
-    chips.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.i))));
-    // ปุ่มลูกศรซ้าย/ขวาในแถวปุ่มชื่อ
-    sec.querySelector('.nchips')!.addEventListener('keydown', (e) => {
-      const k = (e as KeyboardEvent).key, step = k === 'ArrowRight' ? 1 : k === 'ArrowLeft' ? -1 : 0;
-      if (!step) return; e.preventDefault();
-      const i = (cur + step + N) % N; show(i); chips[i].focus();
-    });
+    // ปุ่มก่อนหน้า/ถัดไป ใต้การ์ด (วนกลับไปชิ้นแรกต่อจากชิ้นสุดท้าย)
+    sec.querySelector('.prev')!.addEventListener('click', () => show((cur - 1 + N) % N));
+    sec.querySelector('.next')!.addEventListener('click', () => show((cur + 1) % N));
     show(0);
     // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง · ใช้รูปใหญ่ (@3x) เฉพาะจอคมและวงล้อใหญ่
     const io = new IntersectionObserver(([e]) => {
@@ -186,7 +184,6 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .js .ncard.on { opacity: 1; visibility: visible; transition: opacity .2s; }
   .ntop { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
   .ntag { color: var(--c); background: color-mix(in srgb, var(--c) 14%, #fff); border-radius: 999px; padding: 2px 10px; font-weight: 600; }
-  .nidx { color: #8a6d2c; font-weight: 600; letter-spacing: .04em; } .nidx i { font-style: normal; opacity: .55; }
   .ncard h3 { margin: 6px 0 2px; font-size: 21px; color: #4a3a17; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
   .nmg { font-size: 14px; font-weight: 600; color: var(--c); }
   .js .nmg { display: none; }
@@ -194,17 +191,20 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .ncard a { display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 600; color: #8a5f0e; text-underline-offset: 3px; padding: 4px 0; }
 
   /* ปุ่มเลือก 9 ปุ่ม */
-  .nlabel { display: none; }
-  .js .nlabel { display: block; margin: 14px 0 0; font-size: 13px; font-weight: 600; color: #8a6d2c; letter-spacing: .02em; }
-  .nchips { display: none; }
-  .js .nchips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
-  .nchips button { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 12px; border: 1px solid rgb(176 132 31 / .4); background: #fff; color: #4a3a17; font-weight: 600; box-shadow: 0 2px 0 rgb(176 132 31 / .28), 0 4px 10px -6px rgb(90 62 10 / .3); font: inherit; font-size: clamp(12.5px, 3.3vw, 14.5px); line-height: 1.2; text-align: left; cursor: pointer; transition: background .2s, color .2s, border-color .2s, translate .1s, box-shadow .1s; -webkit-tap-highlight-color: transparent; }
-  .nchips i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-  .nchips button[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: #fff; font-weight: 600; }
-  .nchips button[aria-pressed='true'] i { background: #fff; }
-  .nchips button:active { translate: 0 2px; box-shadow: 0 0 0 rgb(176 132 31 / .28); }
-  @media (hover: hover) { .nchips button:hover { border-color: var(--c); translate: 0 -1px; } }
-  .nchips button:focus-visible { outline: 2px solid #b0841f; outline-offset: 2px; }
+  /* แถบก่อนหน้า/ถัดไป ใต้การ์ด */
+  .nstep { display: none; }
+  .js .nstep { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .nstep p { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 14px; color: #8a6d2c; line-height: 1; }
+  .nstep p b { color: #4a3a17; font-size: 16px; }
+  .ndots { display: flex; gap: 5px; }
+  .ndots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(176 132 31 / .25); transition: width .2s, background .2s; }
+  .ndots i.on { width: 18px; border-radius: 4px; background: var(--c); }
+  .nstep button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; border: 1px solid rgb(176 132 31 / .45); background: #fff; color: #6b4f12; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 0 rgb(176 132 31 / .25); -webkit-tap-highlight-color: transparent; }
+  .nstep .prev { width: 46px; }
+  .nstep .next { padding: 0 14px 0 20px; background: #b0841f; border-color: #b0841f; color: #fff; }
+  .nstep button:active { translate: 0 2px; box-shadow: none; }
+  .nstep svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .nstep button:focus-visible { outline: 2px solid #b0841f; outline-offset: 2px; }
   .nfoot { margin: 12px 0 0; font-size: 12.5px; color: #8a6d2c; text-align: center; }
   .nfoot a { color: #8a5f0e; font-weight: 600; }
   @media (min-width: 900px) { .nfoot { text-align: left; } .ncard h3 { font-size: 24px; } .ncard p { font-size: 16px; } }
