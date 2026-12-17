@@ -12,7 +12,7 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
 <section id={id} class="rg" data-rg aria-labelledby={`${id}-h`}>
   <div class="rg-stage">
     <div class="rg-map" aria-label="แผนที่รีวิวลูกค้า แตะรูปเพื่อดูเรื่องของแต่ละคน"></div>
-    <div class="rg-poster" aria-hidden="true"><div class="rg-ball"></div></div>
+    <p class="rg-poster" aria-hidden="true">กำลังโหลดแผนที่…</p>
     <div class="rg-title">
       <H id={`${id}-h`}>ดูแลมาแล้ว <b>ทั่วไทย</b></H>
       <p>{reviewCases.length} เรื่องจริงจาก {provinces} จังหวัด<br>แตะที่รูป เพื่อฟังเรื่องของแต่ละคน<span class="t"> · ใช้ 2 นิ้วเลื่อนแผนที่</span></p>
@@ -47,10 +47,9 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
   .rg { position: relative; background: radial-gradient(120% 90% at 50% 45%, #fffdf8 0%, var(--color-cream) 45%, #ecd7aa 100%); color: var(--color-ink); }
   .rg-stage { position: relative; height: clamp(560px, 92svh, 860px); overflow: hidden; }
   .rg-map { position: absolute; inset: 0; }
-  /* ภาพลูกโลกนิ่งระหว่างรอโหลด กันจอว่าง ไม่ทำให้หน้ากระโดด */
-  .rg-poster { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity .5s; }
-  .rg-ball { width: min(64vw, 420px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #e4eff8, #cfe3f3 55%, #b8d3ea); box-shadow: 0 30px 80px rgb(90 67 20 / .18); margin-top: 120px; }
-  :global(.rg.is-ready) .rg-poster { opacity: 0; }
+  /* ข้อความระหว่างรอโหลด (ไม่วาดลูกโลกปลอม เพื่อไม่ให้ซ้อนกับลูกโลกจริง) */
+  .rg-poster { position: absolute; left: 0; right: 0; bottom: 30%; margin: 0; text-align: center; color: var(--color-muted); font-size: 14px; pointer-events: none; }
+  :global(.rg.is-ready) .rg-poster { display: none; }
 
   .rg-title { position: absolute; left: 0; right: 0; top: 0; z-index: 3; text-align: center; padding: 26px 16px 0; pointer-events: none; }
   .rg-title :is(h1, h2) { margin: 0; font-size: clamp(28px, 4.4vw, 48px); font-weight: 700; line-height: 1.2; color: var(--color-brand); text-shadow: 0 1px 14px #fffdf8; }
@@ -142,7 +141,6 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
     .rg-card { bottom: 10px; max-height: min(calc(100% - 20px), calc(100svh - 250px)); }
     .rg :global(.rg-hl) { font-size: 15px; }
     .rg-card :global(.rg-ph img) { max-height: 34svh; }
-    .rg-ball { margin-top: 140px; }
   }
   @media (prefers-reduced-motion: reduce) { .rg-story[open] { animation: none; } }
 </style>
