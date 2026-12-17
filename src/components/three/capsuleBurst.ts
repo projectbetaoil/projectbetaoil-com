@@ -121,7 +121,7 @@ function deform(m: MeshPhysicalMaterial, uniforms: Record<string, { value: unkno
 const idle = () => new Promise<void>((ok) => ('requestIdleCallback' in window ? requestIdleCallback(() => ok(), { timeout: 400 }) : setTimeout(ok, 30)));
 let lastInput = 0;
 async function quiet() {
-  for (let i = 0; i < 40; i++) { await idle(); if (performance.now() - lastInput > 350) return; await new Promise((r) => setTimeout(r, 120)); }
+  for (let i = 0; i < 12; i++) { await idle(); if (performance.now() - lastInput > 350) return; await new Promise((r) => setTimeout(r, 120)); }
 }
 
 export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boolean }) {
@@ -290,9 +290,9 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   function watch(now: number) {
     if ((window as { __glKeep?: boolean }).__glKeep) return;   // ใช้ตอนทดสอบในเบราว์เซอร์ที่ไม่มีการ์ดจอ
     if (lastT && now - lastT < 100) {
-      slow = now - lastT > 24 ? slow + 1 : Math.max(0, slow - 1);
+      slow = now - lastT > 26 ? slow + 1 : Math.max(0, slow - 1);
       if (slow > 18 && dpr > 1) { dpr = Math.max(1, dpr - 0.3); renderer.setPixelRatio(dpr); slow = 0; }
-      else if (slow > 30 && !gaveUp) { gaveUp = true; onSlow?.(); }
+      else if (slow > 45 && dpr <= 1 && !gaveUp) { gaveUp = true; onSlow?.(); }   // ลดความละเอียดสุดแล้วยังช้าต่อเนื่องจริงๆ ถึงกลับไปใช้รูป
     }
     lastT = now;
   }

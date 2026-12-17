@@ -91,6 +91,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     let gl: Awaited<ReturnType<typeof import('@/components/three/heroBox').createHeroBox>> | null = null;
     // ช็อตเม็ดแตก น้ำมันพุ่ง แบบ 3D (src/components/three/capsuleBurst.ts) แทนรูปเม็ด/ซีกเม็ด/น้ำมันพุ่ง/หยด · เครื่องไม่ไหวใช้รูปเดิม
     let burst: Awaited<ReturnType<typeof import('@/components/three/capsuleBurst').createCapsuleBurst>> | null = null;
+    let burstWait: (() => void) | null = null;
     const build = () => {
       vw = stage.clientWidth; vh = stage.clientHeight; phone = vw < 720;
       W = Math.min(vw * (phone ? 0.78 : 0.4), 480, vh * 0.6); H = W * 1181 / 1654; const D = W * 194 / 1654;
@@ -143,6 +144,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
     const draw = (t: number) => {
       const p = S.p;
+      if (burstWait && (p < 0.43 || p > 0.9)) { const f = burstWait; burstWait = null; f(); return; }
       const seg = (a: number, b: number) => { const v = clamp((p - a) / (b - a)); return v * v * (3 - 2 * v); };
       const wave = (f: number, n = 0) => Math.sin(t / f + n);
       const face_ = seg(0.07, 0.15), rise = seg(0.16, 0.28), front = seg(0.29, 0.39), pick = seg(0.44, 0.56), shake = seg(0.565, 0.62), crack = seg(0.62, 0.76), fly = seg(0.69, 0.85);
@@ -254,6 +256,19 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       if (e.isIntersecting) raf = requestAnimationFrame(loop);
     }).observe(sec);
     build(); hydrate(); draw(0);
+    // ช็อตเม็ดแตก 3D โหลดพร้อมกล่อง (ไม่ต่อคิว) · ถ้าพร้อมตอนผู้ใช้ดูช็อตนี้อยู่ รอให้เลื่อนพ้นช็อตก่อนค่อยสลับ (ไม่เปลี่ยนภาพกลางฉาก)
+    if (canUseGL()) whenNear(sec, async () => {
+      try {
+        const { createCapsuleBurst } = await import('@/components/three/capsuleBurst');
+        const b = await createCapsuleBurst(stage, { phone });
+        b.resize(vw, vh);
+        const on = () => { burst = b; stage.dataset.burst = '1'; draw(performance.now()); };
+        if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on();
+        const back = () => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; };
+        b.onContextLost(back);
+        b.onTooSlow(() => { back(); b.destroy(); });
+      } catch { /* โหลดไม่ได้ ใช้รูปเดิมต่อ */ }
+    });
     if (canUseGL()) whenNear(sec, async () => {
       try {
         const { createHeroBox } = await import('@/components/three/heroBox');
@@ -265,15 +280,6 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         g.onContextLost(back);
         g.onTooSlow(() => { back(); g.destroy(); });
       } catch { /* โหลดไม่ได้ ใช้กล่อง CSS ต่อ */ }
-      try {
-        const { createCapsuleBurst } = await import('@/components/three/capsuleBurst');
-        const b = await createCapsuleBurst(stage, { phone });
-        b.resize(vw, vh);
-        burst = b; stage.dataset.burst = '1'; draw(performance.now());
-        const back = () => { burst = null; b.show(false); delete stage.dataset.burst; };
-        b.onContextLost(back);
-        b.onTooSlow(() => { back(); b.destroy(); });
-      } catch { /* โหลดไม่ได้ ใช้รูปเดิมต่อ */ }
     });
     // ใกล้ถึงฉาก (1.5 จอ) เปลี่ยนเป็นโหลดทันทีทุกรูป ให้พร้อมก่อนเลื่อนถึงจังหวะที่รูปโผล่ (ไม่ใช่โผล่มาแล้วยังว่าง)
     const near = new IntersectionObserver(([e]) => {
