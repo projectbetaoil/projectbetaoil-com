@@ -68,7 +68,6 @@ export const flow = {
   title: 'ไขมันก็มีชนิดที่',
   em: 'ควรเลือก',
   notes: ['ภาพจำลองการไหลของเลือด ไม่ใช่ผลลัพธ์ของผลิตภัณฑ์', 'ผลิตภัณฑ์เสริมอาหาร ไม่มีผลในการป้องกันหรือรักษาโรค'],
-  next: 'น้ำมันในครัวมีไขมันแบบไหน ดูต่อด้านล่าง',
   hint: 'แตะในภาพเพื่อดูรายละเอียด',
   hintMouse: 'ชี้หรือคลิกในภาพเพื่อดูรายละเอียด', // คอมที่ใช้เมาส์
 };
@@ -132,32 +131,3 @@ export const fdaVerify = {
 };
 export const oryorCheckUrl = 'https://oryor.com/check-product-serial';
 
-// เทียบไขมันในน้ำมันที่ใช้ทำอาหาร (FatCompare) · เลื่อนจอแล้วกราฟเปลี่ยนเอง แตะชื่อน้ำมันเพื่อข้ามไปได้
-// ตัวเลข = กรัมต่อน้ำมัน 100 กรัม จาก USDA FoodData Central (SR Legacy) · sat = ไขมันอิ่มตัว, mono = ไม่อิ่มตัวเชิงเดี่ยว, poly = ไม่อิ่มตัวเชิงซ้อน
-// in: true = มีในแคปซูล BetaOil · ห้ามเขียนผลต่อร่างกาย (กฎ อย.) เขียนได้แค่ข้อเท็จจริงของส่วนประกอบ
-export const fatOils = [
-  { key: 'lard', name: 'น้ำมันหมู', short: 'หมู', sat: 39.2, mono: 45.1, poly: 11.2, note: 'ไขมันจากสัตว์ ที่ใช้ทอดผัดกันมานาน' },
-  { key: 'palm', name: 'น้ำมันปาล์ม', short: 'ปาล์ม', sat: 49.3, mono: 37.0, poly: 9.3, note: 'น้ำมันที่ใช้ทอดกันมากที่สุดในครัวไทย' },
-  { key: 'coconut', name: 'น้ำมันมะพร้าว', short: 'มะพร้าว', sat: 82.5, mono: 6.3, poly: 1.7, note: 'ไขมันอิ่มตัวสูงที่สุดในกลุ่มนี้' },
-  { key: 'ricebran', name: 'น้ำมันรำข้าว', short: 'รำข้าว', sat: 19.7, mono: 39.3, poly: 35.0, note: 'ได้จากรำ เปลือกชั้นในของเมล็ดข้าว', in: true },
-  { key: 'olive', name: 'น้ำมันมะกอก', short: 'มะกอก', sat: 13.8, mono: 73.0, poly: 10.5, note: 'บีบจากผลมะกอก ไม่ใช้สารเคมี', in: true },
-  { key: 'canola', name: 'น้ำมันคาโนลา', short: 'คาโนลา', sat: 7.4, mono: 63.3, poly: 28.1, note: 'ไขมันอิ่มตัวน้อยที่สุดในกลุ่มนี้', in: true },
-] as { key: string; name: string; short: string; sat: number; mono: number; poly: number; note: string; in?: boolean }[];
-
-// ช่องสุดท้าย: น้ำมัน 3 ชนิดในแคปซูล BetaOil เฉลี่ยตามปริมาณบนฉลาก (คาโนลา 200 + มะกอก 200 + รำข้าว 109 มก.)
-// เป็นค่าคำนวณจากตัวเลขด้านบน ไม่ใช่ผลแล็บของสินค้า (เขียนบอกไว้ใต้กราฟแล้ว)
-export const fatBlend = (() => {
-  const mix: [string, number][] = [['canola', 200], ['olive', 200], ['ricebran', 109]];
-  const tot = mix.reduce((s, [, mg]) => s + mg, 0);
-  const avg = (f: 'sat' | 'mono' | 'poly') => Math.round(mix.reduce((s, [k, mg]) => s + fatOils.find((o) => o.key === k)![f] * mg, 0) / tot * 10) / 10;
-  return { key: 'betaoil', name: 'BetaOil', short: 'BetaOil', sat: avg('sat'), mono: avg('mono'), poly: avg('poly'), note: 'รวมคาโนลา มะกอก และรำข้าว ไว้ใน 1 แคปซูล', in: true, mg: tot };
-})();
-
-export const fatCopy = {
-  kicker: 'แตะเทียบได้เลย',
-  title: 'น้ำมันในครัว มีไขมันอิ่มตัว',
-  em: 'ต่างกันแค่ไหน',
-  hint: 'แตะชื่อน้ำมัน หรือปัดการ์ดซ้ายขวา เพื่อเทียบ',
-  cta: 'เลือกชุด BetaOil',
-  source: 'ข้อมูล: USDA FoodData Central (กรัมต่อน้ำมัน 100 กรัม) · ค่าของ BetaOil คำนวณจากปริมาณน้ำมันบนฉลาก ไม่ใช่ผลวิเคราะห์ของสินค้า',
-};
