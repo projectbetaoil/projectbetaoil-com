@@ -1,0 +1,189 @@
+// ตัวลูกโลกรีวิว (โหลดเมื่อเลื่อนใกล้ถึงเท่านั้น ดู ReviewGlobe.astro)
+// เน้นลื่นบนมือถือ:
+// - ไม่ดึงแผนที่จากเซิร์ฟเวอร์นอก: ใช้รูปร่างแผ่นดินโลก + จังหวัดไทยแบบย่อ 2 ไฟล์ในเว็บเราเอง (~50 KB gzip) วาดแค่ 4 ชั้น
+// - ความละเอียดภาพสูงสุด 2x, ปิด antialias, ไม่วาดซ้ำเมื่อแผนที่นิ่ง (MapLibre วาดเฉพาะตอนขยับ)
+// - มือถือ: นิ้วเดียวเลื่อนหน้าเว็บตามปกติ ใช้ 2 นิ้วเลื่อน/ซูมแผนที่ (ไม่ดักการเลื่อนหน้า) แตะรูปได้ตามปกติ
+// - หมุดรวมกลุ่มเมื่ออยู่ใกล้กัน คำนวณใหม่ตอนแผนที่หยุดขยับเท่านั้น
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { reviewCases, provinceEn, filterOf, ALL, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
+
+const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
+const IMG = '/images/reviews/';
+
+export function mountReviewGlobe(root: HTMLElement) {
+  const stage = root.querySelector<HTMLElement>('.rg-map')!;
+  const card = root.querySelector<HTMLElement>('.rg-card')!;
+  const story = root.querySelector<HTMLDialogElement>('.rg-story')!;
+  const chips = [...root.querySelectorAll<HTMLButtonElement>('.rg-chips button')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const small = () => stage.clientWidth < 600;
+  const home = () => ({ center: [100.9, small() ? 12.6 : 13.2] as [number, number], zoom: small() ? 4.3 : 4.9 });
+
+  let group = ALL, open: ReviewCase[] = [], idx = 0, markers: maplibregl.Marker[] = [];
+  const list = () => reviewCases.filter((c) => group === ALL || filterOf(c) === group);
+
+  // เครื่องที่ไม่มี WebGL (เก่ามาก/ปิดไว้): แสดงเป็นตารางรูปแทน กดดูเรื่องได้เหมือนกัน
+  const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+  if (!gl) return mountGrid();
+
+  const map = new maplibregl.Map({
+    container: stage,
+    style: {
+      version: 8,
+      projection: { type: 'globe' },
+      sources: {
+        land: { type: 'geojson', data: '/data/globe-land.json' },
+        prov: { type: 'geojson', data: '/data/globe-th.json' },
+      },
+      layers: [
+        { id: 'sea', type: 'background', paint: { 'background-color': '#cfe3f3' } },
+        { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#f3e3bb' } },
+        { id: 'prov-line', type: 'line', source: 'prov', paint: { 'line-color': '#d9bd7e', 'line-width': 0.6 } },
+        { id: 'prov-on', type: 'fill', source: 'prov', paint: { 'fill-color': '#e8ae1c', 'fill-opacity': 0.82 } },
+        { id: 'prov-on-line', type: 'line', source: 'prov', paint: { 'line-color': '#fff', 'line-width': 1.3 } },
+      ],
+    },
+    center: still ? home().center : [40, 28],
+    zoom: still ? home().zoom : 1.5,
+    minZoom: 1.2, maxZoom: 10,
+    attributionControl: false,
+    dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    cooperativeGestures: true,
+    renderWorldCopies: false,
+    fadeDuration: 0,
+    pixelRatio: Math.min(devicePixelRatio || 1, 2),
+    canvasContextAttributes: { antialias: false, powerPreference: 'low-power' },
+    locale: {
+      'CooperativeGesturesHandler.WindowsHelpText': 'กด Ctrl ค้างไว้แล้วเลื่อนลูกกลิ้ง เพื่อซูมแผนที่',
+      'CooperativeGesturesHandler.MacHelpText': 'กด ⌘ ค้างไว้แล้วเลื่อน เพื่อซูมแผนที่',
+      'CooperativeGesturesHandler.MobileHelpText': 'ใช้ 2 นิ้ว เพื่อเลื่อนหรือซูมแผนที่',
+      'NavigationControl.ZoomIn': 'ซูมเข้า', 'NavigationControl.ZoomOut': 'ซูมออก',
+    },
+  });
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+  function paint() {
+    const on = [...new Set(list().map((c) => provinceEn[c.province]).filter(Boolean))];
+    const f: maplibregl.FilterSpecification = ['in', ['get', 'name'], ['literal', on]];
+    map.setFilter('prov-on', f);
+    map.setFilter('prov-on-line', f);
+  }
+
+  function draw() {
+    markers.forEach((m) => m.remove());
+    markers = [];
+    const R = small() ? 44 : 54;
+    const cl: { x: number; y: number; items: ReviewCase[] }[] = [];
+    for (const c of list()) {
+      const p = map.project([c.lng, c.lat]);
+      const g = cl.find((g) => Math.hypot(g.x - p.x, g.y - p.y) < R);
+      if (g) g.items.push(c); else cl.push({ x: p.x, y: p.y, items: [c] });
+    }
+    for (const g of cl) {
+      const c = g.items[0], b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rg-pin';
+      b.style.backgroundImage = `url(${IMG}pin/${c.id}.webp)`;
+      b.setAttribute('aria-label', g.items.length > 1 ? `${g.items.length} คน: ${g.items.map((x) => x.name).join(', ')}` : `${c.name} จ.${c.province}`);
+      if (g.items.length > 1) b.innerHTML = `<span>${g.items.length}</span>`;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (g.items.length > 4 && map.getZoom() < 7) {
+          hideCard();
+          const bb = new maplibregl.LngLatBounds();
+          g.items.forEach((x) => bb.extend([x.lng, x.lat]));
+          map.fitBounds(bb, { padding: { top: 150, bottom: 70, left: 50, right: 50 }, maxZoom: 9, duration: still ? 0 : 900 });
+          return;
+        }
+        open = g.items; idx = 0; show();
+      });
+      markers.push(new maplibregl.Marker({ element: b, opacityWhenCovered: '0' }).setLngLat([c.lng, c.lat]).addTo(map));
+    }
+  }
+
+  const imgStyle = (c: ReviewCase) => `object-position:${c.pos || '50% 30%'};aspect-ratio:${c.ar || 1.5}`;
+
+  function show() {
+    const c = open[idx];
+    const many = open.length > 1;
+    card.innerHTML = `<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" style="${imgStyle(c)}" alt="${esc(c.name)}" decoding="async">
+      ${many ? `<span class="rg-count">${idx + 1} / ${open.length}</span><button type="button" class="rg-nav p" aria-label="คนก่อนหน้า">‹</button><button type="button" class="rg-nav n" aria-label="คนถัดไป">›</button>` : ''}
+      <button type="button" class="rg-x" aria-label="ปิด">×</button></div>
+      <div class="rg-b">${SHOW_HEALTH_STORIES && c.condition ? `<span class="rg-sym">${esc(c.condition)}</span>` : ''}<h3>${esc(c.name)}</h3>
+      <div class="rg-where">${c.age ? esc(c.age) + ' ปี · ' : ''}จ.${esc(c.province)}</div>
+      ${SHOW_HEALTH_STORIES && c.headline ? `<p class="rg-hl">${esc(c.headline)}</p>` : !SHOW_HEALTH_STORIES && c.quote ? `<p class="rg-hl">“${esc(c.quote)}”</p>` : ''}
+      ${SHOW_HEALTH_STORIES && (c.before || c.after) ? '<button type="button" class="rg-go">อ่านเรื่องเต็ม</button>' : ''}</div>`;
+    const first = card.hidden;
+    card.hidden = false;
+    // มือถือ: ถ้าการ์ดล้นจอ (โดนแถบปุ่มล่างบัง) เลื่อนหน้าให้เห็นการ์ดเต็มๆ
+    if (first) requestAnimationFrame(() => {
+      const r = card.getBoundingClientRect(), bar = 150, top = 90;
+      const dy = r.bottom > innerHeight - bar ? Math.min(r.bottom - (innerHeight - bar), r.top - top) : 0;
+      if (dy > 0) scrollBy({ top: dy, behavior: still ? 'auto' : 'smooth' });
+    });
+    card.querySelector<HTMLButtonElement>('.rg-x')!.onclick = hideCard;
+    card.querySelectorAll<HTMLButtonElement>('.rg-nav').forEach((n) => (n.onclick = () => { idx = (idx + (n.classList.contains('n') ? 1 : open.length - 1)) % open.length; show(); }));
+    const go = card.querySelector<HTMLButtonElement>('.rg-go');
+    if (go) go.onclick = () => openStory(c);
+    // ดึงรูปคนถัดไปไว้ก่อน กดถัดไปแล้วขึ้นทันที
+    if (many) new Image().src = `${IMG}${open[(idx + 1) % open.length].id}.webp`;
+  }
+  function hideCard() { card.hidden = true; }
+
+  function openStory(c: ReviewCase) {
+    story.querySelector('.rg-sb')!.innerHTML = `<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" alt="${esc(c.name)}" decoding="async"></div>
+      <div class="rg-b">${c.condition ? `<span class="rg-sym">${esc(c.condition)}</span>` : ''}<h3>${esc(c.headline || c.name)}</h3>
+      ${c.tags?.length ? `<div class="rg-tags">${c.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` : ''}
+      <div class="rg-facts"><div><small>ชื่อ</small>${esc(c.name)}</div><div><small>จังหวัด</small>${esc(c.province)}</div>
+      ${c.age ? `<div><small>อายุ</small>${esc(c.age)} ปี</div>` : ''}${c.job ? `<div><small>อาชีพ</small>${esc(c.job)}</div>` : ''}</div>
+      ${c.before ? `<h4>ตอนที่ยังมีอาการ</h4><p>${esc(c.before)}</p>` : ''}
+      ${c.after ? `<h4>ตอนนี้เป็นยังไงบ้าง</h4><p>${esc(c.after)}</p>` : ''}
+      ${c.quote ? `<blockquote>“${esc(c.quote)}”</blockquote>` : ''}
+      <p class="rg-note">${esc(reviewNote)}</p></div>`;
+    story.showModal();
+    story.querySelector('.rg-sb')!.scrollTop = 0;
+  }
+  function bindCommon(onFilter: () => void) {
+    story.querySelector<HTMLButtonElement>('.rg-sx')!.onclick = () => story.close();
+    story.addEventListener('click', (e) => { if (e.target === story) story.close(); }); // แตะพื้นที่มืดด้านนอกเพื่อปิด
+    chips.forEach((b) => b.addEventListener('click', () => {
+      group = b.dataset.g!;
+      chips.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      hideCard(); onFilter();
+    }));
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !story.open) hideCard(); });
+  }
+
+  function mountGrid() {
+    root.classList.add('is-grid', 'is-ready');
+    const fill = () => {
+      stage.innerHTML = `<div class="rg-grid">${list().map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="52" height="52" alt="" loading="lazy"><span>${esc(c.name)}<small>จ.${esc(c.province)}</small></span></button>`).join('')}</div>`;
+      stage.querySelectorAll<HTMLButtonElement>('.rg-gi').forEach((b) => (b.onclick = () => { open = [reviewCases.find((c) => c.id === b.dataset.id)!]; idx = 0; show(); }));
+    };
+    bindCommon(fill);
+    fill();
+    return null;
+  }
+
+  bindCommon(() => { paint(); draw(); map.flyTo({ ...home(), duration: still ? 0 : 1200, essential: true }); });
+  map.on('click', hideCard);
+  map.on('moveend', draw);
+
+  let intro = false;
+  const startIntro = () => {
+    if (intro) return;
+    intro = true;
+    if (still) return;
+    map.flyTo({ ...home(), duration: 3800, essential: true });
+  };
+  map.once('load', () => {
+    paint(); draw();
+    root.classList.add('is-ready');
+    // หมุนเข้าหาไทยตอนส่วนนี้เข้าจอจริงๆ (ไม่หมุนทิ้งไว้ตอนยังไม่เห็น)
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); startIntro(); } }, { threshold: 0.35 });
+    io.observe(stage);
+  });
+  return map;
+}

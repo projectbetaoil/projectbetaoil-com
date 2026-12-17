@@ -1,6 +1,10 @@
 ---
-import Page from '@/components/layout/Page.astro';
+// หน้ารีวิว: ลูกโลกรีวิวลูกค้าทั่วไทย (ตัวเดียวกับในหน้าแรก) ข้อมูลที่ src/data/reviewGlobe.ts
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import ReviewGlobe from '@/components/sections/home/ReviewGlobe.astro';
 ---
-<Page title="รีวิวจากลูกค้า" description="รีวิว BetaOil จากลูกค้าที่ซื้อจริง พร้อมคะแนนและวันที่" path="/reviews/" >
-<p>ยังไม่มีรีวิว รีวิวที่จะแสดงต้องมาจากลูกค้าที่ซื้อจริง พร้อมคะแนนและวันที่ และเล่าเรื่องการใช้งาน รสชาติ หรือการจัดส่ง ไม่กล่าวถึงผลตรวจเลือดหรือผลต่อโรค</p>
-</Page>
+<Base title="รีวิวจากลูกค้า BetaOil ทั่วไทย" description="เรื่องเล่าจากลูกค้า BetaOil ทั่วประเทศ แตะรูปบนแผนที่เพื่ออ่านเรื่องของแต่ละคน">
+  <div class="wrap"><Breadcrumbs items={[{ name: 'รีวิวจากลูกค้า', href: '/reviews/' }]} /></div>
+  <ReviewGlobe id="globe" heading="h1" />
+</Base>
