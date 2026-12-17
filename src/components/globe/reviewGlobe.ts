@@ -26,7 +26,7 @@ export function mountReviewGlobe(root: HTMLElement) {
     const st = stage.getBoundingClientRect(), p = { top: 30, bottom: 30, left: 30, right: 30 };
     for (const el of root.querySelectorAll<HTMLElement>('.rg-title, .rg-head, .rg-ctrl')) {
       const r = el.getBoundingClientRect();
-      if (!r.width || !r.height || r.height > st.height * 0.8) continue;
+      if (!r.width || !r.height || r.height > st.height * 0.8 || r.bottom <= st.top + 1) continue; // แถบหัวข้ออยู่เหนือแผนที่ ไม่ต้องเว้นที่
       const top = r.top - st.top, bottom = r.bottom - st.top, left = r.left - st.left;
       if (r.width < st.width * 0.45 && left < st.width * 0.25) p.left = Math.max(p.left, r.right - st.left + 30);
       else if (top + r.height / 2 < st.height / 2) p.top = Math.max(p.top, bottom + 24);

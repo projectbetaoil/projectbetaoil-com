@@ -88,7 +88,6 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
 <style>
   .rg { position: relative; background: radial-gradient(120% 90% at 50% 45%, #fffdf8 0%, var(--color-cream) 45%, #ecd7aa 100%); color: var(--color-ink); }
   .rg-stage { position: relative; height: clamp(540px, calc(100svh - 110px), 820px); overflow: hidden; } /* สูงพอดีจอใต้หัวเว็บ เห็นครบทั้งบนและล่าง */
-  .rg-map { position: absolute; inset: 0; }
   /* หน้า /reviews/: แผนที่เต็มพื้นที่ใต้หัวเว็บ หน้าไม่เลื่อน จึงลากแผนที่ 1 นิ้วได้เต็มที่ */
   .rg-full, .rg-full .rg-stage { height: 100%; }
   .rg-full .rg-map :global(.maplibregl-canvas-container), .rg-full .rg-map :global(.maplibregl-canvas) { touch-action: none; }
@@ -102,26 +101,19 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg-poster { position: absolute; left: 0; right: 0; bottom: 30%; margin: 0; text-align: center; color: var(--color-muted); font-size: 14px; pointer-events: none; }
   :global(.rg.is-ready) .rg-poster { display: none; }
 
-  /* ===== ส่วนหัวบนแผนที่ (แบบ 2 ที่เลือก 17 ธ.ค. 2569: หัวข้อกลาง + เมนูเลือกกลุ่ม + ปุ่มรายชื่อ) ===== */
-  .rg-title { position: absolute; left: 0; right: 0; top: 0; z-index: 3; pointer-events: none; }
-  .rg-head, .rg-ctrl { pointer-events: auto; }
-  .rg-kick { display: none; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--color-oil); }
-  .rg-title :is(h1, h2) { margin: 0; font-size: clamp(28px, 4vw, 44px); font-weight: 700; line-height: 1.2; color: var(--color-brand); }
+  /* ===== แถบหัวข้อทึบ "เหนือ" แผนที่ (ไม่วางทับแผนที่ ไม่บังรูปลูกค้า; ปรับ 17 ธ.ค. 2569) ===== */
+  .rg-stage { display: flex; flex-direction: column; }
+  .rg-map { position: relative; inset: auto; flex: 1; min-height: 0; }
+  .rg-title { order: -1; position: relative; z-index: 3; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 12px max(16px, calc((100% - 1200px) / 2)); background: #fffdf8; border-bottom: 1px solid var(--color-line); box-shadow: 0 2px 10px rgb(59 35 20 / .06); }
+  .rg-head { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; min-width: 0; }
+  .rg-kick { display: none; }
+  .rg-title :is(h1, h2) { margin: 0; font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; line-height: 1.25; color: var(--color-brand); white-space: nowrap; }
   .rg-title b { color: var(--color-accent); }
-  .rg-sub { margin: 4px 0 0; font-size: clamp(14px, 1.4vw, 17px); color: var(--color-muted); }
-  .rg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .rg-chips button { font: 500 14px/1 var(--font-body); min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--color-line); background: #fff; color: var(--color-ink); cursor: pointer; white-space: nowrap; flex: none; transition: background .15s, color .15s; }
-  .rg-chips button[aria-pressed='true'] { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
-  .rg-listbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--color-brand); background: #fff; color: var(--color-brand); font: 500 14px/1 var(--font-body); cursor: pointer; white-space: nowrap; }
-
-  /* แบบ 2: หัวข้อกลางจอ เรียบๆ + เมนูเลือกกลุ่ม 1 ปุ่ม + ปุ่มรายชื่อ */
-  [data-v='2'] .rg-title { text-align: center; padding: 28px 16px 0; }
-  [data-v='2'] .rg-kick { display: block; margin-bottom: 2px; }
-  [data-v='2'] :is(h1, h2), [data-v='2'] .rg-sub { text-shadow: 0 0 18px #fffdf8, 0 0 6px #fffdf8; }
-  [data-v='2'] .rg-chips { display: none; }
-  [data-v='2'] .rg-ctrl { display: inline-flex; gap: 8px; margin-top: 14px; }
-  [data-v='2'] .rg-dd { display: block; }
-  .rg-dd { display: none; position: relative; text-align: left; }
+  .rg-sub { margin: 0; font-size: 14px; color: var(--color-muted); }
+  .rg-chips { display: none; }
+  .rg-ctrl { display: flex; gap: 8px; align-items: center; }
+  .rg-listbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--color-brand); background: #fff; color: var(--color-brand); font: 500 14px/1 var(--font-body); cursor: pointer; white-space: nowrap; text-decoration: none; }
+  .rg-dd { display: block; position: relative; text-align: left; }
   .rg-ddb { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px 0 18px; border: 0; border-radius: 99px; background: var(--color-brand); color: #fff; font: 500 15px/1 var(--font-body); cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .22); transition: transform .15s; }
   .rg-ddb:active { transform: scale(.97); }
   .rg-ddb .k { color: #f4cf7a; font-size: 13px; }
@@ -227,6 +219,13 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .rg-chips::-webkit-scrollbar { display: none; }
     .rg-how { display: none; }
+    .rg-title { padding: 10px 12px; gap: 8px; }
+    .rg-head { gap: 2px 10px; }
+    .rg-sub { font-size: 13px; }
+    .rg-ctrl { width: 100%; }
+    .rg-dd { flex: 1; min-width: 0; }
+    .rg-ddb { width: 100%; min-height: 40px; box-shadow: none; }
+    .rg-ddb .chev { margin-left: auto; }
     .rg-fullbtn { padding: 0 12px; }
     .rg-fullbtn span { display: none; }
     .rg :global(.rg-pin) { width: 46px; height: 46px; }
