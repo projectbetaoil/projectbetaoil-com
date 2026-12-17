@@ -20,7 +20,7 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
 const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${y + (i % 2 ? 5 : -5)}`).join(' ');
 ---
 <section class="flow" data-flow aria-labelledby="flow-h">
-  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint"><span class="h-touch">{flow.hint}</span><span class="h-mouse">{flow.hintMouse}</span></p></div>
+  <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg><span class="h-touch">{flow.hint}</span><span class="h-mouse">{flow.hintMouse}</span></p></div>
   <div class="stage">
     <i class="stk" aria-hidden="true"></i>
     <div class="band">
@@ -29,6 +29,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       <canvas class="c3" aria-hidden="true"></canvas>
       <div class="ring" aria-hidden="true" hidden><span class="rl"></span></div>
       <div class="ring hov" aria-hidden="true" hidden><span class="rl hl"></span></div>
+      <div class="rip" aria-hidden="true"></div>
       <p class="scale">{bloodIntro.scale}</p>
     </div>
 
@@ -180,26 +181,50 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     // ชี้ให้รู้ว่าแตะได้ (ทุกครั้งที่เปิดหน้า): ฉากเข้าจอแล้วผู้ใช้ยังไม่แตะ → เลือกให้เอง แล้วสลับไปทีละชนิด
     // เม็ดเลือดแดง → LDL ไขมันเลว (ค้างนานกว่า ให้เห็นคราบพอก ช่องเลือดแคบ = จุดที่ดึงความสนใจ) → ไตรกลีเซอไรด์ → HDL ไขมันดี ปิดท้าย
     // (จบด้วยเรื่องดี ก่อนไปส่วนสินค้า) · ลำดับปุ่มเรียงตาม bloodInfo ใน src/data/design.ts ให้ตรงกัน
-    // วนไปเรื่อยๆ จนกว่าผู้ใช้จะแตะเอง
+    // เล่นรอบเดียว (ไม่วนซ้ำ ไม่ลายตา โดยเฉพาะผู้สูงอายุที่กำลังอ่าน): ครบ 4 ชนิดแล้วกลับมาค้างที่ LDL แล้วหยุด
+    // ปุ่มเล่นเปลี่ยนเป็นรูปเล่น (สีทอง) กดเล่นได้อีกรอบ · แตะเลือกเองระหว่างเล่น = หยุดทันที
     // เลื่อนจอเร็ว (ลูกค้าส่วนใหญ่) = เริ่มทันทีตั้งแต่ฉากโผล่มาราว 30% · เลื่อนช้า = รอฉากเข้าจอครึ่งหนึ่ง แล้วรออีกนิด
-    const TOUR: Mode[] = ['rbc', 'ldl', 'tg', 'hdl'];
-    let tourAt = -1, tourT = 0, inView = false;
+    const TOUR: Mode[] = ['rbc', 'ldl', 'tg', 'hdl', 'ldl'];
+    let tourAt = -1, tourT = 0, inView = false, tries = 0;
+    // วงกระเพื่อมบางๆ รอบอนุภาค (ไม่ใช่เม็ดเลือดแดง) ราว 5 ตัว ครั้งเดียวตอนฉากเข้าจอครั้งแรก ให้รู้ว่าแตะได้ · ไม่กระพริบต่อ
+    // เป็น CSS (transform/opacity บนชั้น GPU) ใส่แล้วลบทิ้งเมื่อจบ ไม่ยุ่งกับฉาก 3D
+    let rippled = still;
+    const ripple = () => {
+      rippled = true;
+      const box = band.querySelector<HTMLElement>('.rip')!, w = band.clientWidth, h = band.clientHeight;
+      const pts = (scene?.points() ?? []).filter((q) => q.mode !== 'rbc' && q.x > w * 0.08 && q.x < w * 0.92 && q.y > h * 0.2 && q.y < h * 0.8)
+        .sort((a, b) => b.r - a.r).slice(0, 5);
+      box.replaceChildren(...pts.map((q, i) => {
+        const e = document.createElement('i'), d = Math.max(34, q.r * 2.4);
+        e.style.cssText = `left:${q.x - d / 2}px;top:${q.y - d / 2}px;width:${d}px;height:${d}px;animation-delay:${i * 120}ms`;
+        return e;
+      }));
+      setTimeout(() => box.replaceChildren(), 3200);
+    };
     let lastY = scrollY, lastT = performance.now(), speed = 0; // px ต่อ ms
     addEventListener('scroll', () => {
       const now = performance.now(), dt = now - lastT;
       if (dt > 16) { speed = speed * 0.5 + (Math.abs(scrollY - lastY) / dt) * 0.5; lastY = scrollY; lastT = now; }
     }, { passive: true });
-    const pickCenter = (m: Mode) => { // ไม่เลือกตัวที่ชิดขวา (ป้ายชื่อล้นจอ) หรือใต้การ์ดข้อมูล (จอกว้าง)
+    // relax = รอนานแล้วยังไม่มีตัวกลางภาพ (เช่น ไตรกลีเซอไรด์มีน้อย ช่องเลือดแคบตอนมีคราบ) → ยอมรับตัวไหนก็ได้ที่อยู่บนจอ
+    const pickCenter = (m: Mode, relax = false) => { // ไม่เลือกตัวที่ชิดขวา (ป้ายชื่อล้นจอ) หรือใต้การ์ดข้อมูล (จอกว้าง)
       const w = band.clientWidth, h = band.clientHeight;
-      const pts = scene?.points().filter((q) => q.mode === m && q.x > w * (w > 900 ? 0.38 : 0.22) && q.x < w * (w > 900 ? 0.75 : 0.6) && q.y > h * 0.2 && q.y < h * 0.8) ?? [];
+      const [x0, x1, y0, y1] = relax ? [0.08, 0.8, 0.1, 0.9] : [w > 900 ? 0.38 : 0.22, w > 900 ? 0.75 : 0.6, 0.2, 0.8];
+      const pts = scene?.points().filter((q) => q.mode === m && q.x > w * x0 && q.x < w * x1 && q.y > h * y0 && q.y < h * y1) ?? [];
       return pts.length ? pts.reduce((a, b) => (b.r - Math.abs(b.x - w / 2) * 0.05 > a.r - Math.abs(a.x - w / 2) * 0.05 ? b : a)) : null;
     };
     const tourStep = () => {
       clearTimeout(tourT);
       if (!auto || !inView) return;
-      const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
-      if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
+      if (tourAt >= TOUR.length - 1) tourAt = -1; // เล่นจบรอบแล้วกดเล่นใหม่ = เริ่มจากต้น
+      const m = TOUR[tourAt + 1], q = pickCenter(m, tries > 3);
+      // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ: ลองใหม่ทุก 0.4 วิ · ครบ ~3 วิแล้วยังไม่เจอ = เลือกชนิดไปเลยโดยไม่เกาะตัวไหน (ไม่ค้าง)
+      if (!q && scene && tries > 7) { tries = 0; tourAt++; set(m); if (tourAt === TOUR.length - 1) { setAuto(false); return; } tick(2400); tourT = window.setTimeout(tourStep, 2400); return; }
+      if (!q) { tries++; tourT = window.setTimeout(tourStep, 400); return; }
+      tries = 0;
       tourAt++; set(m, q.idx);
+      if (!rippled) ripple();
+      if (tourAt === TOUR.length - 1) { setAuto(false); return; } // จบรอบ: ค้างที่ LDL
       const ms = (m === 'ldl' ? 3600 : 2400) * (reading ? 2.6 : 1); // กำลังอ่าน (มือถือ ภาพค้างบนจอ): ยังสลับต่อแต่ช้าลง ให้อ่านทัน
       tick(ms);
       tourT = window.setTimeout(tourStep, ms);
@@ -221,7 +246,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     autoBtn.addEventListener('click', () => { reading = false; setAuto(!auto); });
     setAuto(auto);
     // แตะเลือกเอง = หยุดพัก (ให้อ่านได้นานเท่าที่อยาก) กดเล่นแล้วสลับต่อจากตัวที่ดูอยู่
-    const stopTour = () => { if (auto) setAuto(false); const k = TOUR.indexOf(mode); if (k >= 0) tourAt = k; };
+    const stopTour = () => { if (auto) setAuto(false); const k = TOUR.indexOf(mode); if (k >= 0) tourAt = k; }; // indexOf = ตัวแรก (LDL ตัวที่ 2) จึงเล่นต่อได้
     band.addEventListener('click', (e) => { if (scene?.pick(e.clientX, e.clientY)) stopTour(); });
     tabs.forEach((t) => t.addEventListener('click', stopTour));
     // คอม (เมาส์): ดูด้านล่าง ชี้แค่ขึ้นวงประ คลิกถึงเลือก
@@ -296,7 +321,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .fh small { letter-spacing: .2em; opacity: .65; }
   .fh h2 { margin: 6px 0 0; font-size: clamp(28px, 4.4vw, 54px); line-height: 1.35; padding: 0 5vw; }
   .fh i { font-style: normal; color: #ffd04a; white-space: nowrap; }
-  .fh .hint { margin: 10px 0 0; font-size: 14px; color: #ffffffa6; }
+  .fh .hint { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 6px 14px 6px 10px; border-radius: 999px; background: #ffffff12; border: 1px solid #ffd04a66; font-size: 14px; font-weight: 600; color: #ffe28a; }
+  .fh .hint svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .h-mouse { display: none; }
   @media (hover: hover) and (pointer: fine) { .h-touch { display: none; } .h-mouse { display: inline; } }
   .stage { position: relative; margin-top: 20px; }
@@ -312,6 +338,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   /* วงแหวนป้ายชื่อที่ตามอนุภาคที่เลือก */
   .ring { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1.5px solid #fffc; box-shadow: 0 0 0 4px #ffffff14, 0 0 18px #ffd9a080; pointer-events: none; transition: width .25s, height .25s; }
   .ring[hidden] { display: none; }
+  .rip { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .rip i { position: absolute; border-radius: 50%; border: 2px solid #ffe28acc; opacity: 0; animation: rip 1.1s ease-out 2 both; }
+  @keyframes rip { 0% { opacity: .95; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.9); } }
   /* วงตอนชี้เมาส์ (ยังไม่คลิก): ประบางกว่า ไม่เรืองแสง */
   .hov { border: 1.5px dashed #ffffffb3; box-shadow: none; transition: none; }
   .hov::before { background: #fff9; }
@@ -324,6 +353,13 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; background: #ffffff10; border: 1px solid #ffffff1f; backdrop-filter: blur(14px); }
   .tabs button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: inherit; font-size: 14px; color: #fff; background: none; border: 0; border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; white-space: nowrap; transition: background .25s, color .25s; }
   .tabs button[aria-selected='true'] { background: #fff; color: #000; }
+  /* ปุ่มชื่อให้ดูเป็นปุ่มกดได้ชัดๆ (แบบปุ่มชื่อในส่วน 9 สารสกัด): แต่ละปุ่มมีขอบ พื้นนูน กดแล้วยุบ */
+  .tabs { background: none; border: 0; padding: 0 0 3px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tabs button { background: #ffffff14; border: 1px solid #ffffff38; box-shadow: 0 2px 0 #ffffff26; font-weight: 600; transition: background .25s, color .25s, translate .1s, box-shadow .1s; }
+  .tabs button[aria-selected='true'] { background: #fff; border-color: #fff; box-shadow: 0 2px 0 #ffd04a; }
+  .tabs button:active { translate: 0 2px; box-shadow: none; }
+  @media (hover: hover) { .tabs button:hover { border-color: #ffd04a; } }
+  .tabs button:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
   /* แถบเลือก + ปุ่มเล่น/หยุดอัตโนมัติ อยู่แถวเดียวกัน */
   .bar { display: flex; gap: 8px; align-items: center; min-width: 0; }
   .bar .tabs { flex: 1 1 auto; min-width: 0; }
@@ -375,7 +411,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   }
   @media (max-width: 460px) {
     .pane { grid-template-columns: 84px 1fr; gap: 10px; padding: 12px; }
-    .tabs { gap: 2px; }
+    .tabs { gap: 4px; }
     .tabs button { flex: 1 1 auto; font-size: 13px; padding: 7px 8px; gap: 5px; }
     .auto { min-width: 44px; height: 44px; padding: 0; } .al { display: none; }
     .sw { width: 11px; height: 11px; } .sw-hdl { width: 8px; height: 8px; }
@@ -391,7 +427,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     .bar { position: sticky; top: calc(var(--hdr, 100px) + var(--bh) - 1px); z-index: 4; background: #000; padding: 6px 0 4px; margin: 0 -12px; padding-inline: 12px; }
     .bar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(#000, #0000); pointer-events: none; }
     .tabs, .auto, .pane { -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .tabs { background: #1a1a1a; } .auto { background: #1f1f1f; }
+    .auto { background: #1f1f1f; }
     .pane { background: linear-gradient(160deg, #1d0d0d, #0b0b0b); margin-top: 10px; }
     .info { padding-bottom: 8px; }
     :global(html.flow-read .chat-btn) { opacity: 0; transform: translateY(16px); pointer-events: none; }
