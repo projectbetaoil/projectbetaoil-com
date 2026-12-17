@@ -11,7 +11,7 @@ import ConsultBox from '@/components/articles/ConsultBox.astro';
 import { render } from 'astro:content';
 import { authors } from '@/data/authors';
 import { SITE_URL, brand } from '@/data/site';
-import { allArticles, readingMinutes, fmtDate, lastUpdated, ogImage, topicId, type Article } from '@/lib/articles';
+import { allArticles, readingMinutes, fmtDate, lastUpdated, ogImage, coverImage, topicId, type Article } from '@/lib/articles';
 
 export async function getStaticPaths() {
   const all = await allArticles();
@@ -42,7 +42,7 @@ const ld: object[] = [
     headline: d.title,
     description: d.description,
     abstract: d.answer,
-    image: [new URL(img, SITE_URL).href],
+    image: [new URL(img, SITE_URL).href, new URL(coverImage(a), SITE_URL).href],
     inLanguage: 'th-TH',
     datePublished: d.published.toISOString(),
     dateModified: updated.toISOString(),
@@ -79,7 +79,7 @@ if (d.faq.length) {
   });
 }
 ---
-<Base title={d.title} description={d.description} type="article" image={img} noindex={d.draft} hideBuyBar bodyClass="page-articles">
+<Base title={d.title} description={d.description} type="article" image={img} noindex={d.draft} hideBuyBar hideChat bodyClass="page-articles">
   <Fragment slot="head">
     <meta property="article:published_time" content={d.published.toISOString()} />
     <meta property="article:modified_time" content={updated.toISOString()} />
@@ -109,6 +109,8 @@ if (d.faq.length) {
       <p class="atext">{d.answer}</p>
       <ul class="keys">{d.keyPoints.map((k) => <li>{k}</li>)}</ul>
     </section>
+
+    <figure class="cover"><img src={coverImage(a)} alt={d.coverAlt} width="1200" height="675" decoding="async" /></figure>
 
     {toc.length > 2 && (
       <nav class="toc" aria-labelledby="toc-h">
@@ -161,7 +163,7 @@ if (d.faq.length) {
   {related.length > 0 && (
     <section class="wrap more" aria-labelledby="more-h">
       <h2 id="more-h">อ่านต่อ</h2>
-      <div class="cards">{related.map((r) => <ArticleCard a={r} showTopic />)}</div>
+      <div class="cards">{related.map((r) => <ArticleCard a={r} />)}</div>
       <p class="all"><a href="/articles/">ดูบทความทั้งหมด</a></p>
     </section>
   )}
@@ -184,6 +186,8 @@ if (d.faq.length) {
   .keys li { margin: 4px 0; }
   .keys li::marker { color: var(--gold); }
 
+  .cover { margin: 0 0 20px; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--card); }
+  .cover img { display: block; width: 100%; height: 100%; }
   .toc { margin: 0 0 8px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; }
   .toc-h { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
   .toc ol { margin: 0; padding-left: 1.4em; font-size: 15.5px; }
@@ -234,7 +238,7 @@ if (d.faq.length) {
 
   .more { padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); margin-top: 24px; }
   .more h2 { margin: 0 0 14px; font-size: clamp(22px, 4.6vw, 28px); }
-  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
   .all { margin: 18px 0 0; text-align: center; }
   .all a { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 20px; border-radius: var(--radius-pill); border: 1px solid var(--line); color: var(--ink); font-weight: 600; text-decoration: none; }
 </style>

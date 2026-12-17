@@ -1,6 +1,7 @@
 ---
-// หน้ารวมบทความ: แบ่งตามหมวด (topic cluster) 1 หมวด = 1 กลุ่มคำค้น ให้บทความในหมวดลิงก์หากัน
-// ไม่มีปุ่มซื้อและปุ่มลอยในส่วนบทความ (ดู ConsultBox)
+// หน้ารวมบทความ: หัวหน้า → ปุ่มหมวด → บทความเด่น → คำถามยอดนิยม → การ์ดแยกตามหมวด (topic cluster)
+// ตัวหนังสือใหญ่ สีเข้ม อ่านง่ายสำหรับผู้สูงอายุ · ไม่มีปุ่มซื้อและปุ่มลอยในส่วนบทความ (กฎ อย. + ไม่บังตัวหนังสือ)
+// ไม่มี JavaScript: ปุ่มหมวดเป็นลิงก์ #anchor ธรรมดา รูปปกเป็น SVG เล็ก โหลดแบบ lazy
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
@@ -10,7 +11,11 @@ import { allArticles, topics, topicId } from '@/lib/articles';
 import { SITE_URL } from '@/data/site';
 
 const list = await allArticles();
-const groups = [...new Set(list.map((a) => a.data.topic))].map((t) => ({ t, id: topicId(t), intro: topics[t]?.intro, items: list.filter((a) => a.data.topic === t) }));
+const featured = list[0];
+const rest = list.slice(1);
+const groups = [...new Set(list.map((a) => a.data.topic))].map((t) => ({ t, id: topicId(t), intro: topics[t]?.intro, all: list.filter((a) => a.data.topic === t), items: rest.filter((a) => a.data.topic === t) })).filter((g) => g.items.length);
+// คำถามยอดนิยม: คำถามแรกจาก FAQ ของแต่ละบท ลิงก์ไปที่คำตอบในบทความ (ช่วย AEO: คำถามตรงกับที่คนค้น)
+const questions = list.filter((a) => a.data.faq.length).map((a) => ({ q: a.data.faq[0].q, href: `/articles/${a.id}/#faq` }));
 const live = list.filter((a) => !a.data.draft);
 const url = `${SITE_URL}/articles/`;
 const ld = {
@@ -27,48 +32,79 @@ const ld = {
   },
 };
 ---
-<Base title="บทความความรู้ ไขมันในเลือดและน้ำมันพืช" description="อ่านผลตรวจไขมันให้เข้าใจ LDL HDL ไตรกลีเซอไรด์คืออะไร และน้ำมันพืชแต่ละชนิดต่างกันอย่างไร เขียนภาษาง่าย มีแหล่งอ้างอิงทุกเรื่อง" hideBuyBar bodyClass="page-articles">
+<Base title="บทความความรู้ ไขมันในเลือดและน้ำมันพืช" description="อ่านผลตรวจไขมันให้เข้าใจ LDL HDL ไตรกลีเซอไรด์คืออะไร และน้ำมันพืชแต่ละชนิดต่างกันอย่างไร เขียนภาษาง่าย มีแหล่งอ้างอิงทุกเรื่อง" hideBuyBar hideChat bodyClass="page-articles">
   <JsonLd slot="head" data={ld} />
+  {featured && <link slot="head" rel="preload" as="image" href={`/images/articles/${featured.id}.svg`} />}
   <div class="wrap hub">
     <Breadcrumbs items={[{ name: 'บทความ', href: '/articles/' }]} />
     <header class="hero">
       <h1>บทความความรู้</h1>
-      <p class="lead">เรื่องไขมันในเลือดและน้ำมันพืช เขียนด้วยภาษาง่าย ตอบคำถามตั้งแต่ย่อหน้าแรก ทุกบทมีแหล่งอ้างอิงท้ายบทความ</p>
-      <p class="trust">ดูวิธีเขียนและตรวจทานได้ที่ <a href="/editorial-policy/">นโยบายบรรณาธิการ</a></p>
-      {groups.length > 1 && (
-        <nav class="chips" aria-label="หมวดบทความ">
-          {groups.map((g) => <a href={`#${g.id}`}>{g.t} <span>{g.items.length}</span></a>)}
-        </nav>
-      )}
+      <p class="lead">เรื่องไขมันในเลือดและน้ำมันพืช เขียนภาษาง่าย ตอบคำถามตั้งแต่ย่อหน้าแรก มีแหล่งอ้างอิงทุกบท</p>
+      <nav class="chips" aria-label="หมวดบทความ">
+        <a href="#all" aria-current="true">ทั้งหมด <span>{list.length}</span></a>
+        {[...new Set(list.map((a) => a.data.topic))].map((t) => <a href={`#${topicId(t)}`}>{t} <span>{list.filter((a) => a.data.topic === t).length}</span></a>)}
+      </nav>
     </header>
 
-    {groups.map((g) => (
-      <section class="topic" id={g.id} aria-labelledby={`${g.id}-h`}>
-        <h2 id={`${g.id}-h`}>{g.t}</h2>
-        {g.intro && <p class="intro">{g.intro}</p>}
-        <div class="cards">
-          {g.items.map((a) => <ArticleCard a={a} />)}
-        </div>
-      </section>
-    ))}
+    <div id="all">
+      {featured && (
+        <section class="feat" aria-labelledby="feat-h">
+          <h2 id="feat-h" class="label">บทความล่าสุด</h2>
+          <ArticleCard a={featured} featured eager />
+        </section>
+      )}
 
+      {questions.length > 0 && (
+        <section class="qs" aria-labelledby="qs-h">
+          <h2 id="qs-h">คำถามที่คนถามบ่อย</h2>
+          <ul>{questions.map((x) => <li><a href={x.href}><span>{x.q}</span><b aria-hidden="true">→</b></a></li>)}</ul>
+        </section>
+      )}
+
+      {groups.map((g) => (
+        <section class="topic" id={g.id} aria-labelledby={`${g.id}-h`}>
+          <h2 id={`${g.id}-h`}>{g.t}</h2>
+          {g.intro && <p class="intro">{g.intro}</p>}
+          <div class="cards">{g.items.map((a) => <ArticleCard a={a} />)}</div>
+        </section>
+      ))}
+    </div>
+
+    <p class="trust">ทุกบทความมีผู้เขียน ผู้ตรวจทาน และแหล่งอ้างอิง ดูวิธีทำงานของเราได้ที่ <a href="/editorial-policy/">นโยบายบรรณาธิการ</a></p>
     <div class="narrow"><ConsultBox /></div>
   </div>
 </Base>
 <style>
-  .hub { padding-bottom: 32px; }
-  .hero { padding: 4px 0 8px; max-width: 46rem; }
+  .hub { padding-bottom: 40px; }
+  .hero { padding: 4px 0 4px; max-width: 48rem; }
   .hero h1 { margin-bottom: 10px; }
-  .lead { margin: 0 0 6px; font-size: 18px; line-height: 1.7; }
-  .trust { margin: 0; font-size: 14px; color: var(--muted); }
-  .trust a { color: var(--color-link); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .chips a { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+  .lead { margin: 0; font-size: 19px; line-height: 1.7; color: #3b2a1e; }
+  /* ปุ่มหมวด: เลื่อนแนวนอนได้บนมือถือ ไม่ตัดขึ้นบรรทัด */
+  .chips { display: flex; gap: 10px; margin: 18px calc(-1 * var(--space-page)) 0; padding: 2px var(--space-page) 6px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips a { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: var(--radius-pill); border: 1.5px solid #d9c4a3; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; text-decoration: none; }
+  .chips a[aria-current] { background: var(--berry); border-color: var(--berry); color: #fff; }
+  .chips a[aria-current] span { background: rgb(255 255 255 / .2); color: #fff; }
   .chips a:hover { border-color: var(--gold); }
-  .chips span { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--card); border-radius: var(--radius-pill); padding: 1px 8px; }
-  .topic { margin-top: 36px; }
-  .topic h2 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 28px); }
-  .intro { margin: 0 0 16px; color: var(--muted); font-size: 16px; line-height: 1.7; }
-  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-  .narrow { max-width: 46rem; }
+  .chips span { font-size: 13px; font-weight: 700; color: #5a4636; background: var(--card); border-radius: var(--radius-pill); padding: 1px 9px; }
+
+  .feat { margin-top: 22px; }
+  .label { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--oil); letter-spacing: .02em; }
+
+  .qs { margin-top: 32px; padding: 20px; border-radius: 18px; background: var(--card); }
+  .qs h2 { margin: 0 0 8px; font-size: clamp(21px, 4.4vw, 26px); }
+  .qs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .qs li { border-top: 1px solid #ead9c1; }
+  .qs a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 0; color: var(--ink); font-size: 17.5px; font-weight: 600; line-height: 1.5; text-decoration: none; }
+  .qs a:hover span { text-decoration: underline; }
+  .qs b { flex: none; color: var(--color-link); }
+
+  .topic { margin-top: 40px; scroll-margin-top: 110px; }
+  .topic h2 { margin: 0 0 6px; font-size: clamp(23px, 4.6vw, 30px); }
+  .intro { margin: 0 0 16px; font-size: 17px; line-height: 1.7; color: #4a3a2e; }
+  .cards { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+
+  .trust { margin: 36px 0 0; font-size: 15px; color: #5a4636; }
+  .trust a { color: var(--color-link); }
+  .narrow { max-width: 48rem; }
 </style>

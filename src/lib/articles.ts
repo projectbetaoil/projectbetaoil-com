@@ -25,3 +25,6 @@ export const fmtDate = (d: Date) => d.toLocaleDateString('th-TH', { year: 'numer
 export const lastUpdated = (a: Article) => a.data.updated ?? a.data.published;
 // รูปแชร์ (OG) ของแต่ละบทความ สร้างด้วย npm run og:articles ไม่ใช้รูปกล่องสินค้า เพื่อไม่ให้บทความเรื่องโรคดูเหมือนโฆษณาสินค้า
 export const ogImage = (a: Article) => `/images/og/articles/${a.id}.jpg`;
+
+// รูปปกบนการ์ดและหัวบทความ: SVG ภาพประกอบ ไฟล์เล็ก (~2KB) คมทุกจอ ไม่ทำให้มือถือหน่วง
+export const coverImage = (a: Article) => `/images/articles/${a.id}.svg`;

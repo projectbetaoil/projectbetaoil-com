@@ -17,6 +17,8 @@ const articles = defineCollection({
     updated: z.coerce.date().optional(),
     topic: z.string(),
     // คำถามที่พบบ่อยท้ายบทความ (แสดงบนหน้า + FAQPage schema) คำตอบสั้น 1-3 ประโยค ห้ามโยงว่าสินค้าช่วยเรื่องโรค
+    // รูปปก: public/images/articles/{ชื่อไฟล์บทความ}.svg (ภาพประกอบ ไม่ใช้รูปสินค้า) + คำบรรยายรูปสำหรับ alt
+    coverAlt: z.string(),
     faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
     sources: z.array(z.object({ title: z.string(), publisher: z.string(), url: z.string().url() })).min(1),
     draft: z.boolean().default(false),
