@@ -8,64 +8,71 @@ import Base from '@/layouts/Base.astro';
 import { provinces } from '@/data/provinces';
 import { brand, product } from '@/data/site';
 import PromoField from '@/components/cart/PromoField.astro';
+import { useLang } from '@/i18n';
+import { provinceNameEn } from '@/i18n/provinces-en';
+const { t, en } = useLang(Astro);
+// หน้าอังกฤษ: แสดงชื่อจังหวัดภาษาอังกฤษ เรียงตามตัวอักษรอังกฤษ แต่ค่าที่ส่งให้ร้านยังเป็นชื่อไทย
+const provOptions = en
+  ? [...provinces].map(([p]) => ({ value: p, label: `${provinceNameEn[p] ?? p} (${p})`, key: provinceNameEn[p] ?? p })).sort((a, b) => a.key.localeCompare(b.key, 'en'))
+  : [...provinces].sort((a, b) => a[0].localeCompare(b[0], 'th')).map(([p]) => ({ value: p, label: p, key: p }));
 ---
-<Base title="ชำระเงิน" description="ชำระเงินสำหรับคำสั่งซื้อ BetaOil" noindex hideBuyBar bodyClass="page-co">
+<Base title={t('ชำระเงิน', 'Checkout')} description={t('ชำระเงินสำหรับคำสั่งซื้อ BetaOil', 'Checkout for your BetaOil order')} noindex hideBuyBar bodyClass="page-co">
   <div class="co-wrap">
-    <nav class="co-steps" aria-label="ขั้นตอนการสั่งซื้อ">
+    <nav class="co-steps" aria-label={t('ขั้นตอนการสั่งซื้อ', 'Checkout steps')}>
       <ol>
-        <li class="done"><a href="/cart/">ตะกร้า</a></li>
-        <li class="now" aria-current="step">ข้อมูลจัดส่ง</li>
-        <li data-step-confirm>ยืนยันคำสั่งซื้อ</li>
+        <li class="done"><a href="/cart/">{t('ตะกร้า', 'Cart')}</a></li>
+        <li class="now" aria-current="step">{t('ข้อมูลจัดส่ง', 'Delivery details')}</li>
+        <li data-step-confirm>{t('ยืนยันคำสั่งซื้อ', 'Confirm order')}</li>
       </ol>
     </nav>
 
     <div class="co-empty" data-co-empty hidden>
-      <p class="h">ยังไม่มีสินค้าในตะกร้า</p>
-      <a class="btn buy" href="/#order">เลือกชุดสินค้า</a>
+      <p class="h">{t('ยังไม่มีสินค้าในตะกร้า', 'Your cart is empty')}</p>
+      <a class="btn buy" href="/#order">{t('เลือกชุดสินค้า', 'Choose a set')}</a>
     </div>
 
     <div class="co-grid" data-co-main hidden>
       <!-- สรุปคำสั่งซื้อ: มือถือพับไว้ด้านบน · คอมอยู่ขวาติดจอ -->
       <aside class="co-sum" aria-labelledby="sum-h">
         <button type="button" class="sum-toggle" aria-expanded="false" aria-controls="sum-body" data-sum-toggle>
-          <span class="t"><Icon name="shopping-bag" size={18} /><span data-sum-label>ดูรายการสินค้า</span><svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+          <span class="t"><Icon name="shopping-bag" size={18} /><span data-sum-label>{t('ดูรายการสินค้า', 'Show items')}</span><svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
           <strong data-total-top></strong>
         </button>
         <div class="sum-body" id="sum-body" data-sum-body>
-          <h2 id="sum-h">สรุปคำสั่งซื้อ</h2>
+          <h2 id="sum-h">{t('สรุปคำสั่งซื้อ', 'Order summary')}</h2>
           <ul class="mini" data-mini></ul>
-          <a class="edit" href="/cart/" data-cart-open>แก้ไขตะกร้า</a>
+          <a class="edit" href="/cart/" data-cart-open>{t('แก้ไขตะกร้า', 'Edit cart')}</a>
           <PromoField />
           <dl class="sum">
-            <div><dt>ยอดสินค้า</dt><dd data-s-sub></dd></div>
-            <div class="disc" data-s-disc hidden><dt>ส่วนลด <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
-            <div><dt>ค่าจัดส่ง</dt><dd data-s-ship></dd></div>
-            <div class="tot"><dt>ยอดชำระ</dt><dd data-s-total></dd></div>
+            <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-s-sub></dd></div>
+            <div class="disc" data-s-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
+            <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-s-ship></dd></div>
+            <div class="tot"><dt>{t('ยอดชำระ', 'Total to pay')}</dt><dd data-s-total></dd></div>
           </dl>
-          <button class="btn buy co-submit desk" type="submit" form="co-form">ยืนยันคำสั่งซื้อ</button>
-          <p class="trust"><Icon name="shield-check" size={16} />สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
+          <button class="btn buy co-submit desk" type="submit" form="co-form">{t('ยืนยันคำสั่งซื้อ', 'Confirm order')}</button>
+          <p class="trust"><Icon name="shield-check" size={16} />{t('สินค้าแท้จากตัวแทนจำหน่าย · เลข อย.', 'Genuine product from an authorized dealer · Thai FDA no.')} {product.fdaNumber}</p>
         </div>
       </aside>
 
       <form id="co-form" class="co-form" novalidate data-co-form>
-        <h1>ข้อมูลจัดส่ง</h1>
-        <p class="lead">ไม่ต้องสมัครสมาชิก กรอกแค่ข้อมูลสำหรับส่งของ</p>
+        <h1>{t('ข้อมูลจัดส่ง', 'Delivery details')}</h1>
+        <p class="lead">{t('ไม่ต้องสมัครสมาชิก กรอกแค่ข้อมูลสำหรับส่งของ', 'No account needed. Just tell us where to deliver. We ship within Thailand.')}</p>
 
         <section class="card" aria-labelledby="s1">
-          <h2 id="s1"><span class="no">1</span>ผู้รับสินค้า</h2>
+          <h2 id="s1"><span class="no">1</span>{t('ผู้รับสินค้า', 'Recipient')}</h2>
           <div class="f">
-            <label for="f-name">ชื่อ-นามสกุล</label>
+            <label for="f-name">{t('ชื่อ-นามสกุล', 'Full name')}</label>
             <input id="f-name" name="name" autocomplete="name" required minlength="2" maxlength="100" enterkeyhint="next" aria-describedby="e-name" />
             <p class="err" id="e-name"></p>
           </div>
           <div class="f2">
             <div class="f">
-              <label for="f-tel">เบอร์มือถือ</label>
+              <label for="f-tel">{t('เบอร์มือถือ', 'Mobile number (Thai)')}</label>
               <input id="f-tel" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="08X-XXX-XXXX" maxlength="12" enterkeyhint="next" aria-describedby="e-tel" />
               <p class="err" id="e-tel"></p>
             </div>
             <div class="f">
-              <label for="f-email">อีเมล <span class="opt">(ไม่บังคับ)</span></label>
+              <label for="f-email">{t('อีเมล', 'Email')} <span class="opt">{t('(ไม่บังคับ)', '(optional)')}</span></label>
               <input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" enterkeyhint="next" aria-describedby="e-email" />
               <p class="err" id="e-email"></p>
             </div>
@@ -73,35 +80,35 @@ import PromoField from '@/components/cart/PromoField.astro';
         </section>
 
         <section class="card" aria-labelledby="s2">
-          <h2 id="s2"><span class="no">2</span>ที่อยู่จัดส่ง</h2>
+          <h2 id="s2"><span class="no">2</span>{t('ที่อยู่จัดส่ง', 'Delivery address')}</h2>
           <div class="f">
-            <label for="f-addr">บ้านเลขที่ หมู่บ้าน/อาคาร ซอย ถนน</label>
+            <label for="f-addr">{t('บ้านเลขที่ หมู่บ้าน/อาคาร ซอย ถนน', 'House no., village/building, soi, road')}</label>
             <textarea id="f-addr" name="address" autocomplete="street-address" rows="2" required minlength="5" maxlength="300" aria-describedby="e-addr"></textarea>
             <p class="err" id="e-addr"></p>
           </div>
           <div class="f2">
             <div class="f">
-              <label for="f-zip">รหัสไปรษณีย์</label>
+              <label for="f-zip">{t('รหัสไปรษณีย์', 'Postcode')}</label>
               <input id="f-zip" name="postcode" inputmode="numeric" autocomplete="postal-code" required pattern="[1-9][0-9]{4}" maxlength="5" enterkeyhint="next" aria-describedby="e-zip" />
               <p class="err" id="e-zip"></p>
             </div>
             <div class="f">
-              <label for="f-prov">จังหวัด</label>
+              <label for="f-prov">{t('จังหวัด', 'Province')}</label>
               <select id="f-prov" name="province" autocomplete="address-level1" required aria-describedby="e-prov">
-                <option value="">เลือกจังหวัด</option>
-                {[...provinces].sort((a, b) => a[0].localeCompare(b[0], 'th')).map(([p]) => <option>{p}</option>)}
+                <option value="">{t('เลือกจังหวัด', 'Choose a province')}</option>
+                {provOptions.map((o) => <option value={o.value}>{o.label}</option>)}
               </select>
               <p class="err" id="e-prov"></p>
             </div>
           </div>
           <div class="f2">
             <div class="f">
-              <label for="f-dist">อำเภอ / เขต</label>
+              <label for="f-dist">{t('อำเภอ / เขต', 'District (amphoe / khet)')}</label>
               <input id="f-dist" name="district" autocomplete="address-level2" required minlength="2" maxlength="100" enterkeyhint="next" aria-describedby="e-dist" />
               <p class="err" id="e-dist"></p>
             </div>
             <div class="f">
-              <label for="f-sub">ตำบล / แขวง</label>
+              <label for="f-sub">{t('ตำบล / แขวง', 'Subdistrict (tambon / khwaeng)')}</label>
               <input id="f-sub" name="subdistrict" autocomplete="address-level3" required minlength="2" maxlength="100" enterkeyhint="done" aria-describedby="e-sub" />
               <p class="err" id="e-sub"></p>
             </div>
@@ -109,40 +116,40 @@ import PromoField from '@/components/cart/PromoField.astro';
         </section>
 
         <section class="card" aria-labelledby="s3">
-          <h2 id="s3"><span class="no">3</span>วิธีชำระเงิน</h2>
+          <h2 id="s3"><span class="no">3</span>{t('วิธีชำระเงิน', 'Payment method')}</h2>
           <div class="pay" role="radiogroup" aria-labelledby="s3">
             <label class="pm">
               <input type="radio" name="pay" value="promptpay" checked />
               <span class="pm-ic pp" aria-hidden="true"><Icon name="qr-code" size={24} /></span>
-              <span class="pm-t"><b>พร้อมเพย์ / โอนเงิน</b><small>สแกน QR จ่ายผ่านแอปธนาคาร ไม่มีค่าธรรมเนียม</small></span>
+              <span class="pm-t"><b>{t('พร้อมเพย์ / โอนเงิน', 'PromptPay / bank transfer')}</b><small>{t('สแกน QR จ่ายผ่านแอปธนาคาร ไม่มีค่าธรรมเนียม', 'Scan a QR code in your banking app, no fee')}</small></span>
             </label>
             <label class="pm">
               <input type="radio" name="pay" value="cod" />
               <span class="pm-ic cod" aria-hidden="true"><Icon name="truck" size={24} /></span>
-              <span class="pm-t"><b>เก็บเงินปลายทาง</b><small>จ่ายเงินสดเมื่อได้รับสินค้า</small></span>
+              <span class="pm-t"><b>{t('เก็บเงินปลายทาง', 'Cash on delivery')}</b><small>{t('จ่ายเงินสดเมื่อได้รับสินค้า', 'Pay in cash when you receive the parcel')}</small></span>
             </label>
             <label class="pm off">
               <input type="radio" name="pay" value="card" disabled />
               <span class="pm-ic card" aria-hidden="true"><Icon name="credit-card" size={24} /></span>
-              <span class="pm-t"><b>บัตรเครดิต / ผ่อนชำระ</b><small>เปิดให้บริการเร็วๆ นี้</small></span>
+              <span class="pm-t"><b>{t('บัตรเครดิต / ผ่อนชำระ', 'Credit card / instalments')}</b><small>{t('เปิดให้บริการเร็วๆ นี้', 'Coming soon')}</small></span>
             </label>
           </div>
         </section>
 
         <section class="card" aria-labelledby="s4">
-          <h2 id="s4"><span class="no">4</span>หมายเหตุและความยินยอม</h2>
+          <h2 id="s4"><span class="no">4</span>{t('หมายเหตุและความยินยอม', 'Notes and consent')}</h2>
           <div class="f">
-            <label for="f-note">ฝากถึงร้าน <span class="opt">(ไม่บังคับ)</span></label>
-            <textarea id="f-note" name="note" rows="2" maxlength="500" placeholder="เช่น ฝากไว้ที่ป้อมยาม, โทรก่อนส่ง"></textarea>
+            <label for="f-note">{t('ฝากถึงร้าน', 'Note to the store')} <span class="opt">{t('(ไม่บังคับ)', '(optional)')}</span></label>
+            <textarea id="f-note" name="note" rows="2" maxlength="500" placeholder={t('เช่น ฝากไว้ที่ป้อมยาม, โทรก่อนส่ง', 'e.g. leave with security, call before delivery')}></textarea>
           </div>
           <label class="ck">
             <input type="checkbox" name="pdpa" required aria-describedby="e-pdpa" />
-            <span>ฉันยินยอมให้ร้านเก็บและใช้ชื่อ เบอร์โทร และที่อยู่ เพื่อจัดส่งสินค้าและติดต่อเรื่องคำสั่งซื้อนี้เท่านั้น ตาม<a href="/privacy/" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></span>
+            <span>{t(<>ฉันยินยอมให้ร้านเก็บและใช้ชื่อ เบอร์โทร และที่อยู่ เพื่อจัดส่งสินค้าและติดต่อเรื่องคำสั่งซื้อนี้เท่านั้น ตาม<a href="/privacy/" target="_blank" rel="noopener">นโยบายความเป็นส่วนตัว</a></>, <>I agree that the store may collect and use my name, phone number and address only to deliver this order and contact me about it, under the <a href="/privacy/" target="_blank" rel="noopener">privacy policy</a>.</>)}</span>
           </label>
           <p class="err" id="e-pdpa"></p>
           <label class="ck">
             <input type="checkbox" name="marketing" />
-            <span>รับข่าวสารและโปรโมชันจากร้าน <span class="opt">(ไม่บังคับ ยกเลิกได้ทุกเมื่อ)</span></span>
+            <span>{t('รับข่าวสารและโปรโมชันจากร้าน', 'Send me news and offers from the store')} <span class="opt">{t('(ไม่บังคับ ยกเลิกได้ทุกเมื่อ)', '(optional, unsubscribe any time)')}</span></span>
           </label>
         </section>
 
@@ -153,36 +160,36 @@ import PromoField from '@/components/cart/PromoField.astro';
     <!-- ยืนยันคำสั่งซื้อ (ระหว่างยังไม่เปิดระบบชำระเงิน: ส่งสรุปเข้า LINE ร้าน) -->
     <section class="co-done" data-co-done hidden tabindex="-1" aria-labelledby="done-h">
       <div class="ok-ic" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></div>
-      <h1 id="done-h">อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE</h1>
-      <p class="lead">กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต</p>
+      <h1 id="done-h">{t('อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE', 'One more step: send your order on LINE')}</h1>
+      <p class="lead">{t('กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต', 'Tap the button below. LINE opens with your order summary. Press send, and the store will confirm the total and tell you how to pay in the chat.')}</p>
       <div class="review">
         <ul class="mini" data-review-items></ul>
         <dl class="sum">
-          <div><dt>ยอดสินค้า</dt><dd data-r-sub></dd></div>
-          <div class="disc" data-r-disc hidden><dt>ส่วนลด <small data-r-dcode></small></dt><dd data-r-damt></dd></div>
-          <div class="disc pend" data-r-pend hidden><dt>โค้ดส่วนลด</dt><dd data-r-pcode></dd></div>
-          <div><dt>ค่าจัดส่ง</dt><dd data-r-ship></dd></div>
-          <div class="tot"><dt>ยอดชำระ</dt><dd data-r-total></dd></div>
+          <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-r-sub></dd></div>
+          <div class="disc" data-r-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-r-dcode></small></dt><dd data-r-damt></dd></div>
+          <div class="disc pend" data-r-pend hidden><dt>{t('โค้ดส่วนลด', 'Discount code')}</dt><dd data-r-pcode></dd></div>
+          <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-r-ship></dd></div>
+          <div class="tot"><dt>{t('ยอดชำระ', 'Total to pay')}</dt><dd data-r-total></dd></div>
         </dl>
         <div class="who">
           <p><b data-r-name></b> · <span data-r-tel></span></p>
           <p data-r-addr></p>
-          <p>ชำระเงิน: <span data-r-pay></span></p>
+          <p>{t('ชำระเงิน:', 'Payment:')} <span data-r-pay></span></p>
         </div>
       </div>
       <a class="btn line big" href={brand.line.url} rel="noopener" target="_blank" data-line-go>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
-        ส่งคำสั่งซื้อทาง LINE
+        {t('ส่งคำสั่งซื้อทาง LINE', 'Send order on LINE')}
       </a>
-      <button type="button" class="back" data-co-edit>แก้ไขข้อมูล</button>
-      <p class="note">ยังไม่มีการตัดเงินหรือบันทึกข้อมูลใดๆ จนกว่าคุณจะกดส่งข้อความใน LINE</p>
+      <button type="button" class="back" data-co-edit>{t('แก้ไขข้อมูล', 'Edit details')}</button>
+      <p class="note">{t('ยังไม่มีการตัดเงินหรือบันทึกข้อมูลใดๆ จนกว่าคุณจะกดส่งข้อความใน LINE', 'Nothing is charged or saved until you send the message on LINE.')}</p>
     </section>
   </div>
 
   <!-- แถบยืนยันติดล่างจอ (มือถือ) -->
   <div class="co-bar" data-co-bar hidden>
-    <div class="amt"><small>ยอดชำระ</small><strong data-total-bar></strong></div>
-    <button class="btn buy co-submit" type="submit" form="co-form">ยืนยันคำสั่งซื้อ</button>
+    <div class="amt"><small>{t('ยอดชำระ', 'Total')}</small><strong data-total-bar></strong></div>
+    <button class="btn buy co-submit" type="submit" form="co-form">{t('ยืนยันคำสั่งซื้อ', 'Confirm order')}</button>
   </div>
 </Base>
 
@@ -191,11 +198,17 @@ import PromoField from '@/components/cart/PromoField.astro';
   import { totals as promoTotals, get as promo, onPromoChange } from '@/lib/promo';
   import { provinceFromZip } from '@/data/provinces';
   import { brand } from '@/data/site';
+  import { tx, isEn } from '@/i18n/client';
+  import { provinceNameEn } from '@/i18n/provinces-en';
+  const EN = isEn();
 
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const form = q<HTMLFormElement>('[data-co-form]');
   const F = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
-  const PAY: Record<string, string> = { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+  const PAY: Record<string, string> = EN
+    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
+    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+  const vLabel = (v: { label: string; labelEn: string }) => (EN ? v.labelEn : v.label);
 
   // ---------- สรุปยอด ----------
   const miniHtml = (ul: HTMLElement) => {
@@ -204,8 +217,8 @@ import PromoField from '@/components/cart/PromoField.astro';
       li.innerHTML = '<span class="m-img"><img alt="" width="48" height="48" loading="lazy" /><b></b></span><span class="m-t"><span class="n"></span><small></small></span><span class="m-p"></span>';
       li.querySelector('img')!.src = `/images/d/${r.variant.image}.webp`;
       li.querySelector('b')!.textContent = String(r.qty);
-      li.querySelector('.n')!.textContent = `${r.product.name} ${r.variant.label}`;
-      li.querySelector('small')!.textContent = r.variant.price == null ? 'รอราคา' : `${baht(r.variant.price)} × ${r.qty}`;
+      li.querySelector('.n')!.textContent = `${r.product.name} ${vLabel(r.variant)}`;
+      li.querySelector('small')!.textContent = r.variant.price == null ? tx('รอราคา', 'Price pending') : `${baht(r.variant.price)} × ${r.qty}`;
       li.querySelector('.m-p')!.textContent = r.lineTotal == null ? '–' : baht(r.lineTotal);
       return li;
     }));
@@ -213,10 +226,10 @@ import PromoField from '@/components/cart/PromoField.astro';
   const totals = () => {
     const { sub, ship, discount, total } = promoTotals(); const pr = promo();
     return { sub, ship, discount, total, pr,
-      discT: discount ? `−${baht(discount)}` : 'ส่งฟรี',
-      subT: sub == null ? 'รอราคา' : baht(sub),
-      shipT: ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship),
-      totT: total == null ? 'รอราคา' : baht(total) };
+      discT: discount ? `−${baht(discount)}` : tx('ส่งฟรี', 'Free shipping'),
+      subT: sub == null ? tx('รอราคา', 'Price pending') : baht(sub),
+      shipT: ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship),
+      totT: total == null ? tx('รอราคา', 'Price pending') : baht(total) };
   };
   const discRows = (pre: string, t: ReturnType<typeof totals>) => {
     q(`[data-${pre}-disc]`).hidden = t.pr.status !== 'applied';
@@ -231,7 +244,7 @@ import PromoField from '@/components/cart/PromoField.astro';
     q('[data-s-sub]').textContent = t.subT; q('[data-s-ship]').textContent = t.shipT; q('[data-s-total]').textContent = t.totT; discRows('s', t);
     q('[data-total-top]').textContent = t.totT; q('[data-total-bar]').textContent = t.totT;
     const n = r.reduce((s, x) => s + x.qty, 0);
-    q('[data-sum-label]').textContent = `ดูรายการสินค้า (${n} ชุด)`;
+    q('[data-sum-label]').textContent = tx(`ดูรายการสินค้า (${n} ชุด)`, `Show items (${n} ${n === 1 ? 'set' : 'sets'})`);
   };
 
   // สรุปพับได้ (มือถือ)
@@ -246,15 +259,15 @@ import PromoField from '@/components/cart/PromoField.astro';
   const digits = (s: string) => s.replace(/\D/g, '');
   const fmtTel = (s: string) => { const d = digits(s).slice(0, 10); return d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
   const rules: [name: string, errId: string, check: (v: string, el: HTMLInputElement) => string][] = [
-    ['name', 'e-name', (v) => (v.trim().length >= 2 ? '' : 'กรุณากรอกชื่อ-นามสกุล')],
-    ['phone', 'e-tel', (v) => (/^0\d{8,9}$/.test(digits(v)) ? '' : v ? 'เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678' : 'กรุณากรอกเบอร์มือถือ')],
-    ['email', 'e-email', (v) => (!v.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()) ? '' : 'อีเมลไม่ถูกต้อง')],
-    ['address', 'e-addr', (v) => (v.trim().length >= 5 ? '' : 'กรุณากรอกบ้านเลขที่และถนน')],
-    ['postcode', 'e-zip', (v) => (/^[1-9]\d{4}$/.test(v.trim()) ? '' : 'รหัสไปรษณีย์ 5 หลัก')],
-    ['province', 'e-prov', (v) => (v ? '' : 'กรุณาเลือกจังหวัด')],
-    ['district', 'e-dist', (v) => (v.trim().length >= 2 ? '' : 'กรุณากรอกอำเภอ/เขต')],
-    ['subdistrict', 'e-sub', (v) => (v.trim().length >= 2 ? '' : 'กรุณากรอกตำบล/แขวง')],
-    ['pdpa', 'e-pdpa', (_, el) => (el.checked ? '' : 'กรุณากดยินยอมเพื่อให้ร้านจัดส่งสินค้าได้')],
+    ['name', 'e-name', (v) => (v.trim().length >= 2 ? '' : tx('กรุณากรอกชื่อ-นามสกุล', 'Please enter your full name'))],
+    ['phone', 'e-tel', (v) => (/^0\d{8,9}$/.test(digits(v)) ? '' : v ? tx('เบอร์โทรไม่ถูกต้อง ตัวอย่าง 081-234-5678', 'Invalid Thai mobile number, e.g. 081-234-5678') : tx('กรุณากรอกเบอร์มือถือ', 'Please enter your mobile number'))],
+    ['email', 'e-email', (v) => (!v.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()) ? '' : tx('อีเมลไม่ถูกต้อง', 'Invalid email address'))],
+    ['address', 'e-addr', (v) => (v.trim().length >= 5 ? '' : tx('กรุณากรอกบ้านเลขที่และถนน', 'Please enter your house number and road'))],
+    ['postcode', 'e-zip', (v) => (/^[1-9]\d{4}$/.test(v.trim()) ? '' : tx('รหัสไปรษณีย์ 5 หลัก', 'Postcode must be 5 digits'))],
+    ['province', 'e-prov', (v) => (v ? '' : tx('กรุณาเลือกจังหวัด', 'Please choose a province'))],
+    ['district', 'e-dist', (v) => (v.trim().length >= 2 ? '' : tx('กรุณากรอกอำเภอ/เขต', 'Please enter your district'))],
+    ['subdistrict', 'e-sub', (v) => (v.trim().length >= 2 ? '' : tx('กรุณากรอกตำบล/แขวง', 'Please enter your subdistrict'))],
+    ['pdpa', 'e-pdpa', (_, el) => (el.checked ? '' : tx('กรุณากดยินยอมเพื่อให้ร้านจัดส่งสินค้าได้', 'Please give consent so the store can deliver your order'))],
   ];
   const check = (name: string) => {
     const r = rules.find((x) => x[0] === name); if (!r) return true;
@@ -292,7 +305,7 @@ import PromoField from '@/components/cart/PromoField.astro';
     for (const [n] of rules) { touched.add(n); if (!check(n) && !first) first = F(n); }
     const err = q('[data-form-err]');
     if (first) {
-      err.hidden = false; err.textContent = 'กรุณาตรวจข้อมูลที่ไฮไลต์สีแดง';
+      err.hidden = false; err.textContent = tx('กรุณาตรวจข้อมูลที่ไฮไลต์สีแดง', 'Please check the fields highlighted in red');
       first.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
       first.focus({ preventScroll: true });
       return;
@@ -306,11 +319,27 @@ import PromoField from '@/components/cart/PromoField.astro';
     miniHtml(q('[data-review-items]'));
     q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; discRows('r', t);
     q('[data-r-pend]').hidden = t.pr.status !== 'pending';
-    if (t.pr.status === 'pending') q('[data-r-pcode]').textContent = `${t.pr.code} (รอร้านตรวจสอบ)`;
+    if (t.pr.status === 'pending') q('[data-r-pcode]').textContent = tx(`${t.pr.code} (รอร้านตรวจสอบ)`, `${t.pr.code} (to be checked by the store)`);
     q('[data-r-name]').textContent = d.name; q('[data-r-tel]').textContent = d.phone;
-    q('[data-r-addr]').textContent = `${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`;
+    const addr = EN
+      ? `${d.address}, ${d.subdistrict}, ${d.district}, ${provinceNameEn[d.province] ?? d.province} (${d.province}) ${d.postcode}`
+      : `${d.address} ต.${d.subdistrict} อ.${d.district} จ.${d.province} ${d.postcode}`;
+    q('[data-r-addr]').textContent = addr;
     q('[data-r-pay]').textContent = PAY[d.pay];
-    const msg = [
+    // ข้อความที่ส่งเข้า LINE ร้าน: หน้าอังกฤษส่งเป็นภาษาอังกฤษ (บรรทัดแรกบอกร้านว่าลูกค้าสั่งจากหน้าภาษาอังกฤษ)
+    const msg = EN ? [
+      'Hello, I would like to order from the website (English page).',
+      ...r.map((x) => `• ${x.product.name} ${x.variant.labelEn} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
+      `Subtotal ${t.subT} · Shipping ${t.shipT}`,
+      ...(t.pr.status === 'applied' ? [`Discount code ${t.pr.code}: ${t.discT}`] : t.pr.status === 'pending' ? [`Discount code: ${t.pr.code} (please check and apply it)`] : []),
+      `Total ${t.totT}`,
+      `Payment: ${PAY[d.pay]}`,
+      '',
+      `Recipient: ${d.name}`,
+      `Phone: ${d.phone}`,
+      `Address: ${addr}`,
+      ...(d.note ? [`Note: ${d.note}`] : []),
+    ].join('\n') : [
       'สวัสดีครับ/ค่ะ ขอสั่งซื้อสินค้าจากเว็บไซต์',
       ...r.map((x) => `• ${x.product.name} ${x.variant.label} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
       `ยอดสินค้า ${t.subT} · ค่าส่ง ${t.shipT}`,

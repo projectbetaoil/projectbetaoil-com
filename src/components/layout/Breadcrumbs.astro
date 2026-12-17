@@ -2,9 +2,11 @@
 // แถบบอกตำแหน่ง "หน้าแรก › หมวด › หน้านี้" ด้านบนหน้า + ข้อมูล BreadcrumbList ให้ Google
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { SITE_URL } from '@/data/site';
+import { useLang } from '@/i18n';
 interface Crumb { name: string; href: string }
 const { items } = Astro.props as { items: Crumb[] };
-const all = [{ name: 'หน้าแรก', href: '/' }, ...items];
+const { t, u } = useLang(Astro);
+const all = [{ name: t('หน้าแรก', 'Home'), href: '/' }, ...items].map((c) => ({ ...c, href: u(c.href) }));
 const ld = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',

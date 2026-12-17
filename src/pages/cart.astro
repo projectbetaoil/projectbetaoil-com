@@ -4,31 +4,33 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import PromoField from '@/components/cart/PromoField.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
-<Base title="ตะกร้าสินค้า" description="ตะกร้าสินค้า BetaOil" noindex hideBuyBar bodyClass="page-co">
+<Base title={t('ตะกร้าสินค้า', 'Your cart')} description={t('ตะกร้าสินค้า BetaOil', 'Your BetaOil cart')} noindex hideBuyBar bodyClass="page-co">
   <div class="wrap cartp">
-    <Breadcrumbs items={[{ name: 'ตะกร้าสินค้า', href: '/cart/' }]} />
-    <h1>ตะกร้าสินค้า</h1>
+    <Breadcrumbs items={[{ name: t('ตะกร้าสินค้า', 'Cart'), href: '/cart/' }]} />
+    <h1>{t('ตะกร้าสินค้า', 'Your cart')}</h1>
     <div class="cp-empty" data-cp-empty hidden>
-      <p class="h">ตะกร้ายังว่างอยู่</p>
-      <p>เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย</p>
-      <a class="btn buy" href="/#order">เลือกชุดสินค้า</a>
+      <p class="h">{t('ตะกร้ายังว่างอยู่', 'Your cart is empty')}</p>
+      <p>{t('เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย', 'Choose a set that suits you, then tap the cart button.')}</p>
+      <a class="btn buy" href="/#order">{t('เลือกชุดสินค้า', 'Choose a set')}</a>
     </div>
     <div class="cp-grid" data-cp-full hidden>
       <ul class="cl-list" data-cp-lines></ul>
-      <aside class="cp-sum" aria-label="สรุปยอด">
+      <aside class="cp-sum" aria-label={t('สรุปยอด', 'Order summary')}>
         <PromoField />
         <dl class="sum">
-          <div><dt>ยอดสินค้า</dt><dd data-s-sub></dd></div>
-          <div class="disc" data-s-disc hidden><dt>ส่วนลด <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
-          <div><dt>ค่าจัดส่ง</dt><dd data-s-ship></dd></div>
-          <div class="tot"><dt>ยอดรวม</dt><dd data-s-total></dd></div>
+          <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-s-sub></dd></div>
+          <div class="disc" data-s-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
+          <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-s-ship></dd></div>
+          <div class="tot"><dt>{t('ยอดรวม', 'Total')}</dt><dd data-s-total></dd></div>
         </dl>
-        <a class="btn buy go" href="/checkout/">ไปชำระเงิน</a>
-        <a class="more" href="/#order">เลือกซื้อต่อ</a>
+        <a class="btn buy go" href="/checkout/">{t('ไปชำระเงิน', 'Checkout')}</a>
+        <a class="more" href="/#order">{t('เลือกซื้อต่อ', 'Keep shopping')}</a>
       </aside>
     </div>
-    <noscript><p>กรุณาเปิดใช้ JavaScript เพื่อใช้ตะกร้า หรือสั่งซื้อทาง LINE</p></noscript>
+    <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อใช้ตะกร้า หรือสั่งซื้อทาง LINE', 'Please enable JavaScript to use the cart, or order on LINE.')}</p></noscript>
   </div>
   <div class="cp-toast" data-cp-toast role="status" aria-live="polite"></div>
 </Base>
@@ -36,6 +38,7 @@ import PromoField from '@/components/cart/PromoField.astro';
   import { rows, onChange, baht } from '@/lib/cart';
   import { totals, get as promo, onPromoChange } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
+  import { tx } from '@/i18n/client';
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const ul = q<HTMLUListElement>('[data-cp-lines]');
   const t = q('[data-cp-toast]');
@@ -43,7 +46,7 @@ import PromoField from '@/components/cart/PromoField.astro';
   const toast = (msg: string, undo?: () => void) => {
     clearTimeout(tt);
     t.replaceChildren(Object.assign(document.createElement('span'), { textContent: msg }));
-    if (undo) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'เลิกทำ' }); b.onclick = () => { undo(); t.classList.remove('on'); }; t.append(b); }
+    if (undo) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: tx('เลิกทำ', 'Undo') }); b.onclick = () => { undo(); t.classList.remove('on'); }; t.append(b); }
     t.classList.add('on'); tt = window.setTimeout(() => t.classList.remove('on'), 4000);
   };
   const draw = () => {
@@ -51,11 +54,11 @@ import PromoField from '@/components/cart/PromoField.astro';
     q('[data-cp-empty]').hidden = r.length > 0;
     q('[data-cp-full]').hidden = r.length === 0;
     renderLines(ul, r);
-    q('[data-s-sub]').textContent = sub == null ? 'รอราคา' : baht(sub);
-    q('[data-s-ship]').textContent = ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship);
-    q('[data-s-total]').textContent = total == null ? 'รอราคา' : baht(total);
+    q('[data-s-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
+    q('[data-s-ship]').textContent = ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship);
+    q('[data-s-total]').textContent = total == null ? tx('รอราคา', 'Price pending') : baht(total);
     q('[data-s-disc]').hidden = pr.status !== 'applied';
-    if (pr.status === 'applied') { q('[data-s-dcode]').textContent = pr.code; q('[data-s-damt]').textContent = discount ? `−${baht(discount)}` : 'ส่งฟรี'; }
+    if (pr.status === 'applied') { q('[data-s-dcode]').textContent = pr.code; q('[data-s-damt]').textContent = discount ? `−${baht(discount)}` : tx('ส่งฟรี', 'Free shipping'); }
   };
   bindLines(ul, toast);
   onChange(draw);

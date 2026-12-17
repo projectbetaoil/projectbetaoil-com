@@ -3,28 +3,32 @@
 //   + วิธีทาน/เก็บรักษา + ข้อมูลตามฉลาก (อย. ขนาดบรรจุ ผู้ผลิต มาตรฐาน)
 // ข้อมูลทั้งหมดมาจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ห้ามเขียนผลต่อร่างกายในส่วนนี้
 import Icon from '@/components/ui/Icon.astro';
-import { store, product } from '@/data/site';
-import { ingredients, others, inactive } from '@/data/ingredients';
+import { siteFor, ingredientsFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { store, product } = siteFor(lang);
+const { ingredients, others, inactive } = ingredientsFor(lang);
+const MG = t('มก.', 'mg');
 
 type Item = { name: string; label?: string; plain?: string; mg: number; img?: string; href?: string };
 type Group = { key: string; title: string; note: string; color: string; icon: 'droplets' | 'wheat' | 'sun' | 'flask-conical' | 'leaf' | 'pill'; items: Item[] };
 
 const ing = (slug: string): Item => {
   const i = ingredients.find((x) => x.slug === slug)!;
-  return { name: i.name, plain: `จาก${i.from}`, mg: i.mg, img: `wheel-${i.slug}`, href: `/ingredients/${i.slug}/` };
+  return { name: i.name, plain: t(`จาก${i.from}`, `From ${i.from.toLowerCase()}`), mg: i.mg, img: `wheel-${i.slug}`, href: `/ingredients/${i.slug}/` };
 };
-const oth = (title: string): Item => {
-  const i = others.find((x) => x.title === title)!;
-  return { name: i.title, label: i.name, plain: i.title === i.plain || i.plain.startsWith('กรดอะมิโน') ? undefined : i.plain, mg: i.mg, img: i.img };
+const oth = (key: string): Item => {
+  const i = others.find((x) => x.key === key)!;
+  return { name: i.title, label: i.name, plain: i.title === i.plain || i.plain.startsWith('กรดอะมิโน') || i.plain.startsWith('Amino acid') ? undefined : i.plain, mg: i.mg, img: i.img };
 };
 
 const groups: Group[] = [
-  { key: 'oil', title: 'น้ำมันพืช 3 ชนิด', note: 'ส่วนหลักของแคปซูล', color: '#c38833', icon: 'droplets', items: ['canola-oil', 'olive-oil', 'rice-bran-oil'].map(ing) },
-  { key: 'rice', title: 'สารสกัดจากข้าว', note: 'เปปไทด์จากรำข้าวสีนิล', color: '#7d5a2c', icon: 'wheat', items: [ing('rice-extract')] },
-  { key: 'vit', title: 'วิตามิน', note: 'วิตามินซีและวิตามินอี', color: '#e08a2e', icon: 'sun', items: [oth('วิตามินซี'), oth('วิตามินอี')] },
-  { key: 'amino', title: 'กรดอะมิโน', note: 'หน่วยย่อยของโปรตีน', color: '#a4552f', icon: 'flask-conical', items: [oth('แอล-อาร์จีนีน'), oth('แอล-ออร์นิทีน')] },
-  { key: 'plant', title: 'สารจากพืช', note: 'พบในน้ำมันพืช ถั่ว และเมล็ดพืช', color: '#7f8f45', icon: 'leaf', items: [oth('ไฟโตสเตอรอล')] },
-  { key: 'shell', title: 'เปลือกแคปซูล', note: 'ฉลากเรียกว่า ส่วนประกอบที่ไม่สำคัญ', color: '#cdbb9c', icon: 'pill', items: inactive.map((i) => ({ name: i.name, plain: i.plain, mg: i.mg })) },
+  { key: 'oil', title: t('น้ำมันพืช 3 ชนิด', '3 plant oils'), note: t('ส่วนหลักของแคปซูล', 'The main part of the capsule'), color: '#c38833', icon: 'droplets', items: ['canola-oil', 'olive-oil', 'rice-bran-oil'].map(ing) },
+  { key: 'rice', title: t('สารสกัดจากข้าว', 'Rice extract'), note: t('เปปไทด์จากรำข้าวสีนิล', 'Peptides from Riceberry bran'), color: '#7d5a2c', icon: 'wheat', items: [ing('rice-extract')] },
+  { key: 'vit', title: t('วิตามิน', 'Vitamins'), note: t('วิตามินซีและวิตามินอี', 'Vitamin C and vitamin E'), color: '#e08a2e', icon: 'sun', items: [oth('วิตามินซี'), oth('วิตามินอี')] },
+  { key: 'amino', title: t('กรดอะมิโน', 'Amino acids'), note: t('หน่วยย่อยของโปรตีน', 'Building blocks of protein'), color: '#a4552f', icon: 'flask-conical', items: [oth('แอล-อาร์จีนีน'), oth('แอล-ออร์นิทีน')] },
+  { key: 'plant', title: t('สารจากพืช', 'Plant compound'), note: t('พบในน้ำมันพืช ถั่ว และเมล็ดพืช', 'Found in plant oils, nuts and seeds'), color: '#7f8f45', icon: 'leaf', items: [oth('ไฟโตสเตอรอล')] },
+  { key: 'shell', title: t('เปลือกแคปซูล', 'Capsule shell'), note: t('ฉลากเรียกว่า ส่วนประกอบที่ไม่สำคัญ', 'Listed on the label as inactive ingredients'), color: '#cdbb9c', icon: 'pill', items: inactive.map((i) => ({ name: i.name, plain: i.plain, mg: i.mg })) },
 ];
 const sum = (g: Group) => g.items.reduce((s, i) => s + i.mg, 0);
 const TOTAL = groups.reduce((s, g) => s + sum(g), 0); // ต้องได้ 800 ตามฉลาก
@@ -33,15 +37,15 @@ const fmtPct = (mg: number) => { const p = pct(mg); return p >= 1 ? `${Math.roun
 const MAX = Math.max(...groups.flatMap((g) => g.items.map((i) => i.mg))); // แถบในการ์ดเทียบกับส่วนผสมที่มากที่สุด
 const actives = groups.filter((g) => g.key !== 'shell').reduce((s, g) => s + sum(g), 0);
 const activeCount = groups.filter((g) => g.key !== 'shell').reduce((s, g) => s + g.items.length, 0);
-const adPending = product.adLicense.startsWith('รอข้อมูล');
+const adPending = /^(รอข้อมูล|Pending)/.test(product.adLicense);
 const itemCount = groups.reduce((s, g) => s + g.items.length, 0);
 // ส่วนผสมหลัก (ภาพจากทีมดีไซน์ public/images/design/ingredients/<slug>.webp พื้นโปร่งใส)
 const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((slug) => ingredients.find((x) => x.slug === slug)!);
 ---
 <section class="pd" aria-labelledby="pd-key">
   <header class="pd-head">
-    <p class="pd-eyebrow">ส่วนผสมหลัก</p>
-    <h2 id="pd-key">น้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</h2>
+    <p class="pd-eyebrow">{t('ส่วนผสมหลัก', 'Main ingredients')}</p>
+    <h2 id="pd-key">{t('น้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว', '3 plant oils with rice extract')}</h2>
   </header>
   <ul class="keys">
     {keys.map((k, i) => (
@@ -51,9 +55,9 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
             <source type="image/avif" srcset={`/images/design/ingredients/${k.slug}.avif 320w, /images/design/ingredients/${k.slug}@3x.avif 480w`} sizes="(min-width: 960px) 260px, 46vw" />
             <img src={`/images/design/ingredients/${k.slug}.webp`} srcset={`/images/design/ingredients/${k.slug}.webp 320w, /images/design/ingredients/${k.slug}@3x.webp 480w`} sizes="(min-width: 960px) 260px, 46vw" alt="" width="320" height="350" loading="lazy" decoding="async" />
           </picture>
-          <span class="k-mg"><b class="num">{k.mg}</b> มก.</span>
+          <span class="k-mg"><b class="num">{k.mg}</b> {MG}</span>
           <span class="k-n">{k.short}<Icon name="arrow-right" size={16} /></span>
-          <span class="k-f">จาก{k.from}</span>
+          <span class="k-f">{t(`จาก${k.from}`, `From ${k.from.toLowerCase()}`)}</span>
         </a>
       </li>
     ))}
@@ -62,43 +66,43 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
 
 <section class="pd" aria-labelledby="pd-cap">
   <header class="pd-head">
-    <p class="pd-eyebrow">ส่วนประกอบต่อ 1 แคปซูล</p>
-    <h2 id="pd-cap">ใน 1 แคปซูลมีอะไร</h2>
+    <p class="pd-eyebrow">{t('ส่วนประกอบต่อ 1 แคปซูล', 'Per capsule')}</p>
+    <h2 id="pd-cap">{t('ใน 1 แคปซูลมีอะไร', 'What is in one capsule?')}</h2>
   </header>
 
   <div class="comp">
     <div class="comp-top">
       <div class="comp-total">
-        <span class="big num">{TOTAL}</span><span class="unit">มก.</span>
-        <span class="sub">น้ำหนัก 1 แคปซูล</span>
+        <span class="big num">{TOTAL}</span><span class="unit">{MG}</span>
+        <span class="sub">{t('น้ำหนัก 1 แคปซูล', 'Weight of one capsule')}</span>
       </div>
       <div class="comp-split">
-        <div><b class="num">{actives}</b> มก.<span>ส่วนผสม {activeCount} ชนิด</span></div>
-        <div><b class="num">{sum(groups[5])}</b> มก.<span>เปลือกแคปซูล</span></div>
+        <div><b class="num">{actives}</b> {MG}<span>{t(`ส่วนผสม ${activeCount} ชนิด`, `${activeCount} ingredients`)}</span></div>
+        <div><b class="num">{sum(groups[5])}</b> {MG}<span>{t('เปลือกแคปซูล', 'Capsule shell')}</span></div>
       </div>
     </div>
-    <div class="capsule" role="img" aria-label={`สัดส่วนใน 1 แคปซูล: ${groups.map((g) => `${g.title} ${sum(g)} มก.`).join(', ')}`}>
-      {groups.map((g) => <span class={`seg seg-${g.key}`} style={`--w:${pct(sum(g))}%;--c:${g.color}`} title={`${g.title} ${sum(g)} มก.`}></span>)}
+    <div class="capsule" role="img" aria-label={`${t('สัดส่วนใน 1 แคปซูล', 'Share of one capsule')}: ${groups.map((g) => `${g.title} ${sum(g)} ${MG}`).join(', ')}`}>
+      {groups.map((g) => <span class={`seg seg-${g.key}`} style={`--w:${pct(sum(g))}%;--c:${g.color}`} title={`${g.title} ${sum(g)} ${MG}`}></span>)}
       <span class="shine" aria-hidden="true"></span>
     </div>
     <ul class="legend">
       {groups.map((g) => (
         <li style={`--c:${g.color}`}>
-          <a href={`#g-${g.key}`}><i></i><span class="t">{g.title}</span><span class="m"><b class="num">{sum(g)}</b> มก. · {fmtPct(sum(g))}</span></a>
+          <a href={`#g-${g.key}`}><i></i><span class="t">{g.title}</span><span class="m"><b class="num">{sum(g)}</b> {MG} · {fmtPct(sum(g))}</span></a>
         </li>
       ))}
     </ul>
   </div>
 
   <details class="all">
-    <summary><span>ดูส่วนผสมทั้งหมดตามฉลาก <b>{itemCount} รายการ</b></span><Icon name="chevron-down" size={22} /></summary>
+    <summary><span>{t('ดูส่วนผสมทั้งหมดตามฉลาก', 'See every ingredient on the label')} <b>{t(`${itemCount} รายการ`, `${itemCount} items`)}</b></span><Icon name="chevron-down" size={22} /></summary>
   <div class="groups">
     {groups.map((g) => (
       <article class={`grp grp-${g.key}`} id={`g-${g.key}`} style={`--c:${g.color}`}>
         <header>
           <span class="gic"><Icon name={g.icon} size={20} /></span>
           <div><h3>{g.title}</h3><p>{g.note}</p></div>
-          <span class="gsum"><b class="num">{sum(g)}</b> มก.</span>
+          <span class="gsum"><b class="num">{sum(g)}</b> {MG}</span>
         </header>
         <ul>
           {g.items.map((i) => {
@@ -109,7 +113,7 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
                   <span class="n">{i.name}{i.href && <Icon name="arrow-right" size={14} />}</span>
                   {(i.label || i.plain) && <small>{[i.label !== i.name ? i.label : null, i.plain].filter(Boolean).join(' · ')}</small>}
                 </span>
-                <span class="mg"><b class="num">{i.mg}</b> มก.</span>
+                <span class="mg"><b class="num">{i.mg}</b> {MG}</span>
                 <span class="bar" aria-hidden="true"><span style={`--w:${Math.max((i.mg / MAX) * 100, 2)}%`}></span></span>
               </>
             );
@@ -120,33 +124,33 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
     ))}
   </div>
   </details>
-  <p class="cap"><Icon name="info" size={16} /> รวม {TOTAL} มก. ต่อแคปซูล · ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · แถบสีเทียบกับส่วนผสมที่มากที่สุด ({MAX} มก.)</p>
+  <p class="cap"><Icon name="info" size={16} /> {t(`รวม ${TOTAL} มก. ต่อแคปซูล · ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · แถบสีเทียบกับส่วนผสมที่มากที่สุด (${MAX} มก.)`, `${TOTAL} mg per capsule in total · figures from the back of the box · mg = milligrams · bars are relative to the largest ingredient (${MAX} mg)`)}</p>
 </section>
 
 <section class="pd" aria-labelledby="pd-use">
   <header class="pd-head">
-    <p class="pd-eyebrow">ก่อนรับประทาน</p>
-    <h2 id="pd-use">วิธีรับประทานและการเก็บรักษา</h2>
+    <p class="pd-eyebrow">{t('ก่อนรับประทาน', 'Before you take it')}</p>
+    <h2 id="pd-use">{t('วิธีรับประทานและการเก็บรักษา', 'How to take and store')}</h2>
   </header>
   <div class="care">
     <article class="cc cc-dose">
       <span class="ic"><Icon name="pill" size={26} /></span>
-      <div><h3>วิธีรับประทาน</h3><p>{product.dosage}</p></div>
+      <div><h3>{t('วิธีรับประทาน', 'How to take')}</h3><p>{product.dosage}</p></div>
     </article>
     <article class="cc">
       <span class="ic"><Icon name="sun" size={26} /></span>
-      <div><h3>การเก็บรักษา</h3><p>{product.storage}</p></div>
+      <div><h3>{t('การเก็บรักษา', 'Storage')}</h3><p>{product.storage}</p></div>
     </article>
   </div>
 
-  <h3 class="lbl-h" id="pd-info">ข้อมูลตามฉลาก</h3>
+  <h3 class="lbl-h" id="pd-info">{t('ข้อมูลตามฉลาก', 'Label information')}</h3>
   <dl class="lbl">
-    <div class="lbl-fda"><dt><Icon name="badge-check" size={20} />เลขสารบบอาหาร (อย.)</dt><dd class="num">{product.fdaNumber} <a class="lnk" href="/certifications/">ดูใบอนุญาต <Icon name="arrow-right" size={14} /></a></dd></div>
-    <div><dt><Icon name="package" size={20} />ขนาดบรรจุ</dt><dd>{product.packSize}</dd></div>
-    <div><dt><Icon name="factory" size={20} />ผู้ผลิต</dt><dd>{product.manufacturer.name} {product.manufacturer.address} · {product.origin}</dd></div>
-    <div><dt><Icon name="award" size={20} />มาตรฐานโรงงานผู้ผลิต</dt><dd><ul class="chips">{product.certifications.map((c) => <li><b>{c.name}</b>{c.detail !== 'โรงงานผู้ผลิต' && <small>{c.detail}</small>}</li>)}</ul></dd></div>
-    <div><dt><Icon name="store" size={20} />จำหน่ายโดย</dt><dd>{store.name} · {store.role}</dd></div>
-    <div><dt><Icon name="file-text" size={20} />ใบอนุญาตโฆษณา</dt><dd>{adPending ? <span class="todo">{product.adLicense.replace('รอข้อมูล: ', 'รอข้อมูล · ')}</span> : product.adLicense}</dd></div>
+    <div class="lbl-fda"><dt><Icon name="badge-check" size={20} />{t('เลขสารบบอาหาร (อย.)', 'Thai FDA food registration no.')}</dt><dd class="num">{product.fdaNumber} <a class="lnk" href="/certifications/">{t('ดูใบอนุญาต', 'See licenses')} <Icon name="arrow-right" size={14} /></a></dd></div>
+    <div><dt><Icon name="package" size={20} />{t('ขนาดบรรจุ', 'Pack size')}</dt><dd>{product.packSize}</dd></div>
+    <div><dt><Icon name="factory" size={20} />{t('ผู้ผลิต', 'Manufacturer')}</dt><dd>{product.manufacturer.name} {product.manufacturer.address} · {product.origin}</dd></div>
+    <div><dt><Icon name="award" size={20} />{t('มาตรฐานโรงงานผู้ผลิต', 'Manufacturing plant standards')}</dt><dd><ul class="chips">{product.certifications.map((c) => <li><b>{c.name}</b>{!c.plant && <small>{c.detail}</small>}</li>)}</ul></dd></div>
+    <div><dt><Icon name="store" size={20} />{t('จำหน่ายโดย', 'Sold by')}</dt><dd>{store.name} · {store.role}</dd></div>
+    <div><dt><Icon name="file-text" size={20} />{t('ใบอนุญาตโฆษณา', 'Advertising license')}</dt><dd>{adPending ? <span class="todo">{product.adLicense.replace('รอข้อมูล: ', 'รอข้อมูล · ').replace('Pending: ', 'Pending · ')}</span> : product.adLicense}</dd></div>
   </dl>
 </section>
 

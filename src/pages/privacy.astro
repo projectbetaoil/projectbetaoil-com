@@ -1,7 +1,9 @@
 ---
-// /privacy/ นโยบายความเป็นส่วนตัว
+// /privacy/ นโยบายความเป็นส่วนตัว (ภาษาอังกฤษ: /en/privacy/)
 import Page from '@/components/layout/Page.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
-<Page title="นโยบายความเป็นส่วนตัว" description="BetaOil เก็บและใช้ข้อมูลส่วนบุคคลอย่างไรตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA)" path="/privacy/" >
-<p><span class="todo">รอข้อมูล: นโยบาย PDPA ที่ฝ่ายกฎหมายตรวจแล้ว</span></p>
+<Page title={t('นโยบายความเป็นส่วนตัว', 'Privacy policy')} description={t('BetaOil เก็บและใช้ข้อมูลส่วนบุคคลอย่างไรตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA)', 'How BetaOil collects and uses personal data under the Thai Personal Data Protection Act (PDPA).')} path="/privacy/" >
+<p><span class="todo">{t('รอข้อมูล: นโยบาย PDPA ที่ฝ่ายกฎหมายตรวจแล้ว', 'Pending: PDPA policy reviewed by legal')}</span></p>
 </Page>

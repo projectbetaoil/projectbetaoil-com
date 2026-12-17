@@ -1,0 +1,10 @@
+---
+// หน้าภาษาอังกฤษ: ใช้หน้าไทยตัวเดิม (src/pages/ingredients/[slug].astro) ไม่ต้องแก้ไฟล์นี้
+import Page from '../../ingredients/[slug].astro';
+import { ingredients } from '@/data/ingredients';
+export function getStaticPaths() {
+  return ingredients.map((i) => ({ params: { slug: i.slug } }));
+}
+const { slug } = Astro.params;
+---
+<Page slug={slug} />

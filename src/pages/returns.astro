@@ -1,7 +1,9 @@
 ---
-// /returns/ เงื่อนไขการคืนสินค้า
+// /returns/ เงื่อนไขการคืนสินค้า (ภาษาอังกฤษ: /en/returns/)
 import Page from '@/components/layout/Page.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
-<Page title="การคืนสินค้า" description="เงื่อนไขการคืนสินค้าและคืนเงินเมื่อสั่ง BetaOil ทางเว็บไซต์" path="/returns/" >
-<p><span class="todo">รอข้อมูล: เงื่อนไข ระยะเวลา และขั้นตอนการคืนสินค้า</span></p>
+<Page title={t('การคืนสินค้า', 'Returns')} description={t('เงื่อนไขการคืนสินค้าและคืนเงินเมื่อสั่ง BetaOil ทางเว็บไซต์', 'Return and refund conditions for BetaOil orders placed on this website.')} path="/returns/" >
+<p><span class="todo">{t('รอข้อมูล: เงื่อนไข ระยะเวลา และขั้นตอนการคืนสินค้า', 'Pending: return conditions, time limits and steps')}</span></p>
 </Page>

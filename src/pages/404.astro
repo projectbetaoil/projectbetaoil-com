@@ -1,7 +1,8 @@
 ---
-// หน้า "ไม่พบหน้านี้" (เปิด URL ที่ไม่มีอยู่)
+// หน้า "ไม่พบหน้านี้" (เปิด URL ที่ไม่มีอยู่) · หน้าเดียวใช้ทั้ง 2 ภาษา
 import Base from '@/layouts/Base.astro';
 ---
-<Base title="ไม่พบหน้านี้" description="ไม่พบหน้าที่คุณค้นหา" noindex>
-  <div class="wrap prose"><h1>ไม่พบหน้านี้</h1><p>ลองกลับไปที่ <a href="/">หน้าแรก</a> หรือ <a href="/products/beta-oil/">หน้าสินค้า</a></p></div>
+<Base title="ไม่พบหน้านี้ · Page not found" description="ไม่พบหน้าที่คุณค้นหา" noindex>
+  <div class="wrap prose"><h1>ไม่พบหน้านี้</h1><p>ลองกลับไปที่ <a href="/">หน้าแรก</a> หรือ <a href="/products/beta-oil/">หน้าสินค้า</a></p>
+  <p lang="en">Page not found. Go to the <a href="/en/" data-lang-keep>home page</a> or the <a href="/en/products/beta-oil/" data-lang-keep>product page</a>.</p></div>
 </Base>

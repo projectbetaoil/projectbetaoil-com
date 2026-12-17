@@ -1,7 +1,9 @@
 ---
 // ช่องฝังแชตบอตของทีม: ไม่โหลดอะไรเลยตอนเปิดหน้า (ไม่กระทบคะแนนความเร็ว)
 // ตั้งค่าที่ src/data/site.ts → chat  ถ้ายังไม่มี scriptUrl ส่วนนี้จะไม่แสดง
-import { chat, brand } from '@/data/site';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { chat, brand } = siteFor(useLang(Astro).lang);
 ---
 {chat.scriptUrl
   ? <button type="button" class="chat-btn" data-chat data-src={chat.scriptUrl} data-attrs={JSON.stringify(chat.attrs)} data-load={chat.load}>{chat.label}</button>

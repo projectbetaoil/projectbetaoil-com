@@ -1,7 +1,10 @@
 ---
-// /shipping/ การจัดส่ง
+// /shipping/ การจัดส่ง (ภาษาอังกฤษ: /en/shipping/)
 import Page from '@/components/layout/Page.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
-<Page title="การจัดส่ง" description="ค่าส่ง ระยะเวลาจัดส่ง และขนส่งที่ใช้ เมื่อสั่ง BetaOil ทางเว็บไซต์" path="/shipping/" >
-<p><span class="todo">รอข้อมูล: ขนส่งที่ใช้ ค่าส่ง ระยะเวลา และการติดตามพัสดุ</span></p>
+<Page title={t('การจัดส่ง', 'Shipping')} description={t('ค่าส่ง ระยะเวลาจัดส่ง และขนส่งที่ใช้ เมื่อสั่ง BetaOil ทางเว็บไซต์', 'Shipping fees, delivery times and carriers for BetaOil orders placed on this website.')} path="/shipping/" >
+<p><span class="todo">{t('รอข้อมูล: ขนส่งที่ใช้ ค่าส่ง ระยะเวลา และการติดตามพัสดุ', 'Pending: carriers, fees, delivery times and parcel tracking')}</span></p>
+{t(null, <p>We currently ship within Thailand only.</p>)}
 </Page>

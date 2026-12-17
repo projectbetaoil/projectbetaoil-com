@@ -2,10 +2,12 @@
 // เพิ่มสินค้าใหม่ = เพิ่ม 1 รายการใน catalog ด้านล่าง + เพิ่มสินค้า/ชุดราคาเดียวกันใน Supabase (products, product_packages)
 // SKU = slug ของสินค้า + ":" + จำนวนกล่องของชุด เช่น beta-oil:4 (ฐานข้อมูลใช้รูปแบบเดียวกัน)
 import { product } from './site';
+import { packLabelEn } from '@/i18n';
 
 export type Variant = {
   sku: string;
   label: string;          // ชื่อชุด เช่น "ชุดทดลอง 4 กล่อง"
+  labelEn: string;        // ชื่อชุดภาษาอังกฤษ (หน้า /en/)
   units: number;          // จำนวนกล่องในชุด
   price: number | null;   // ราคาขาย (บาท) null = ยังไม่เปิดขายชุดนี้
   compareAt: number | null;
@@ -21,6 +23,7 @@ export const catalog: CatalogProduct[] = [
     variants: product.packs.map((p) => ({
       sku: `${product.slug}:${p.boxes}`,
       label: p.label,
+      labelEn: packLabelEn(p.boxes),
       units: p.boxes,
       price: p.price,
       compareAt: p.compareAt,

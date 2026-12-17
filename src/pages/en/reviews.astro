@@ -1,0 +1,26 @@
+---
+// /en/reviews/ หน้ารีวิวภาษาอังกฤษ
+// เรื่องเล่าของลูกค้าเป็นภาษาไทยและพูดถึงสุขภาพ: ไม่แปลเป็นอังกฤษ (กฎโฆษณาอาหาร อย. ห้ามอ้างผลต่อโรค/อาการ)
+// หน้านี้จึงแสดงแค่รูป จำนวนคน และจังหวัด แล้วลิงก์ไปแผนที่ภาษาไทย (/reviews/)
+import Page from '@/components/layout/Page.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { reviewCases, provinceEn } from '@/data/reviewGlobe';
+import { provinceNameEn } from '@/i18n/provinces-en';
+const provs = [...new Set(reviewCases.map((c) => c.province))].map((p) => provinceNameEn[p] ?? provinceEn[p] ?? p).sort((a, b) => a.localeCompare(b, 'en'));
+const faces = reviewCases.filter((c) => !c.nophoto).slice(0, 18);
+---
+<Page title="Customer stories" description={`${reviewCases.length} BetaOil customers from ${provs.length} provinces across Thailand have shared their experience, in Thai.`} path="/reviews/">
+  <p><b>{reviewCases.length} customers</b> from <b>{provs.length} provinces</b> across Thailand have shared their experience with BetaOil.</p>
+  <ul class="faces" aria-hidden="true">{faces.map((c) => <li><img src={`/images/reviews/pin/${c.id}.webp`} alt="" width="104" height="104" loading="lazy" decoding="async" /></li>)}</ul>
+  <p>The stories are told in Thai, in each customer's own words. We do not translate them, because personal stories about health can read as product claims, which Thai food advertising rules do not allow for dietary supplements.</p>
+  <p><a class="btn buy" href="/reviews/" hreflang="th" lang="th"><Icon name="map-pin" size={18} />&nbsp;ดูแผนที่เรื่องเล่าลูกค้า (ภาษาไทย)</a></p>
+  <h2>Provinces</h2>
+  <ul class="provs">{provs.map((p) => <li>{p}</li>)}</ul>
+  <p class="note">Individual experiences vary. BetaOil is a dietary supplement. It does not prevent or treat any disease. If you have a medical condition, ask your doctor, and do not stop or change your medicine on your own.</p>
+</Page>
+<style>
+  .faces { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 16px 0; }
+  .faces img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / .2); }
+  .provs { columns: 2; padding-left: 1.2em; }
+  .note { font-size: 14px; color: var(--muted); }
+</style>

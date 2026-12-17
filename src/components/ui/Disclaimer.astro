@@ -1,8 +1,11 @@
 ---
 // กล่องคำเตือนผลิตภัณฑ์ (เลข อย. + ข้อความเตือนตามฉลาก) ข้อมูลมาจาก src/data/site.ts
-import { product } from '@/data/site';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { product } = siteFor(lang);
 ---
-<aside class="disclaimer" aria-label="คำเตือน">
-  <p><strong>เลขสารบบอาหาร {product.fdaNumber}</strong> · {product.adLicense}</p>
+<aside class="disclaimer" aria-label={t('คำเตือน', 'Warnings')}>
+  <p><strong>{t('เลขสารบบอาหาร', 'Thai FDA food registration no.')} {product.fdaNumber}</strong> · {product.adLicense}</p>
   <ul>{product.warnings.map((w) => <li>{w}</li>)}</ul>
 </aside>
