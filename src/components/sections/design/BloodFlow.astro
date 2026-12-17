@@ -140,6 +140,14 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       ring.style.cssText = `width:${d}px;height:${d}px;transform:translate3d(${x - d / 2}px,${y - d / 2}px,0)`;
     };
     const mobile = innerWidth < 760;
+    // รอจนผู้ใช้หยุดเลื่อน ~250 มิลลิวินาที แล้วรอเครื่องว่างอีกที (ไม่เกิน 1.5 วิ)
+    const scrollIdle = () => new Promise<void>((done) => {
+      let t = 0;
+      const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 50));
+      const arm = () => { clearTimeout(t); t = window.setTimeout(() => { removeEventListener('scroll', arm); ric(done); }, 250); };
+      addEventListener('scroll', arm, { passive: true });
+      arm();
+    });
     const boot = async () => {
       const { createBloodFlat } = await import('@/components/three/bloodFlat');
       const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, still, onFocus: focusRing });
@@ -152,7 +160,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       try { gl = gl && !!document.createElement('canvas').getContext('webgl2'); } catch { gl = false; }
       if (!gl) return;
       try {
-        const { createBloodScene } = await import('@/components/three/bloodScene');
+        // สร้างฉาก 3D (หนัก ~0.1–0.5 วิ บนมือถือ) ตอนผู้ใช้หยุดเลื่อนเท่านั้น: เดิมสร้างทันทีตอนเลื่อนผ่านฉากเรื่องเล่าด้านบน
+        // ทำให้จอค้างกลางการเลื่อน · ระหว่างรอ ฉากสำรอง (รูปจากฉาก 3D) แสดงอยู่แล้ว หน้าตาเหมือนกัน
+        const [{ createBloodScene }] = await Promise.all([import('@/components/three/bloodScene'), scrollIdle()]);
         const s3 = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, still, onFocus: focusRing });
         s3.setMode(mode);
         flat.stop(); scene = s3; (band as HTMLElement & { _blood?: unknown })._blood = s3; anim = s3; band.classList.add('gl');
