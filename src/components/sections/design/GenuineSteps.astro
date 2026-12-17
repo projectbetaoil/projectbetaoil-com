@@ -136,13 +136,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   import { reduceMotion, syncHeaderVar, headerH } from '@/lib/motion';
   const sec = document.querySelector<HTMLElement>('[data-real]');
   if (sec) {
-    // แผงท้ายฉาก: ซ่อนไว้ก่อน แล้วค่อยๆ โผล่ทีละใบเมื่อเลื่อนถึง (ใส่ class ครั้งเดียว ไม่มีงานต่อเฟรม)
-    const panel = sec.querySelector<HTMLElement>('.panel');
-    if (panel && !reduceMotion() && 'IntersectionObserver' in window && panel.getBoundingClientRect().top > innerHeight) {
-      panel.classList.add('pre');
-      const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { panel.classList.remove('pre'); panel.classList.add('cue'); io.disconnect(); } }, { rootMargin: '0px 0px -12% 0px' });
-      io.observe(panel);
-    }
     // ปุ่มคัดลอกเลข อย.
     sec.addEventListener('click', async (ev) => {
       const b = (ev.target as Element).closest<HTMLButtonElement>('[data-copy]');
@@ -434,9 +427,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .tiles button:hover .vw { background: var(--ok); color: #fff; }
   .tiles button:active { transform: scale(.98); }
   .tiles button:focus-visible { outline: 2px solid var(--ok); outline-offset: 2px; }
-  /* สะกิดให้เห็นครั้งเดียวตอนแผงโผล่: ป้าย "ดูรูป" เด้งเบาๆ ไล่ทีละข้อ */
-  .panel.cue .vw { animation: nudge .9s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * 110ms + .5s) 2 both; }
-  @keyframes nudge { 40% { transform: scale(1.18); background: var(--ok); color: #fff; } }
   .real:not(.anim) .recap { display: none; }
 
   .verify { position: relative; display: grid; align-content: center; background: linear-gradient(160deg, #fffdf6, #fff4d8); box-shadow: 0 0 0 1px #ecd9a3 inset, 0 18px 44px -20px rgb(90 62 10 / .35); }
@@ -474,11 +464,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   .ln svg { color: #06c755; }
   .ln:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-  /* โผล่ทีละใบตอนเลื่อนถึง (CSS ล้วน: JS แค่ใส่ class ครั้งเดียว) */
-  .panel.pre > div, .panel.pre .tiles li { opacity: 0; transform: translateY(14px); }
-  .panel > div, .tiles li { transition: opacity .5s ease, transform .5s cubic-bezier(.2, .7, .2, 1); }
-  .panel > div:nth-child(2) { transition-delay: .08s; } .panel > div:nth-child(3) { transition-delay: .16s; }
-  .tiles li { transition-delay: calc(var(--i) * 45ms + .1s); }
 
   @media (min-width: 720px) {
     .tiles { grid-template-columns: repeat(7, 1fr); gap: 10px; }
@@ -498,7 +483,6 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
     .panel > div { padding: 18px; border-radius: 20px; }
     .cbox { width: 118px; right: -22px; top: 14px; }
   }
-  @media (prefers-reduced-motion: reduce) { .panel.pre > div, .panel.pre .tiles li { opacity: 1; transform: none; } .panel.cue .vw { animation: none; } }
   /* ซูม */
   .card[data-zoom] { cursor: zoom-in; }
   .card[data-zoom]:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
