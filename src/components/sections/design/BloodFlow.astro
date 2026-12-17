@@ -87,7 +87,6 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
               <small class="src">ที่มา: {b.src.map((r, i) => <>{i > 0 && ' · '}<a href={r.url} target="_blank" rel="noopener">{r.name}</a></>)}</small>
               <div class="links">
                 {'href' in b && <a href={b.href}>{b.link} →</a>}
-                <a class="nx" href="#fat">{flow.next} ↓</a>
               </div>
             </div>
           </article>
@@ -310,7 +309,6 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .src a { color: #c9c9c9; text-decoration: underline; text-underline-offset: 2px; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; }
   .links a { color: #ffe28a; text-underline-offset: 3px; }
-  .links a.nx { color: #fff; opacity: .85; }
   .fnote { font-size: 12px; opacity: .55; margin: 0; padding: 8px 20px 0; }
   .flow .fnote:first-of-type { padding-top: 16px; }
 
