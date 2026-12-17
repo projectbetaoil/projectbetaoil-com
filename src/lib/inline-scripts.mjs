@@ -9,8 +9,11 @@ export const vhScript = "(function(){var d=document.documentElement,w=0;function
 // วิดีโอเปิดหน้า: ตั้งความสูงฉากค้างจอก่อนวาดหน้า (ดู sections/home/Hero.astro)
 export const heroScrubScript = "(function(){var s=document.querySelector('[data-hero]');if(s&&s.hasAttribute('data-scrub')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)s.classList.add('scrub')})()";
 
+// ฉากแกะกล่อง: ใส่ .anim ทันทีที่ HTML ส่วนนี้มาถึง ภาพแรกเป็นฉากกล่อง (ภาพกล่อง 3D) เลย ไม่โผล่ภาพนิ่งก่อน (ดู sections/design/UnboxScene.astro)
+export const unboxAnimScript = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.currentScript.parentElement.classList.add('anim')";
+
 // โหลดหน้าถัดไปล่วงหน้า (speculation rules)
 export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account)/*' } }] }, eagerness: 'moderate' }] });
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [vhScript, heroScrubScript, speculationRules].map(sha);
+export const inlineScriptHashes = [vhScript, heroScrubScript, unboxAnimScript, speculationRules].map(sha);
