@@ -128,8 +128,11 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     const li = highlight ? ul.querySelector<HTMLElement>(`li[data-sku="${CSS.escape(highlight)}"]`) : null;
     if (li) li.scrollIntoView({ block: 'nearest' }); else body.scrollTop = 0;
     // โฟกัสที่ปุ่มชำระเงิน (ถ้ามีสินค้า) ไม่ใช่ปุ่มปิด: คนกดใส่ตะกร้าส่วนใหญ่อยากไปต่อ
-    const go = $('.cd-go');
-    (rows().length ? go : $('[data-cd-shop]')).focus({ preventScroll: true });
+    // โฟกัสหลังแผงเลื่อนขึ้นเสร็จ และดึงกล่องกลับที่เดิมเสมอ (กัน Safari iOS เลื่อนกล่องตอนโฟกัส)
+    const target = rows().length ? $('.cd-go') : $('[data-cd-shop]');
+    const fix = () => { dlg.scrollTop = 0; panel.scrollTop = 0; };
+    fix();
+    setTimeout(() => { if (dlg.open) { target.focus({ preventScroll: true }); fix(); } }, reduce.matches ? 0 : 340);
   };
   const close = () => {
     if (!dlg.open || closing) return;
@@ -190,7 +193,8 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
   /* ===== ลิ้นชักตะกร้า ===== */
   html.cd-lock, html.cd-lock body { overflow: hidden; }
   .cd [hidden] { display: none !important; }
-  .cd { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
+  .cd { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; overflow: clip; }
+  /* overflow: clip = ไม่ใช่กล่องเลื่อน: Safari บน iOS จะเลื่อนกล่องนี้ตอนโฟกัสปุ่มในแผงที่ยังเลื่อนลงอยู่ (preventScroll ไม่ได้ผล) ทำให้เห็นแค่ท้ายแผงอยู่บนจอ */
   .cd::backdrop { background: rgb(28 18 10 / 0); transition: background .28s ease; }
   .cd.in::backdrop { background: rgb(28 18 10 / .45); }
   .cd-panel {
