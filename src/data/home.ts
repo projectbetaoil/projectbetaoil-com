@@ -53,9 +53,5 @@ export const bodyPoints = [
   { id: 'hand', name: 'ปลายมือ' },
 ] as { id: string; name: string; copy?: string; approvedAdNo?: string }[];
 
-// ส่วน 4: ตัวเลขรวม (รอตัวเลขจริง ห้ามใส่ตัวเลขประมาณ)
-// headline มาจากไฟล์ดีไซน์ ("ดูแลกว่า 2 ล้าน กล่องทั่วโลก") ⚠ ต้องมีหลักฐานยอดขายจริงก่อนเปิดเว็บ
-export const stats = { boxesSold: null as number | null, customers: null as number | null, provinces: null as number | null, headline: '2 ล้าน' as string };
-
 // ส่วน 6: สินค้าอื่น (coming soon)
 export const moreProducts: { name: string; image?: string; href?: string }[] = [];
