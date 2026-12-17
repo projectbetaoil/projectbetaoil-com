@@ -45,6 +45,8 @@ export function mountReviewGlobe(root: HTMLElement) {
   const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
   if (!gl) return mountGrid();
 
+  // มือถือ/แท็บเล็ต: 1 นิ้วปัดซ้าย-ขวา = เลื่อนแผนที่, ปัดขึ้น-ลง = เลื่อนหน้าเว็บตามปกติ, 2 นิ้ว = ซูม
+  const touch = matchMedia('(pointer: coarse)').matches;
   const map = new maplibregl.Map({
     container: stage,
     style: {
@@ -67,7 +69,7 @@ export function mountReviewGlobe(root: HTMLElement) {
     minZoom: 1.2, maxZoom: 10,
     attributionControl: false,
     dragRotate: false, pitchWithRotate: false, touchPitch: false,
-    cooperativeGestures: true,
+    cooperativeGestures: !touch,
     renderWorldCopies: false,
     fadeDuration: 0,
     pixelRatio: Math.min(devicePixelRatio || 1, 2),
@@ -80,7 +82,29 @@ export function mountReviewGlobe(root: HTMLElement) {
     },
   });
   map.touchZoomRotate.disableRotation();
+  if (touch) oneFingerPan();
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+  // แยกทิศทางของนิ้วเดียว: ถ้าปัดแนวตั้ง ปิดการลากแผนที่ชั่วคราว ให้หน้าเว็บเลื่อนแทน
+  // (CSS touch-action: pan-y ให้เบราว์เซอร์จัดการเลื่อนแนวตั้งเอง จึงลื่นและไม่ต้องรอ JS)
+  function oneFingerPan() {
+    let x0 = 0, y0 = 0, decided = true;
+    const opt = { capture: true, passive: true } as const;
+    const reset = () => { decided = true; if (!map.dragPan.isEnabled()) map.dragPan.enable(); };
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { reset(); return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; decided = false;
+    }, opt);
+    stage.addEventListener('touchmove', (e) => {
+      if (decided || e.touches.length !== 1) return;
+      const dx = Math.abs(e.touches[0].clientX - x0), dy = Math.abs(e.touches[0].clientY - y0);
+      if (dx < 6 && dy < 6) return;
+      decided = true;
+      if (dy > dx) map.dragPan.disable();
+    }, opt);
+    stage.addEventListener('touchend', (e) => { if (!e.touches.length) reset(); }, opt);
+    stage.addEventListener('touchcancel', reset, opt);
+  }
 
   function paint() {
     const on = [...new Set(list().map((c) => provinceEn[c.province]).filter(Boolean))];
