@@ -94,17 +94,17 @@ const facts = [
       </ul>
 
       <form id="buy" class="ph-buy" data-ph-buy>
-        <div class="ph-label"><span id="ph-packs">{t('เลือกชุด', 'Choose a set')}</span><small>{t('ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก', 'The more you buy, the less each box costs')}</small></div>
+        <div class="ph-label"><span id="ph-packs">{t('เลือกชุด', 'Choose a set')}</span><small class="lb-d">{t('ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก', 'The more you buy, the less each box costs')}</small><small class="lb-m" aria-hidden="true">{t('ปัดดูชุดใหญ่ →', 'Swipe for bigger sets →')}</small></div>
         <div class="ph-packs" role="radiogroup" aria-labelledby="ph-packs">
           {packs.map((p, i) => (
             <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
               data-i={i} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)}
               aria-label={t(`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${caps(p.boxes)} capsules, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
               <span class="pk-r" aria-hidden="true"></span>
-              <span class="pk-c" aria-hidden="true"><b>{p.boxes}</b><small>{t('กล่อง', p.boxes === 1 ? 'box' : 'boxes')}</small></span>
+              <img class="pk-img" src={`/images/product/${boxShot(p.boxes)}-hero-480.webp`} alt="" width="480" height="480" loading="lazy" decoding="async" />
               <span class="pk-n"><b>{boxesT(p.boxes)}</b><small>{caps(p.boxes)} {t('แคปซูล', 'capsules')}</small></span>
               <span class="pk-p"><b>{baht(p.price!)}</b>{p.compareAt ? <small><s>{baht(p.compareAt)}</s></small> : <small>{t('กล่องละ', 'per box')} {baht(perBox(p))}</small>}</span>
-              {save(p) > 0 && <span class="pk-save">{t('ประหยัด', 'Save')} {baht(save(p))}</span>}
+              {save(p) > 0 && <span class="pk-save"><span class="sv-l">{t('ประหยัด ', 'Save ')}</span>{baht(save(p))}</span>}
               {p === best && packs.length > 2 && <span class="pk-tag">{t('คุ้มที่สุด', 'Best value')}</span>}
             </button>
           ))}
@@ -148,7 +148,7 @@ const facts = [
       <output data-qty aria-live="polite">1</output>
       <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}><Icon name="plus" size={16} stroke={2.4} /></button>
     </div>
-    <button type="button" class="b-cta" data-bar-cta data-state="idle"><Icon name="shopping-bag" size={18} /><span>{t('ใส่ตะกร้า', 'Add to cart')}</span></button>
+    <button type="button" class="b-cta" data-bar-cta data-state="idle"><span class="b-l"><Icon name="shopping-bag" size={18} />{t('ใส่ตะกร้า', 'Add to cart')}</span><b class="b-p" data-bar-price>{baht(first.price!)}</b></button>
   </div>
 
   <div class="ph-toast" data-ph-toast role="status" aria-live="polite">
@@ -227,6 +227,13 @@ const facts = [
       const a = packs[prev], b = packs[next];
       packs.forEach((p, i) => { p.setAttribute('aria-checked', String(i === next)); p.tabIndex = i === next ? 0 : -1; });
       if (focus) b.focus();
+      // การ์ดชุดแบบปัด (มือถือ): เลื่อนให้การ์ดที่เลือกอยู่ในแถวเต็มใบ (เลื่อนเฉพาะในแถว ไม่เลื่อนหน้า)
+      const row = b.parentElement!;
+      if (row.scrollWidth > row.clientWidth) {
+        const l = b.offsetLeft - row.offsetLeft, r = l + b.offsetWidth;
+        if (l < row.scrollLeft + 20) row.scrollTo({ left: l - 20, behavior: reduce ? 'auto' : 'smooth' });
+        else if (r > row.scrollLeft + row.clientWidth - 20) row.scrollTo({ left: r - row.clientWidth + 20, behavior: reduce ? 'auto' : 'smooth' });
+      }
       // กลับไปภาพแรก (ชุดที่เลือก) ถ้ากำลังดูภาพอื่น (เลื่อนเฉพาะในแกลเลอรี ไม่เลื่อนหน้า) ภาพอยู่นอกจอก็เปลี่ยนทันทีไม่ต้องเลื่อนนุ่ม
       if (slide !== 0) { const r = track.getBoundingClientRect(); go(0, r.bottom > 60 && r.top < innerHeight); }
       stacks.forEach((s, i) => { if (i !== prev && i !== next) { s.getAnimations().forEach((x) => x.cancel()); show(s, false); } });
@@ -247,7 +254,6 @@ const facts = [
       const was = root.querySelector<HTMLElement>('[data-was]'); if (was) was.hidden = next !== 0;
       $('[data-pname]').textContent = b.dataset.label!;
       $('[data-bar-name]').textContent = b.dataset.short!;
-      $('[data-bar-price]').textContent = baht(Number(b.dataset.price));
       setQty(1);
     };
     packs.forEach((p, i) => p.addEventListener('click', () => pick(i)));
@@ -262,6 +268,8 @@ const facts = [
     const setQty = (n: number) => {
       qty = Math.max(1, Math.min(20, n)); qtyOuts.forEach((o) => (o.value = String(qty)));
       qDecs.forEach((b) => (b.disabled = qty <= 1)); qIncs.forEach((b) => (b.disabled = qty >= 20));
+      // ราคารวมในแถบล่าง = ราคาชุด × จำนวน
+      $$('[data-bar-price]').forEach((el) => (el.textContent = baht(Number(packs[cur].dataset.price) * qty)));
     };
     qDecs.forEach((b) => b.addEventListener('click', () => setQty(qty - 1)));
     qIncs.forEach((b) => b.addEventListener('click', () => setQty(qty + 1)));
@@ -437,68 +445,76 @@ const facts = [
   .b-cta:active { transform: scale(.97); }
   .b-cta[data-state='busy'] { opacity: .8; }
   .b-cta[data-state='done'] { background: #1f8a4c; box-shadow: 0 6px 16px rgb(31 138 76 / .3); }
-  .b-cta[data-state='done'] span { font-size: 0; }
-  .b-cta[data-state='done'] span::after { content: 'เพิ่มแล้ว ✓'; font-size: 17px; }
-  :global(html[lang='en']) .b-cta[data-state='done'] span::after { content: 'Added ✓'; }
   @media (max-width: 959px) { :global(body:has(.ph-bar)) { padding-bottom: calc(74px + env(safe-area-inset-bottom)); } }
   @container (max-width: 959px) {
     .ph-actions { display: none; } /* มือถือ: ปุ่มใส่ตะกร้าอยู่ในแถบล่างจอตลอด */
   }
-  .pk-c { display: none; }
-  /* มือถือ: จอแรกเห็น ภาพ → ชื่อ → แถบเลือกจำนวนกล่อง → ราคาชุดที่เลือก + แถบใส่ตะกร้า ไม่ต้องเลื่อน
-     แถบเลือกเป็นปุ่มเรียงแถวเดียวแบบ segmented (ดูทันสมัย กินที่น้อย) ราคา/ราคาต่อกล่อง/ประหยัด แสดงในกล่องเดียวด้านล่าง
-     จุดเด่นและป้ายความน่าเชื่อถือย้ายไปใต้กล่องราคา */
+  .pk-img, .lb-m, .b-p { display: none; }
+  /* มือถือ (แบบ B "สะอาดตาแบบแบรนด์สากล"): ภาพในการ์ดมุมโค้ง + ปุ่ม 3D และรูปย่อในภาพ
+     → ชื่อ → การ์ดชุดปัดดูได้ (รูปกล่อง ราคา ราคาต่อกล่อง ประหยัด) → แถบล่าง: จำนวน + ปุ่มดำ "ใส่ตะกร้า ราคารวม"
+     จุดเด่น/ป้ายความน่าเชื่อถืออยู่ใต้การ์ด · ทั้งหมดจนถึงการ์ดชุดเห็นในจอแรกของ iPhone 13 */
   @container (max-width: 599px) {
-    .ph-media { position: relative; }
-    .ph-slide { max-height: min(62cqw, 250px); }
-    /* ภาพชุดที่เลือกและซอง: ขยายเต็มกรอบ เน้นตัวสินค้า */
-    .ph-slide:first-child img, .ph-slide:nth-child(2) img { object-fit: cover; object-position: 50% 88%; }
-    .ph-dots { position: absolute; left: 0; right: 0; bottom: 4px; padding: 0; }
-    .ph-dots button::before { background: rgb(59 35 20 / .22); }
-    .ph-3d { top: 10px; left: 10px; min-height: 38px; padding: 0 12px 0 10px; font-size: 14px; }
-    .ph-count { top: 10px; right: 10px; padding: 4px 10px; font-size: 14px; }
-    .ph-side { display: flex; flex-direction: column; padding-top: 12px; }
+    .ph-body { padding-bottom: 20px; }
+    .ph-media { position: relative; margin: 4px 12px 0; }
+    .ph-gal { border-radius: 26px; overflow: hidden; background: radial-gradient(80% 80% at 50% 40%, #fffdf8, #f3e7d0); }
+    .ph-slide { max-height: min(58cqw, 230px); }
+    .ph-slide:first-child img, .ph-slide:nth-child(2) img { object-fit: cover; object-position: 50% 86%; }
+    /* รูปย่อวางมุมล่างขวาของภาพ ปุ่ม 3D มุมล่างซ้าย */
+    .ph-dots { position: absolute; right: 10px; bottom: 10px; gap: 6px; padding: 0; }
+    .ph-dots button { width: 40px; height: 40px; padding: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .1); overflow: hidden; border: 1.5px solid transparent; }
+    .ph-dots button::before { display: none; }
+    .ph-dots img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .ph-dots button[aria-current] { border-color: #1d1611; }
+    .ph-3d { top: auto; bottom: 10px; left: 10px; min-height: 40px; padding: 0 12px 0 10px; font-size: 14px; background: #fff; color: #1d1611; }
+    .ph-count { top: 10px; right: 10px; padding: 4px 10px; font-size: 14px; background: #1d1611; }
+    .ph-side { display: flex; flex-direction: column; padding: 14px 20px 0; }
     .ph-eyebrow { display: none; }
-    .ph-title { order: 1; margin: 0; font-size: clamp(19px, 5.2cqw, 23px); line-height: 1.3; letter-spacing: -.01em; }
+    .ph-title { order: 1; margin: 0; font-size: clamp(18px, 5cqw, 22px); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
     .ph-buy { display: contents; }
-    .ph-buy > .ph-label, .ph-buy > .ph-packs, .ph-buy > .ph-sum { order: 2; }
+    .ph-buy > .ph-label, .ph-buy > .ph-packs { order: 2; }
     .ph-buy > .ph-trust { order: 4; }
     .ph-facts { order: 3; }
-    .ph-label { margin-top: 12px; }
-    .ph-label span { font-size: 16px; }
-    .ph-label small { font-size: 13px; }
+    .ph-sum { display: none; }
+    .ph-label { margin-top: 12px; align-items: center; }
+    .ph-label span { font-size: 15px; font-weight: 600; }
+    .lb-d { display: none; } .lb-m { display: inline; font-size: 13px; }
 
-    /* แถบเลือกจำนวนกล่อง */
-    .ph-packs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; padding: 4px; border-radius: 18px; background: #f4ebdc; }
-    .ph-pack { display: grid; grid-template-columns: 1fr; grid-template-areas: none; place-items: center; min-height: 58px; padding: 6px 0; border: 0; border-radius: 14px; background: transparent; box-shadow: none; transition: background .25s ease, color .25s ease, box-shadow .25s ease; }
-    .ph-pack > :not(.pk-c):not(.pk-tag) { display: none; }
-    .pk-c { display: grid; justify-items: center; line-height: 1.1; }
-    .pk-c b { font-size: 20px; font-variant-numeric: tabular-nums; }
-    .pk-c small { font-size: 12px; color: var(--muted); }
-    .ph-pack[aria-checked='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgb(59 35 20 / .08), 0 6px 16px -6px rgb(59 35 20 / .3); }
-    .ph-pack[aria-checked='true'] .pk-c b { color: var(--color-brand); }
-    .pk-tag { top: -9px; right: 50%; translate: 50% 0; padding: 0 7px; font-size: 10.5px; line-height: 17px; white-space: nowrap; box-shadow: none; }
+    /* การ์ดชุด: ปัดซ้ายขวา */
+    .ph-packs { display: flex; gap: 10px; margin: 8px -20px 0; padding: 10px 20px 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 20px; scrollbar-width: none; }
+    .ph-packs::-webkit-scrollbar { display: none; }
+    .ph-pack { flex: none; width: 104px; display: grid; grid-template-columns: 1fr; grid-template-areas: 'i' 'n' 'p' 's'; justify-items: start; align-content: start; row-gap: 0; min-height: 0; padding: 8px 10px 10px; border: 1.5px solid transparent; border-radius: 18px; background: #fff; scroll-snap-align: start; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -8px rgb(0 0 0 / .14); }
+    .ph-pack[aria-checked='true'] { border-color: #1d1611; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 20px -8px rgb(0 0 0 / .22); }
+    .ph-pack .pk-r { display: none; }
+    .pk-img { grid-area: i; display: block; justify-self: stretch; width: 100%; height: 46px; object-fit: cover; object-position: 50% 92%; border-radius: 10px; }
+    .pk-n { grid-area: n; margin-top: 4px; }
+    .pk-n b { font-size: 15px; font-weight: 600; }
+    .pk-n small { display: none; }
+    .pk-p { grid-area: p; justify-items: start; }
+    .pk-p b { font-size: 17px; font-weight: 600; }
+    .pk-p small { font-size: 11.5px; }
+    .pk-save { grid-area: s; margin-top: 3px; padding: 0 6px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+    .pk-save .sv-l { display: none; }
+    .pk-save::before { content: 'ลด '; font-weight: 500; }
+    :global(html[lang='en']) .pk-save::before { content: 'Save '; }
+    .pk-tag { top: -9px; left: 10px; right: auto; padding: 0 8px; border-radius: 99px; background: #1d1611; font-size: 10.5px; line-height: 18px; font-weight: 600; box-shadow: none; }
 
-    /* ราคาชุดที่เลือก */
-    .ph-sum { display: block; margin-top: 10px; padding: 12px 16px; border: 0; border-radius: 18px; background: linear-gradient(135deg, #fff9ef, #f8ecd6); }
-    .ph-pname { font-size: 13px; font-weight: 500; color: var(--muted); }
-    .ph-price span { font-size: 32px; }
-    .ph-price s { font-size: 15px; }
-    .ph-per { font-size: 13px; }
-    /* แถวบน: ชื่อชุด | ประหยัด · แถวล่าง: ราคา | ราคาต่อกล่อง */
-    .ph-price-row { grid-template-areas: 'n s' 'p r'; align-items: center; row-gap: 0; }
-    .ph-pname { grid-column: auto; grid-area: n; }
-    .ph-price { grid-area: p; }
-    .ph-per { display: contents; }
-    .ph-per > span { grid-area: r; justify-self: end; align-self: end; padding-bottom: 6px; }
-    .ph-save { grid-area: s; justify-self: end; }
-
-    .ph-facts { grid-template-columns: 1fr 1fr; margin-top: 14px; }
-    .ph-facts li { grid-template-columns: 22px 1fr; justify-items: start; align-items: center; text-align: left; column-gap: 8px; padding: 10px 12px; border: 0; background: #faf5ec; }
+    .ph-facts { grid-template-columns: 1fr 1fr; margin-top: 8px; }
+    .ph-facts li { grid-template-columns: 22px 1fr; justify-items: start; align-items: center; text-align: left; column-gap: 8px; padding: 10px 12px; border: 0; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
     .ph-facts li:first-child { grid-column: 1 / -1; }
     .ph-facts li:first-child span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
     .ph-facts li:first-child small { font-size: 14px; color: var(--ink); letter-spacing: .02em; }
-    .ph-trust li { border: 0; background: #faf5ec; }
+    .ph-trust li { border: 0; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+  }
+  /* แถบล่าง (มือถือ/แท็บเล็ต): จำนวน + ปุ่มดำ "ใส่ตะกร้า ราคารวม" */
+  @container (max-width: 959px) {
+    .ph-bar .b-t { display: none; }
+    .b-cta { flex: 1; justify-content: space-between; padding: 0 22px; background: #1d1611; box-shadow: 0 8px 20px -6px rgb(29 22 17 / .5); }
+    .b-l { display: inline-flex; align-items: center; gap: 8px; }
+    .b-p { display: inline; font-variant-numeric: tabular-nums; }
+    .b-cta[data-state='done'] .b-l { font-size: 0; }
+    .b-cta[data-state='done'] .b-l::after { content: 'เพิ่มแล้ว ✓'; font-size: 17px; }
+    :global(html[lang='en']) .b-cta[data-state='done'] .b-l::after { content: 'Added ✓'; }
+    .b-cta[data-state='done'] .b-l :global(svg) { display: none; }
   }
   @container (max-width: 360px) {
     .ph-trust { grid-template-columns: 1fr; }
