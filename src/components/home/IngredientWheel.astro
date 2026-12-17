@@ -1,38 +1,84 @@
 ---
-// วงล้อ 9 สารสกัด จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.nine)
-// วงล้อวาดเป็น SVG ตอน build (ไม่ต้องรอ JS) · JS จัดป้ายชื่อรอบวง ลากเส้นชี้ และไฮไลต์ทีละชิ้นทุก 3 วินาที (กดเลือกเองได้)
-// ไม่มี JS = ป้ายเรียงเป็นตารางใต้วงล้อ · ข้อความแก้ที่ src/data/design.ts (wheel)
-import { wheel, wheelColors } from '@/data/design';
-const C = 200, R = 196, r = 108, N = wheel.length, gap = 2.6, IN = 7;
-const pt = (a: number, rad: number) => [C + rad * Math.cos(a), C + rad * Math.sin(a)];
+// วงล้อ 9 สารสกัด (ต้นแบบดีไซน์: design-reference/scroll-prototype/index.html section.nine)
+// วงล้อเป็น "แป้นหมุน": ปัดซ้าย/ขวาบนวงล้อเพื่อหมุน แตะชิ้นไหนก็หมุนชิ้นนั้นขึ้นมาไว้ด้านบน (ใต้หัวลูกศร)
+// หรือแตะชื่อในปุ่ม 9 ปุ่มด้านล่าง ตรงกลางบอกปริมาณ (มก.) และการ์ดใต้วงล้อบอกว่าสารนั้นมาจากอะไร
+// ไม่มีแอนิเมชันวนซ้ำ: หมุนเปิดตัว 1 ครั้งตอนเลื่อนมาถึง จากนั้นขยับเฉพาะตอนผู้ใช้แตะ/ปัด (ปิดเองถ้าตั้งค่าลดการเคลื่อนไหว)
+// ไม่มี JS = วงล้อนิ่ง + การ์ดเรียงครบ 9 ใบ · ข้อความแก้ที่ src/data/design.ts (wheel)
+import { wheel, wheelColors, wheelGroups } from '@/data/design';
+const C = 200, R = 194, r = 104, N = wheel.length, STEP = 360 / N, gap = 2.4, RC = 9;
+const rad = (d: number) => d * Math.PI / 180;
+const P = (a: number, rr: number) => `${(C + rr * Math.cos(a)).toFixed(2)} ${(C + rr * Math.sin(a)).toFixed(2)}`;
+// ชิ้นวงแหวนมุมมน · ชิ้นที่ i อยู่กึ่งกลางที่มุม i*40° (ชิ้น 0 อยู่บนสุด)
+const sector = (i: number) => {
+  const m = -90 + i * STEP, a0 = rad(m - STEP / 2 + gap / 2), a1 = rad(m + STEP / 2 - gap / 2), o = RC / R, n = RC / r;
+  return `M${P(a0 + o, R)} A${R} ${R} 0 0 1 ${P(a1 - o, R)} Q${P(a1, R)} ${P(a1, R - RC)} L${P(a1, r + RC)} Q${P(a1, r)} ${P(a1 - n, r)} A${r} ${r} 0 0 0 ${P(a0 + n, r)} Q${P(a0, r)} ${P(a0, r + RC)} L${P(a0, R - RC)} Q${P(a0, R)} ${P(a0 + o, R)}Z`;
+};
+const sz = 200, mid = (R + r) / 2;
 const segs = wheel.map((d, i) => {
-  const a0 = (-90 + i * 360 / N + gap / 2) * Math.PI / 180, a1 = (-90 + (i + 1) * 360 / N - gap / 2) * Math.PI / 180, am = (a0 + a1) / 2;
-  const Ri = R - IN, ri = r + IN, da0 = a0 + IN / ((R + r) / 2), da1 = a1 - IN / ((R + r) / 2);
-  const [x0, y0] = pt(da0, Ri), [x1, y1] = pt(da1, Ri), [x2, y2] = pt(da1, ri), [x3, y3] = pt(da0, ri);
-  const path = `M${x0} ${y0} A${Ri} ${Ri} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${ri} ${ri} 0 0 0 ${x3} ${y3}Z`;
-  const [cx, cy] = pt(am, (R + r) / 2);
-  return { ...d, i, am, path, cx, cy, color: wheelColors[d.group] };
+  const a = rad(-90 + i * STEP);
+  return { ...d, i, path: sector(i), cx: C + mid * Math.cos(a), cy: C + mid * Math.sin(a), color: wheelColors[d.group], tag: wheelGroups[d.group] };
 });
-const sz = 210;
+const pad2 = (n: number) => String(n).padStart(2, '0');
 ---
 <section class="nine" data-wheel aria-labelledby="nine-h">
   <div class="nwrap">
     <div class="nh"><small>BETA OIL</small><h2 id="nine-h">ซอฟเจล 1 เม็ด รวม <i>9 สารสกัด</i></h2></div>
-    <div class="nstage">
-      <svg class="nlines" aria-hidden="true"></svg>
-      <svg class="nw" viewBox="-10 -10 420 420" role="group" aria-label="วงล้อสารสกัด 9 ชนิด">
-        <defs>
-          {segs.map((s) => <mask id={`nm${s.i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><path d={s.path} fill="#fff" stroke="#fff" stroke-width={IN * 2} stroke-linejoin="round" /></mask>)}
-        </defs>
-        {segs.map((s) => (
-          <g class="seg" tabindex="0" role="button" aria-label={s.name} data-i={s.i} data-dx={Math.cos(s.am).toFixed(3)} data-dy={Math.sin(s.am).toFixed(3)} style={`--c:${s.color}`}>
-            <g mask={`url(#nm${s.i})`}><image data-href={`/images/design/ingredients/${s.img}@3x.webp`} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" /></g>
-          </g>
-        ))}
-        <circle class="core" cx={C} cy={C} r={r - 6} />
-        <image href="/images/design/unbox/softgel.webp" x={C - 62} y={C - 39} width="124" height="78" />
-      </svg>
-      {segs.map((s) => <div class="nl" data-i={s.i} data-a={s.am} style={`--c:${s.color}`}><b>{s.name}</b><span>{s.note}</span></div>)}
+    <div class="ngrid">
+      <div class="nleft">
+        <div class="nbox" tabindex="0" role="group" aria-roledescription="วงล้อ" aria-label="วงล้อสารสกัด 9 ชนิด ใช้ปุ่มลูกศรซ้ายขวาเพื่อหมุน">
+          <div class="ndial">
+            <svg class="nw" viewBox="0 0 400 400" aria-hidden="true">
+              <defs>
+                {segs.map((s) => <clipPath id={`nc${s.i}`}><path d={s.path} /></clipPath>)}
+              </defs>
+              {segs.map((s) => (
+                <g class="seg" data-i={s.i} style={`--c:${s.color}`}>
+                  <g clip-path={`url(#nc${s.i})`}>
+                    <rect x={s.cx - 60} y={s.cy - 60} width="120" height="120" fill={s.color} opacity=".35" />
+                    <image data-src={s.img} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" />
+                  </g>
+                  <path class="edge" d={s.path} />
+                </g>
+              ))}
+            </svg>
+          </div>
+          <svg class="nover" viewBox="0 0 400 400" aria-hidden="true">
+            <defs>
+              <radialGradient id="ncore" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#fff" /><stop offset=".75" stop-color="#fffaf0" /><stop offset="1" stop-color="#f3e6c4" /></radialGradient>
+            </defs>
+            <path class="lens" d={segs[0].path} />
+            <path class="tip" d="M189 -3 L211 -3 L200 11Z" />
+            <circle cx={C} cy={C} r={r - 7} fill="url(#ncore)" />
+            <circle cx={C} cy={C} r={r - 7} class="ring" />
+            <image href="/images/design/unbox/softgel.webp" x={C - 50} y={C - 70} width="100" height="63" />
+          </svg>
+          <div class="ncore" aria-hidden="true">
+            {segs.map((s) => <p data-i={s.i}><b>{s.mg}</b><span>มก.</span></p>)}
+            <small>ใน 1 เม็ด</small>
+          </div>
+        </div>
+        <p class="nhint" aria-hidden="true"><svg viewBox="0 0 24 12" width="22" height="11"><path d="M5 1 1 6l4 5M19 1l4 5-4 5M1 6h22" /></svg><span class="t">ปัดวงล้อเพื่อหมุน หรือแตะรูป</span><span class="m">ลากวงล้อเพื่อหมุน หรือคลิกรูป</span></p>
+      </div>
+      <div class="nright">
+        <div class="ncards" aria-live="polite">
+          {segs.map((s) => (
+            <article class="ncard" data-i={s.i} style={`--c:${s.color}`}>
+              <div class="ntop"><span class="ntag">{s.tag}</span><span class="nidx">{pad2(s.i + 1)}<i>/{pad2(N)}</i></span></div>
+              <h3>{s.name}<span class="nmg">{s.mg} มก.</span></h3>
+              <p>{s.note}</p>
+              {s.href && <a href={s.href}>รู้จัก{s.name}เพิ่มเติม<span aria-hidden="true"> →</span></a>}
+            </article>
+          ))}
+          <div class="nnav">
+            <button type="button" class="prev" aria-label="สารก่อนหน้า"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+            <button type="button" class="next" aria-label="สารถัดไป"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+          </div>
+        </div>
+        <div class="nchips" role="group" aria-label="เลือกดูสารสกัด">
+          {segs.map((s) => <button type="button" data-i={s.i} style={`--c:${s.color}`} aria-pressed="false"><i></i>{s.name}</button>)}
+        </div>
+        <p class="nfoot">ปริมาณต่อ 1 แคปซูลตามฉลาก · <a href="/ingredients/">ดูส่วนประกอบทั้งหมด</a></p>
+      </div>
     </div>
   </div>
 </section>
@@ -41,93 +87,168 @@ const sz = 210;
   const sec = document.querySelector<HTMLElement>('[data-wheel]');
   if (sec) {
     sec.classList.add('js');
-    const stage = sec.querySelector<HTMLElement>('.nstage')!, svg = sec.querySelector<SVGSVGElement>('.nw')!, ln = sec.querySelector<SVGSVGElement>('.nlines')!;
-    const NS = 'http://www.w3.org/2000/svg', C = 200, R = 196;
-    const segs = [...svg.querySelectorAll<SVGGElement>('.seg')];
-    const labs = [...stage.querySelectorAll<HTMLElement>('.nl')];
-    const ang = labs.map((l) => Number(l.dataset.a));
-    const lns = labs.map((l) => { const p = document.createElementNS(NS, 'path'); p.style.setProperty('--c', l.style.getPropertyValue('--c')); ln.append(p); return p; });
-    const dts = labs.map((l) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '2.6'); c.style.setProperty('--c', l.style.getPropertyValue('--c')); ln.append(c); return c; });
-    let cur = -1, timer: number | undefined, manual = false;
-    // จัดป้ายรอบวงล้อ: ซ้าย/ขวา/บนซ้าย/บนขวา/ล่าง ตามมุมของแต่ละชิ้น
-    const layout = () => {
-      const W = stage.clientWidth, mob = W < 520, lw = Math.round(W * (mob ? 0.29 : 0.26)), S = Math.min(W - 2 * lw - 2 * (mob ? 8 : 20), mob ? W * 0.44 : W >= 900 ? 420 : 340), padV = mob ? 64 : W >= 900 ? 84 : 70;
-      const H = Math.round(S + 2 * padV); stage.style.height = `${H}px`;
-      const wx = (W - S) / 2, wy = padV, k = S / 420;
-      svg.style.cssText = `left:${wx}px;top:${wy}px;width:${S}px;height:${S}px`;
-      ln.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      const P = (i: number, rad: number) => [wx + (C + rad * Math.cos(ang[i]) + 10) * k, wy + (C + rad * Math.sin(ang[i]) + 10) * k];
-      labs.forEach((L, i) => {
-        const c = Math.cos(ang[i]), sn = Math.sin(ang[i]), [ax, ay] = P(i, R + 2), G = mob ? 14 : 20;
-        const mode = Math.abs(c) > 0.5 ? (c > 0 ? 'R' : 'L') : sn > 0.5 ? 'B' : c > 0 ? 'TR' : 'TL';
-        L.className = `nl ${mode}${i === cur ? ' on' : ''}`;
-        Object.assign(L.style, { left: 'auto', right: 'auto', top: 'auto', bottom: 'auto', translate: '0 0' });
-        const bh = (L.firstElementChild as HTMLElement).offsetHeight; let ex = ax, ey = ay;
-        if (mode === 'R' || mode === 'TR') { ex = ax + G; L.style.left = `${ex - 4}px`; L.style.width = `${Math.min(lw * 1.1, W - ex - 2)}px`; }
-        else if (mode === 'L' || mode === 'TL') { ex = ax - G; L.style.right = `${W - ex - 4}px`; L.style.width = `${Math.min(lw * 1.1, ex - 2)}px`; }
-        if (mode === 'R' || mode === 'L') L.style.top = `${ay - bh / 2}px`;
-        else if (mode === 'TR' || mode === 'TL') { L.style.top = `${ay + bh / 2}px`; L.style.translate = '0 -100%'; }
-        else { ey = ay + G; L.style.left = `${ax}px`; L.style.top = `${ey}px`; L.style.translate = '-50% 0'; L.style.width = `${Math.min(lw * 1.5, W - 4)}px`; }
-        lns[i].setAttribute('d', `M${ax} ${ay} L${ex} ${ey}`); dts[i].setAttribute('cx', String(ax)); dts[i].setAttribute('cy', String(ay));
-      });
-    };
-    const pick = (i: number) => {
+    const box = sec.querySelector<HTMLElement>('.nbox')!, dial = sec.querySelector<HTMLElement>('.ndial')!;
+    const cards = [...sec.querySelectorAll<HTMLElement>('.ncard')], chips = [...sec.querySelectorAll<HTMLButtonElement>('.nchips button')];
+    const mgs = [...sec.querySelectorAll<HTMLElement>('.ncore p')], segs = [...sec.querySelectorAll<SVGGElement>('.seg')];
+    const N = cards.length, STEP = 360 / N;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rot = 0, cur = -1;
+    const mod = (n: number) => ((n % N) + N) % N;
+    const setRot = (v: number) => { rot = v; dial.style.setProperty('--rot', String(v)); };
+    // ชิ้นที่อยู่ใต้หัวลูกศรตอนหมุนไป v องศา
+    const idxAt = (v: number) => mod(Math.round(-v / STEP));
+    const show = (i: number) => {
       if (i === cur) return; cur = i;
-      segs.forEach((g, k) => { g.classList.toggle('on', k === i); g.style.transform = k === i ? `translate(${+g.dataset.dx! * 3}px,${+g.dataset.dy! * 3}px)` : 'none'; });
-      labs.forEach((l, k) => l.classList.toggle('on', k === i)); lns.forEach((l, k) => l.classList.toggle('on', k === i));
+      cards.forEach((c, k) => c.classList.toggle('on', k === i));
+      mgs.forEach((m, k) => m.classList.toggle('on', k === i));
+      segs.forEach((g, k) => g.classList.toggle('on', k === i));
+      chips.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
     };
-    const stop = () => { manual = true; clearInterval(timer); timer = undefined; };
-    [...segs, ...labs].forEach((el) => el.addEventListener('click', () => { stop(); pick(Number(el.dataset.i)); }));
-    segs.forEach((g) => g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop(); pick(Number(g.dataset.i)); } }));
-    // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง (ก่อนเข้าจอ 1 หน้าจอ)
+    // หมุนไปชิ้นที่ i ทางที่สั้นที่สุด
+    const go = (i: number) => {
+      const target = -i * STEP, d = ((target - rot) % 360 + 540) % 360 - 180;
+      setRot(rot + d); show(i);
+    };
+
+    // ปัด/ลากบนวงล้อ: แนวนอนหมุนวงล้อ แนวตั้งปล่อยให้เลื่อนหน้าได้ตามปกติ (touch-action: pan-y)
+    let x0 = 0, y0 = 0, r0 = 0, moved = false, down = false, lastX = 0, lastT = 0, vel = 0, raf = 0;
+    const degPerPx = () => 360 / (Math.PI * box.clientWidth);
+    box.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      down = true; moved = false; x0 = lastX = e.clientX; y0 = e.clientY; r0 = rot; lastT = e.timeStamp; vel = 0;
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - x0;
+      if (!moved) {
+        if (Math.abs(dx) < 6) return;
+        if (Math.abs(e.clientY - y0) > Math.abs(dx)) { down = false; return; }
+        moved = true; dial.classList.add('drag'); box.setPointerCapture?.(e.pointerId);
+      }
+      const dt = Math.max(1, e.timeStamp - lastT); vel = 0.7 * vel + 0.3 * ((e.clientX - lastX) / dt); lastX = e.clientX; lastT = e.timeStamp;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setRot(r0 + dx * degPerPx());
+        const i = idxAt(rot); if (i !== cur) { show(i); navigator.vibrate?.(4); }
+      });
+    });
+    const end = (e: PointerEvent) => {
+      if (!down) return; down = false; cancelAnimationFrame(raf); dial.classList.remove('drag');
+      if (moved) { const v = rot + vel * 160 * degPerPx(); const i = idxAt(v); setRot(rot); requestAnimationFrame(() => go(i)); return; }
+      if (e.type === 'pointercancel') return;
+      // แตะ: หาว่าแตะโดนชิ้นไหนจากมุมรอบจุดกลาง
+      const b = box.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2;
+      if (Math.hypot(x, y) < b.width * 0.24) return; // แตะตรงกลาง (เม็ดซอฟเจล) ไม่ต้องหมุน
+      const deg = Math.atan2(y, x) * 180 / Math.PI + 90 - rot;
+      go(mod(Math.round(deg / STEP)));
+    };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); go(mod(cur + 1)); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); go(mod(cur - 1)); }
+    });
+    chips.forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.i))));
+    sec.querySelector('.prev')!.addEventListener('click', () => go(mod(cur - 1)));
+    sec.querySelector('.next')!.addEventListener('click', () => go(mod(cur + 1)));
+
+    show(0);
+    // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง · จอคมใช้รูป @3x
     const imgsIO = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return; imgsIO.disconnect();
-      svg.querySelectorAll<SVGImageElement>('image[data-href]').forEach((im) => im.setAttribute('href', im.dataset.href!));
+      const big = devicePixelRatio * box.clientWidth > 700 ? '@3x' : '';
+      sec.querySelectorAll<SVGImageElement>('image[data-src]').forEach((im) => im.setAttribute('href', `/images/design/ingredients/${im.dataset.src}${big}.webp`));
     }, { rootMargin: '100% 0px' });
     imgsIO.observe(sec);
-    layout(); pick(0);
-    addEventListener('resize', layout, { passive: true });
-    document.fonts?.ready.then(layout);
-    const start = () => { if (timer || manual || matchMedia('(prefers-reduced-motion: reduce)').matches) return; timer = window.setInterval(() => pick((cur + 1) % labs.length), 3000); };
-    new IntersectionObserver(([e]) => { if (e.isIntersecting) { layout(); start(); } else { clearInterval(timer); timer = undefined; } }, { threshold: 0.4 }).observe(sec);
+    // หมุนเปิดตัวครั้งเดียวตอนเลื่อนมาถึง
+    if (!still) {
+      dial.classList.add('drag'); setRot(-200);
+      const introIO = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return; introIO.disconnect();
+        dial.classList.remove('drag'); dial.classList.add('intro');
+        requestAnimationFrame(() => { if (cur === 0 && !down) setRot(0); });
+        setTimeout(() => dial.classList.remove('intro'), 1400);
+      }, { threshold: 0.45 });
+      introIO.observe(box);
+    }
   }
 </script>
 
 <style>
-  .nine { background: radial-gradient(circle at 50% 0, #fffdf6, #f3e9cf 75%); color: #4a3a17; padding: 3svh 12px; }
-  .nwrap { max-width: 760px; margin: 0 auto; }
-  @media (min-width: 1024px) { .nwrap { max-width: 1040px; } .nine { padding: 6svh 24px; } .nh h2 { font-size: 40px; } .nl b { font-size: 19px; } .nl span { font-size: 15px; } }
-  @media (min-width: 720px) and (max-width: 1023px) { .nl b { font-size: 17px; } .nl span { font-size: 14px; } }
+  .nine { background: radial-gradient(120% 80% at 50% 0, #fffdf6, #f3e9cf 80%); color: #4a3a17; padding: 28px 16px 32px; overflow: hidden; }
+  .nwrap { max-width: 1040px; margin: 0 auto; }
   .nh { text-align: center; }
-  .nh small { letter-spacing: .2em; opacity: .6; }
-  .nh h2 { margin: 4px 0 0; font-size: clamp(22px, 4vw, 30px); line-height: 1.25; color: #6b4f12; }
+  .nh small { letter-spacing: .2em; opacity: .6; font-size: 13px; }
+  .nh h2 { margin: 2px 0 0; font-size: clamp(24px, 6vw, 40px); line-height: 1.25; color: #6b4f12; }
   .nh i { font-style: normal; color: #b0841f; }
-  /* ไม่มี JS: วงล้อ + ป้ายเรียงเป็นตาราง */
-  .nstage { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 1svh auto 0; }
-  .nw { grid-column: 1 / -1; width: min(80vw, 360px); justify-self: center; overflow: visible; }
-  .nlines { display: none; }
-  .nl { line-height: 1.25; -webkit-tap-highlight-color: transparent; }
-  .nl b { display: block; font-weight: 700; font-size: clamp(12.5px, 3.1vw, 16px); color: #7a5a14; transition: color .3s; }
-  .nl b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin: 0 5px 1px 0; }
-  .nl span { display: block; font-size: clamp(10.5px, 2.6vw, 13px); color: #5a4620; margin-top: 1px; }
-  .seg { cursor: pointer; transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .3s; outline: none; }
-  .core { fill: #fff; }
 
-  /* มี JS: ป้ายรอบวงล้อ + เส้นชี้ */
-  .js .nstage { display: block; width: 100%; }
-  .js .nstage > svg { position: absolute; overflow: visible; }
-  .js .nlines { display: block; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-  .nlines :global(path) { fill: none; stroke: rgb(176 132 31 / .45); stroke-width: 1; transition: stroke .3s, stroke-width .3s; }
-  .nlines :global(path.on) { stroke: var(--c); stroke-width: 1.8; }
-  .nlines :global(circle) { fill: var(--c); }
-  .js .seg:not(.on) { opacity: .82; }
-  .seg.on { filter: drop-shadow(0 6px 10px rgb(90 62 10 / .35)); }
-  .seg:hover, .seg:focus-visible { opacity: 1; }
-  .js .nl { position: absolute; cursor: pointer; transition: transform .3s; }
-  .nl.TR, .nl.TL { display: flex; flex-direction: column-reverse; }
-  .nl.L, .nl.TL { text-align: right; } .nl.R, .nl.TR { text-align: left; } .nl.B { text-align: center; }
-  .nl.L b::before, .nl.TL b::before { display: none; }
-  .nl.L b::after, .nl.TL b::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin: 0 0 1px 5px; }
-  .nl.on b { color: var(--c); }
-  .nl.on { scale: 1.03; }
+  .ngrid { display: grid; gap: 12px; margin-top: 12px; }
+  @media (min-width: 900px) { .ngrid { grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; margin-top: 32px; } .nine { padding: 64px 24px; } }
+
+  /* วงล้อ */
+  .nbox { position: relative; width: min(80vw, 44svh, 400px); aspect-ratio: 1; margin: 0 auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; outline: none; border-radius: 50%; }
+  @media (min-width: 900px) { .nbox { width: min(100%, 500px, 64svh); } }
+  .nbox:focus-visible { box-shadow: 0 0 0 3px #fffdf6, 0 0 0 5px #b0841f; }
+  .nbox::before { content: ''; position: absolute; inset: -4%; border-radius: 50%; background: radial-gradient(closest-side, rgb(176 132 31 / .22), transparent); pointer-events: none; }
+  .ndial, .nover { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .nover { overflow: visible; pointer-events: none; }
+  .nw { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 18px rgb(90 62 10 / .18)); }
+  .ndial { --rot: 0; transform: rotate(calc(var(--rot) * 1deg)); transition: transform .55s cubic-bezier(.22, 1, .36, 1); will-change: transform; }
+  .ndial image { transform-box: fill-box; transform-origin: center; transform: rotate(calc(var(--rot) * -1deg)); transition: transform .55s cubic-bezier(.22, 1, .36, 1); }
+  .ndial.intro, .ndial.intro image { transition-duration: 1.3s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  .ndial.drag, .ndial.drag image { transition: none; }
+  .seg .edge { fill: none; stroke: rgb(255 255 255 / .55); stroke-width: 1.5; }
+  .js .seg > g { opacity: .78; transition: opacity .3s; }
+  .js .seg.on > g { opacity: 1; }
+  .lens { fill: none; stroke: #b0841f; stroke-width: 3.5; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgb(255 214 120 / .9)); }
+  .tip { fill: #b0841f; }
+  .ring { fill: none; stroke: rgb(176 132 31 / .35); stroke-width: 1.5; }
+  .ncore { position: absolute; left: 50%; top: 56%; translate: -50% 0; width: 40%; text-align: center; pointer-events: none; display: grid; justify-items: center; }
+  .ncore p { grid-area: 1 / 1; margin: 0; line-height: 1; color: #6b4f12; white-space: nowrap; }
+  .ncore b { font-size: clamp(26px, 8vw, 40px); font-weight: 700; letter-spacing: -.02em; }
+  .ncore span { font-size: clamp(12px, 3.2vw, 15px); font-weight: 600; margin-left: 3px; }
+  .ncore small { grid-area: 2 / 1; font-size: clamp(10.5px, 2.8vw, 13px); color: #8a6d2c; margin-top: 3px; }
+  .js .ncore p { opacity: 0; translate: 0 6px; transition: opacity .25s, translate .25s; }
+  .js .ncore p.on { opacity: 1; translate: 0 0; }
+  .ncore p:not(:first-child) { display: none; }
+  .js .ncore p { display: block; }
+  .nhint { display: none; }
+  .js .nhint { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; font-size: 13px; color: #8a6d2c; }
+  .nhint svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .nhint .m { display: none; }
+  @media (hover: hover) and (pointer: fine) { .nhint .t { display: none; } .nhint .m { display: inline; } }
+
+  /* การ์ด */
+  .ncards { position: relative; display: grid; gap: 10px; }
+  .ncard { background: rgb(255 255 255 / .78); border: 1px solid rgb(176 132 31 / .22); border-radius: 18px; padding: 14px 16px 14px; box-shadow: 0 8px 24px -12px rgb(90 62 10 / .35); }
+  .js .ncard { grid-area: 1 / 1; opacity: 0; visibility: hidden; translate: 0 8px; transition: opacity .28s, translate .28s, visibility 0s .28s; }
+  .js .ntop, .js .ncard h3 { padding-right: 96px; }
+  .js .ncard.on { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .28s, translate .28s; }
+  .ntop { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+  .ntag { color: var(--c); background: color-mix(in srgb, var(--c) 14%, #fff); border-radius: 999px; padding: 2px 10px; font-weight: 600; }
+  .nidx { color: #8a6d2c; font-weight: 600; letter-spacing: .04em; } .nidx i { font-style: normal; opacity: .55; }
+  .ncard h3 { margin: 6px 0 2px; font-size: 21px; color: #4a3a17; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .nmg { font-size: 14px; font-weight: 600; color: var(--c); }
+  .js .nmg { display: none; }
+  .ncard p { margin: 0; font-size: 15px; line-height: 1.55; color: #5a4620; }
+  .ncard a { display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 600; color: #8a5f0e; text-underline-offset: 3px; padding: 4px 0; }
+  .nnav { display: none; }
+  .js .nnav { display: flex; gap: 8px; position: absolute; top: 12px; right: 12px; }
+  .nnav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(176 132 31 / .35); background: #fffdf6; color: #6b4f12; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .nnav button:active { scale: .94; }
+  .nnav svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ปุ่มเลือก 9 ปุ่ม */
+  .nchips { display: none; }
+  .js .nchips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .nchips button { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 12px; border: 1px solid rgb(176 132 31 / .25); background: rgb(255 255 255 / .55); color: #5a4620; font: inherit; font-size: clamp(12.5px, 3.3vw, 14.5px); line-height: 1.2; text-align: left; cursor: pointer; transition: background .2s, color .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
+  .nchips i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .nchips button[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: #fff; font-weight: 600; }
+  .nchips button[aria-pressed='true'] i { background: #fff; }
+  @media (hover: hover) { .nchips button:hover { border-color: var(--c); } }
+  .nchips button:focus-visible, .nnav button:focus-visible { outline: 2px solid #b0841f; outline-offset: 2px; }
+  .nfoot { margin: 12px 0 0; font-size: 12.5px; color: #8a6d2c; text-align: center; }
+  .nfoot a { color: #8a5f0e; font-weight: 600; }
+  @media (min-width: 900px) { .nfoot { text-align: left; } .ncard h3 { font-size: 24px; } .ncard p { font-size: 16px; } }
+  @media (prefers-reduced-motion: reduce) { .ndial, .ndial image, .js .ncard, .js .ncore p { transition: none !important; } }
 </style>
