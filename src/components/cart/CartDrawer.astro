@@ -3,6 +3,7 @@
 // เปิดเมื่อ: กดปุ่มตะกร้าบนหัวเว็บ / กดใส่ตะกร้า / ส่ง event 'cart:open' จากที่ไหนก็ได้
 // ถ้า JavaScript ไม่ทำงาน ปุ่มตะกร้ายังพาไปหน้า /cart/ ได้ตามปกติ
 import Icon from '@/components/ui/Icon.astro';
+import PromoField from '@/components/cart/PromoField.astro';
 import { catalog } from '@/data/catalog';
 import { product } from '@/data/site';
 const extras = catalog.flatMap((p) => p.variants.filter((v) => v.price != null).map((v) => ({ ...v, name: p.name })));
@@ -41,8 +42,10 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     </div>
 
     <footer class="cd-foot" data-cd-foot hidden>
+      <PromoField compact />
       <dl class="sum">
         <div><dt>ยอดสินค้า</dt><dd data-sum-sub></dd></div>
+        <div class="disc" data-sum-disc hidden><dt>ส่วนลด <small data-sum-dcode></small></dt><dd data-sum-damt></dd></div>
         <div><dt>ค่าจัดส่ง</dt><dd data-sum-ship></dd></div>
         <div class="tot"><dt>ยอดรวม</dt><dd data-sum-total></dd></div>
       </dl>
@@ -55,7 +58,8 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
 </dialog>
 
 <script>
-  import { rows, count, subtotal, shippingFor, add, onChange, baht } from '@/lib/cart';
+  import { rows, count, add, onChange, baht } from '@/lib/cart';
+  import { totals, get as promo, onPromoChange, restore as restorePromo } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
 
   const dlg = document.querySelector<HTMLDialogElement>('[data-cart-drawer]')!;
@@ -81,7 +85,7 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
 
   // ---------- วาดใหม่เมื่อตะกร้าเปลี่ยน ----------
   const sync = (detail: Record<string, unknown> = {}) => {
-    const r = rows(); const n = count(); const sub = subtotal(r); const ship = shippingFor(sub);
+    const r = rows(); const n = count(); const { sub, ship, discount, total } = totals(); const pr = promo();
     renderLines(ul, r);
     $('[data-cd-n]').textContent = n ? `(${n})` : '';
     $('[data-cd-empty]').hidden = r.length > 0;
@@ -92,7 +96,9 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     extra.hidden = r.length === 0 || shown === 0;
     $('[data-sum-sub]').textContent = sub == null ? 'รอราคา' : baht(sub);
     $('[data-sum-ship]').textContent = ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship);
-    $('[data-sum-total]').textContent = sub == null ? 'รอราคา' : baht(sub + (ship ?? 0));
+    $('[data-sum-total]').textContent = total == null ? 'รอราคา' : baht(total);
+    $('[data-sum-disc]').hidden = pr.status !== 'applied';
+    if (pr.status === 'applied') { $('[data-sum-dcode]').textContent = pr.code; $('[data-sum-damt]').textContent = discount ? `−${baht(discount)}` : 'ส่งฟรี'; }
     // ป้ายจำนวนบนปุ่มตะกร้า (หัวเว็บ) และแถบปุ่มล่างจอ
     document.querySelectorAll<HTMLElement>('[data-cart-count]').forEach((b) => {
       b.textContent = n > 99 ? '99+' : String(n); b.hidden = n === 0;
@@ -175,7 +181,9 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
 
   bindLines(ul, toast);
   onChange(sync);
+  onPromoChange(() => sync());
   sync();
+  restorePromo();
 </script>
 
 <style is:global>
@@ -256,6 +264,9 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
   .sum div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
   .sum dt { color: var(--muted); }
   .sum dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .sum .disc dd { color: #1f8a4c; font-weight: 600; }
+  .sum .disc small { font-size: 12px; letter-spacing: .05em; padding: 1px 6px; border-radius: 6px; background: #eefaf2; color: #1f7a45; }
+  .sum .disc.pend dd { color: var(--muted); font-weight: 400; }
   .sum .tot { margin-top: 4px; padding-top: 8px; border-top: 1px dashed #eadfce; font-size: 18px; font-weight: 700; }
   .sum .tot dt { color: var(--ink); }
   .sum .tot dd { color: var(--color-price); font-size: 22px; }

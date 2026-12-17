@@ -154,6 +154,9 @@ export const shop = {
   // ระบบรับชำระเงิน/บันทึกออเดอร์ (backend) ยังไม่เปิด: ระหว่างนี้ปุ่มยืนยันจะส่งสรุปออเดอร์เข้า LINE ร้าน
   // ตารางออเดอร์เตรียมไว้แล้วใน Supabase (supabase/migrations/20261217080000_orders.sql)
   ordersLive: false,
+  // โค้ดส่วนลด: false = ยังไม่มีระบบตรวจโค้ด ลูกค้ากรอกได้ แล้วร้านตรวจ/หักให้ตอนยืนยันยอดทาง LINE
+  // true = ตรวจผ่าน Supabase check_promo (ร่างอยู่ที่ supabase/drafts/promotions.sql) ห้ามใส่รายการโค้ดในหน้าเว็บ
+  promoLive: false,
   // ค่าส่ง (แสดงในตะกร้า) null = ยังไม่กำหนด หน้าเว็บจะเขียนว่า "ร้านแจ้งยืนยัน" TODO: รอร้านกำหนด
   // ⚠ เมื่อเปิดระบบออเดอร์ ค่าที่ใช้คิดเงินจริงอยู่ใน Supabase > shop_settings ต้องตรงกัน
   shippingFee: null as number | null,
