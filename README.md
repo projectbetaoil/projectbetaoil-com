@@ -78,6 +78,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | เปลี่ยนรูป | วางไฟล์ใหม่ทับชื่อเดิมใน `public/images/d/` (ทั้ง .avif และ .webp และ @3x) |
 | รูปจากทีมดีไซน์ (ฉากเลื่อนจอ) | วางไฟล์ใหม่ทับใน `design-reference/scroll-prototype/` แล้วรัน `npm run design-assets` |
 | ข้อความในฉากจากทีมดีไซน์ | `src/data/design.ts` |
+| ลูกโลกรีวิว (รายชื่อ เรื่องเล่า รูป สวิตช์ซ่อนเรื่องโรค) | `src/data/reviewGlobe.json` + `src/data/reviewGlobe.ts` · รูปใน `public/images/reviews/` |
 
 **เพิ่มส่วนใหม่ในหน้าแรก**: สร้างไฟล์ `src/components/sections/home/ชื่อใหม่.astro` แล้วเพิ่ม `import` กับ `<ชื่อใหม่ />` ใน `src/pages/index.astro`
 หน้าตาไฟล์ `.astro` คือ ส่วนบนระหว่าง `---` เป็นโค้ด TypeScript ตรงกลางเป็น HTML ส่วนล่าง `<style>` เป็น CSS ที่มีผลเฉพาะไฟล์นั้น
