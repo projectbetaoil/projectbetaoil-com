@@ -1,0 +1,7 @@
+---
+// ไอคอน Lucide แบบ SVG ฝังในหน้า: <Icon name="shopping-bag" size={20} />  (รายชื่อ: src/lib/icons.ts)
+import { icon, type IconName } from '@/lib/icons';
+interface Props { name: IconName; size?: number; stroke?: number }
+const { name, size = 20, stroke = 2 } = Astro.props;
+---
+<Fragment set:html={icon(name, size, stroke)} />

@@ -2,12 +2,8 @@
 // อัปเดตเฉพาะแถวที่เปลี่ยน (ไม่ล้างทั้งรายการ) จึงไม่กระพริบ และปุ่มที่กำลังกดไม่หลุดโฟกัส
 import { rows, setQty, remove, restore, baht, MAX_QTY, type Row } from '@/lib/cart';
 
-const svg = (d: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-export const icons = {
-  minus: svg('<path d="M5 12h14"/>'),
-  plus: svg('<path d="M12 5v14M5 12h14"/>'),
-  trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
-};
+import { icon } from '@/lib/icons';
+export const icons = { minus: icon('minus', 18), plus: icon('plus', 18), trash: icon('trash-2', 17) };
 
 const make = (r: Row) => {
   const li = document.createElement('li');
