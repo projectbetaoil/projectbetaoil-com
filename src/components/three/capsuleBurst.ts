@@ -10,7 +10,7 @@
 // skill ที่ใช้: threejs-fundamentals, threejs-shaders, threejs-performance
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, InstancedBufferAttribute,
-  CylinderGeometry, IcosahedronGeometry, MeshPhysicalMaterial, MeshBasicMaterial, SpriteMaterial, Sprite,
+  CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, SpriteMaterial, Sprite,
   DirectionalLight, HemisphereLight, NeutralToneMapping, SRGBColorSpace, CanvasTexture, Color, Matrix4,
   BackSide, DoubleSide, Euler, type WebGLProgramParametersWithUniforms,
 } from 'three';
@@ -73,10 +73,10 @@ function shell(side: -1 | 1, NU = 28, NF = 72) {
   return { g, band, K };
 }
 
-/** แสงเรืองแบบแสงทะลุเจล/น้ำมัน: ขอบสว่างอมส้ม (rim) + เนื้อในเรืองนิดๆ · ใส่เพิ่มใน shader ของ MeshPhysicalMaterial */
+/** แสงเรืองแบบแสงทะลุเจล/น้ำมัน: ขอบสว่างอมส้ม (rim) + เนื้อในเรืองนิดๆ · ใส่เพิ่มใน shader ของ MeshStandardMaterial */
 // แสงสะท้อนซอฟต์บ็อกซ์คำนวณในสูตรตรงๆ (ไม่ใช้ภาพแสงสะท้อน PMREM: บน iPhone ภาพนั้นทำให้ผิวมีจุดเขียว) · uRot หมุนแสงให้วาววิ่งผ่านผิว
 const ROT = { value: 0 };
-function glow(m: MeshPhysicalMaterial, rim: string, core: string, kRim: number, kCore: number, coreFacing = false, refl = 1) {
+function glow(m: MeshStandardMaterial, rim: string, core: string, kRim: number, kCore: number, coreFacing = false, refl = 1) {
   const u = { uRim: { value: new Color(rim).multiplyScalar(kRim) }, uCore: { value: new Color(core).multiplyScalar(kCore) }, uRot: ROT, uRefl: { value: refl } };
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms, r) => {
@@ -103,7 +103,7 @@ function glow(m: MeshPhysicalMaterial, rim: string, core: string, kRim: number, 
 }
 
 /** ต่อโค้ด vertex: แทนที่ objectNormal/transformed ด้วยผลของฟังก์ชัน shape() */
-function deform(m: MeshPhysicalMaterial, uniforms: Record<string, { value: unknown }>, head: string, body: string) {
+function deform(m: MeshStandardMaterial, uniforms: Record<string, { value: unknown }>, head: string, body: string) {
   const prev = m.onBeforeCompile;   // ต่อจาก glow() ไม่ทับ
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
@@ -127,9 +127,11 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   const inputs = new AbortController();
   for (const n of ['scroll', 'touchmove', 'wheel', 'pointerdown']) addEventListener(n, () => (lastInput = performance.now()), { passive: true, capture: true, signal: inputs.signal });
   await quiet();
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  let dpr = Math.min(devicePixelRatio, phone ? 2 : 1.5);
-  const minDpr = Math.min(devicePixelRatio, 1.25);
+  // ตารางตั้งค่าตามเครื่อง (ที่เดียว): มือถือจอละเอียดสูงอยู่แล้ว ปิด MSAA แล้วใช้ 1.5x (ขอบเนียนพอ งานการ์ดจอลดลงมาก)
+  const Q = phone ? { aa: devicePixelRatio < 1.5, dpr: 1.5, minDpr: 1.25 } : { aa: true, dpr: 1.5, minDpr: 1 };
+  const renderer = new WebGLRenderer({ antialias: Q.aa, alpha: true, powerPreference: 'high-performance' });
+  let dpr = Math.min(devicePixelRatio, Q.dpr);
+  const minDpr = Math.min(devicePixelRatio, Q.minDpr);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = NeutralToneMapping;     // สีเม็ดตรงกับเม็ดในแผง
   renderer.toneMappingExposure = 1.05;
@@ -149,13 +151,13 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   const root = new Group(); scene.add(root);
 
   // ---------- เม็ดซอฟต์เจล ----------
-  const gelMat = glow(new MeshPhysicalMaterial({
-    color: GEL, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, ior: 1.47, specularIntensity: 1,
+  const gelMat = glow(new MeshStandardMaterial({
+    color: GEL, roughness: 0.16, metalness: 0,
   }), '#ffb030', '#b85e00', 1.0, 0.3, false, 0.9);
-  const wetMat = glow(new MeshPhysicalMaterial({   // ด้านในเปลือก: เปียกน้ำมัน มืดกว่า เงากว่า
-    color: '#9c5200', roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, side: BackSide,
+  const wetMat = glow(new MeshStandardMaterial({   // ด้านในเปลือก: เปียกน้ำมัน มืดกว่า เงากว่า
+    color: '#9c5200', roughness: 0.05, side: BackSide,
   }), '#ffc04a', '#7a3a00', 0.7, 0.25, false, 1);
-  const edgeMat = glow(new MeshPhysicalMaterial({ color: '#f5a62a', roughness: 0.3, emissive: '#c46a00', emissiveIntensity: 0.55, side: DoubleSide }), '#000000', '#000000', 0, 0, false, 0.4);
+  const edgeMat = glow(new MeshStandardMaterial({ color: '#f5a62a', roughness: 0.3, emissive: '#c46a00', emissiveIntensity: 0.55, side: DoubleSide }), '#000000', '#000000', 0, 0, false, 0.4);
   const halves = ([-1, 1] as const).map((side) => {
     const { g, band, K } = shell(side);
     const pivot = new Group(), spin = new Group();   // pivot = ตำแหน่ง/หมุนแบบ CSS · spin = หมุน 3D ของซีก (เปิดให้เห็นด้านใน)
@@ -166,8 +168,8 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   });
 
   // ---------- น้ำมัน ----------
-  const oilMat = () => glow(new MeshPhysicalMaterial({
-    color: '#4a1e00', roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01, ior: 1.47, specularIntensity: 1,
+  const oilMat = () => glow(new MeshStandardMaterial({
+    color: '#4a1e00', roughness: 0.02, metalness: 0,
     transparent: true, opacity: 0.88,
   }), '#c25a00', '#ffb000', 0.45, 1.25, true, 1.1);   // กลางสายน้ำมันสว่างทอง (แสงทะลุ) ขอบเข้ม+เงาสะท้อน = น้ำมันจริงย้อนแสง
   const U = {
@@ -294,8 +296,15 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
 
   const D2R = Math.PI / 180, eu = new Euler();
   const sm = (a: number, b: number, v: number) => { const x = Math.max(0, Math.min(1, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // วาดใหม่เมื่อท่าเปลี่ยน (ผู้ใช้เลื่อน) · ถ้านิ่งอยู่ วาดแค่ ~20 ครั้ง/วิ ให้ของเหลวยังกระเพื่อม (ประหยัดแบต/การ์ดจอ)
+  let lastKey = '', lastDraw = 0;
   function render(p: BurstPose) {
-    watch(performance.now());
+    const now = performance.now();
+    const key = `${p.cap.map((v) => v.toFixed(1))}|${p.lift.toFixed(4)}|${p.open.toFixed(4)}|${p.sp.toFixed(4)}|${p.go.toFixed(4)}|${p.dark.toFixed(3)}|${size}`;
+    const idleDraw = key === lastKey;
+    if (idleDraw && now - lastDraw < 50) return;
+    lastKey = key; lastDraw = now;
+    if (idleDraw) lastT = 0; else watch(now);   // วัดความเร็วเฉพาะตอนเลื่อน (เฟรมช่วงนิ่งเว้นห่างตั้งใจ)
     const [cx, cy, cl, crot, co] = p.cap;
     const cracked = p.open > 0.0005 || p.sp > 0.001;
     // เม็ดเต็ม = สองซีกประกบกัน (ตอนยังไม่แตก) · ซีกในซ่อนไว้ประหยัดแรง
