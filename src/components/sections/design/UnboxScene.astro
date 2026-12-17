@@ -265,9 +265,8 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         b.resize(vw, vh);
         const on = () => { burst = b; stage.dataset.burst = '1'; draw(performance.now()); };
         if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on();
-        const back = () => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; };
-        b.onContextLost(back);
-        b.onTooSlow(() => { back(); b.destroy(); });
+        b.onContextLost(() => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; });
+        b.onContextRestored(() => { if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on(); });
       } catch { /* โหลดไม่ได้ ใช้รูปเดิมต่อ */ }
     })();
     // โหลดกล่อง 3D ทันทีที่สคริปต์ทำงาน (ไม่รอหน้าโหลดเสร็จ) ถ้าพลาด (เน็ตสะดุด) ลองใหม่อีก 2 ครั้ง

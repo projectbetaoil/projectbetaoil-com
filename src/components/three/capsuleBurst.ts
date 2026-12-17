@@ -286,13 +286,13 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   }
 
   // ---------- ลดความละเอียดเองถ้าเครื่องวาดไม่ทัน ----------
-  let slow = 0, lastT = 0, gaveUp = false, onSlow: (() => void) | null = null;
+  let slow = 0, lastT = 0;
   function watch(now: number) {
     if ((window as { __glKeep?: boolean }).__glKeep) return;   // ใช้ตอนทดสอบในเบราว์เซอร์ที่ไม่มีการ์ดจอ
     if (lastT && now - lastT < 100) {
       slow = now - lastT > 26 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 18 && dpr > 1) { dpr = Math.max(1, dpr - 0.3); renderer.setPixelRatio(dpr); slow = 0; }
-      else if (slow > 45 && dpr <= 1 && !gaveUp) { gaveUp = true; onSlow?.(); }   // ลดความละเอียดสุดแล้วยังช้าต่อเนื่องจริงๆ ถึงกลับไปใช้รูป
+      // ช้า = ลดความละเอียดลงทีละขั้น (ไม่ถอยกลับไปใช้รูป ให้เห็น 3D เสมอเหมือนกล่อง)
+      if (slow > 18 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }
     }
     lastT = now;
   }
@@ -360,14 +360,26 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   render({ t: 0, vh: 400, cap: [0, 0, 100, 0, 1], lift: 0, halves: [[0, 0, 1, 0, 1], [0, 0, 1, 0, 1]], open: 0.5, big: 100, sp: 0.3, go: 0.5, reach: 100, dark: 1 });
   inputs.abort();
 
-  let lost = false, onLost: (() => void) | null = null;
+  // การ์ดจอถูกยึดคืน (สลับแอป/หน่วยความจำเต็ม): ใช้รูปชั่วคราว พอได้คืนสร้างแสงสะท้อนใหม่แล้วกลับเป็น 3D
+  let lost = false, onLost: (() => void) | null = null, onBack: (() => void) | null = null;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; onLost?.(); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    try {
+      const pm = new PMREMGenerator(renderer);
+      scene.environment?.dispose();
+      scene.environment = pm.fromScene(studio(), 0.015, 0.1, 100, { size: phone ? 128 : 256 }).texture;
+      pm.dispose();
+    } catch { /* ใช้ต่อโดยไม่มีแสงสะท้อน */ }
+    halo.needsUpdate = true;
+    onBack?.();
+  });
   return {
     resize,
     render,
     get lost() { return lost; },
     onContextLost(fn: () => void) { onLost = fn; },
-    onTooSlow(fn: () => void) { onSlow = fn; },
+    onContextRestored(fn: () => void) { onBack = fn; },
     show(v: boolean) { const s = v ? 'visible' : 'hidden'; if (canvas.style.visibility !== s) canvas.style.visibility = s; },
     destroy() {
       canvas.remove();
