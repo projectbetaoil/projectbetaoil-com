@@ -2,7 +2,7 @@
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
-import { ingredients } from '@/data/ingredients';
+import { ingredients, sources } from '@/data/ingredients';
 import { SITE_URL } from '@/data/site';
 export function getStaticPaths() {
   return ingredients.map((i) => ({ params: { slug: i.slug }, props: { i } }));
@@ -16,12 +16,15 @@ const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: `${
     <Breadcrumbs items={[{ name: 'ส่วนผสม', href: '/ingredients/' }, { name: i.name, href: `/ingredients/${i.slug}/` }]} />
     <h1>{i.name} ({i.en})</h1>
     <p>{i.summary} ใน BetaOil 1 ซอฟต์เจลมี{i.name} {i.mg} มก.</p>
-    <h2>แหล่งที่มาและวิธีสกัด</h2>
-    <p><span class="todo">รอข้อมูลจากผู้ผลิต: แหล่งวัตถุดิบ ประเทศ และวิธีสกัด</span></p>
-    <h2>สารสำคัญที่พบตามธรรมชาติ</h2>
-    <p><span class="todo">รอข้อมูลปริมาณสารสำคัญจากผลแล็บ (บอกได้แค่ปริมาณ ไม่บอกผลต่อร่างกาย)</span></p>
+    <h2>มาจากอะไร</h2>
+    <p>{i.from} <span class="todo">รอข้อมูลจากผู้ผลิต: ประเทศต้นทางและวิธีสกัด</span></p>
+    <h2>ข้อเท็จจริงของวัตถุดิบ</h2>
+    <ul>{i.facts.map((f) => <li><strong>{f.t}</strong> {f.note}{f.src.map((s) => <> (<a href={sources[s].url} rel="noopener" target="_blank">{sources[s].publisher}</a>)</>)}</li>)}</ul>
+    <p class="note">ข้อมูลทั่วไปของวัตถุดิบ ไม่ใช่ผลของผลิตภัณฑ์</p>
     {['canola-oil', 'olive-oil', 'rice-bran-oil'].includes(i.slug) && (
       <p class="card">อยากรู้ว่าน้ำมันชนิดนี้ต่างจากอีก 2 ชนิดยังไง อ่าน <a href="/articles/rice-bran-olive-canola-oil/">น้ำมันรำข้าว น้ำมันมะกอก น้ำมันคาโนลา ต่างกันอย่างไร</a></p>
     )}
+    <p><a class="btn buy" href="/ingredients/">ดูส่วนผสมทั้งหมดใน 1 เม็ด</a></p>
   </article>
 </Base>
+<style>.note { font-size: 14px; color: var(--muted); }</style>
