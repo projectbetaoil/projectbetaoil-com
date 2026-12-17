@@ -15,10 +15,10 @@ const o = (n: string) => designImg('oils', n);
 // ทำให้ iPhone บางครั้งไม่โหลด และเม็ดลอยใช้ src="data:," ซึ่ง Safari แสดงเป็นไอคอนรูปเสีย) · JS แค่ปรับ sizes ให้พอดีขนาดที่วาดจริง
 const pic = (b: string, w: number, h: number, alt = '') => ({ b, w, h, alt });
 const imgs = {
-  blister: pic(u('blister'), 380, 606, 'แผง BETA OIL'), hole: pic(u('blister-empty'), 380, 606),
+  blister: pic(u('blister-y'), 380, 606, 'แผง BETA OIL'), hole: pic(u('blister-empty'), 380, 606),
   splash: pic(u('oil-splash'), 560, 532, 'น้ำมันพุ่งออกจากเม็ด'),
-  halfL: pic(u('softgel-half-left'), 190, 265), halfR: pic(u('softgel-half-right'), 190, 268),
-  cap: pic(u('softgel'), 380, 238, 'เม็ดซอฟเจล'), cap2: pic(u('softgel'), 380, 238),
+  halfL: pic(u('gel-half-left'), 190, 265), halfR: pic(u('gel-half-right'), 190, 268),
+  cap: pic(u('gel'), 380, 238, 'เม็ดซอฟเจล'), cap2: pic(u('gel'), 380, 238),
 };
 // sizes เริ่มต้น (JS ปรับให้พอดีขนาดที่วาดจริงทีหลัง) · รูปโหลดเองแบบ lazy ของเบราว์เซอร์ ไม่ต้องรอ JS
 const SZ = '(max-width: 719px) 60vw, 380px';
@@ -92,7 +92,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     const beans = Array.from({ length: 11 }, (_, i) => {
       const d = rnd(i + 3), el = document.createElement('div'); el.className = 'bean';
       // เม็ดไกล = รูปที่เบลอไว้แล้ว (ไม่ใช้ CSS filter: blur กับของที่ขยับทุกเฟรม ซึ่งทำให้ iPhone กระตุก) · k = รูปเบลอมีขอบเผื่อ กว้างกว่าเม็ด k เท่า
-      const [f, k] = d < 0.3 ? ['softgel-b2', 598 / 380] : d < 0.55 ? ['softgel-b1', 452 / 380] : ['softgel', 1];
+      const [f, k] = d < 0.3 ? ['gel-b2', 598 / 380] : d < 0.55 ? ['gel-b1', 452 / 380] : ['gel', 1];
       el.innerHTML = `<img src="${img(f)}.webp" alt="" loading="lazy" decoding="async">`;
       el.style.zIndex = d > 0.72 ? '7' : '0';
       dark.after(el); return { el, d, k, x: (i % 2 ? 0.04 : 0.74) + rnd(i + 20) * 0.2, y: (i + rnd(i)) / 11 };
@@ -115,7 +115,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       box.innerHTML = faces.map(([n, w, h, t]) => `<div data-f="${n}" data-img="box-${n}${n === 'front' || n === 'back' ? '@3x' : ''}" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;transform:${t}"></div>`).join('');
       box.insertAdjacentHTML('afterbegin', `<div style="width:${D}px;height:${H}px;left:${-D / 2}px;top:${-H / 2}px;transform:rotateY(90deg) translateZ(${W / 2 - 1}px);background:linear-gradient(90deg,#6d5510,#b9941f 60%,#4f3d0b)"></div>`);
       len = W * 0.8; hinge = D / 2;
-      box.insertAdjacentHTML('beforeend', `<div class="in" style="width:${len * 0.627}px;height:${len}px;left:${-len * 0.627 / 2}px;top:${-len / 2}px;backface-visibility:visible" data-img="blister"></div>`);
+      box.insertAdjacentHTML('beforeend', `<div class="in" style="width:${len * 0.627}px;height:${len}px;left:${-len * 0.627 / 2}px;top:${-len / 2}px;backface-visibility:visible" data-img="blister-y"></div>`);
       inner = box.querySelector<HTMLElement>('.in')!;
       // ใส่ WebP ก่อน แล้วค่อยลอง image-set (AVIF) · Safari รุ่นเก่าที่ไม่รู้จัก image-set แบบมี type() จะเก็บ WebP ไว้ ไม่เป็นช่องว่าง
       box.querySelectorAll<HTMLElement>('[data-img]').forEach((el) => { el.style.backgroundImage = `url(${img(el.dataset.img!)}.webp)`; el.style.backgroundImage = face(el.dataset.img!); });
@@ -133,7 +133,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       for (const [sel, w] of want) sec.querySelectorAll(`${sel} picture`).forEach((p) => {
         p.querySelectorAll<HTMLSourceElement | HTMLImageElement>('source, img').forEach((e) => (e.sizes = `${Math.ceil(w)}px`));
       });
-      stage.style.setProperty('--mask', `url(${img('blister@3x')}.webp)`);
+      stage.style.setProperty('--mask', `url(${img('blister-y@3x')}.webp)`);
     };
 
     const put = (el: HTMLElement, w: number, x: number, y: number, s: number, r: number, o: number) => {

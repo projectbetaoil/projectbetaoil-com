@@ -19,6 +19,7 @@ const ASSETS = [
   ['right.webp', 'unbox', 'box-right', 56],
   ['top.webp', 'unbox', 'box-top', 480],
   ['bottom.webp', 'unbox', 'box-bottom', 480],
+  // หมายเหตุ: เว็บใช้ blister-y / gel* (สีเม็ดเหลืองนวลตามเม็ดจริง เรนเดอร์จากโมเดลเม็ด beta-oil-capsule-3d) ไม่ได้ใช้ blister / softgel* ที่สร้างจากรายการนี้แล้ว
   ['blister.webp', 'unbox', 'blister', 380],
   ['blister-empty.webp', 'unbox', 'blister-empty', 380],
   ['capsule-hi.webp', 'unbox', 'softgel', 380],
