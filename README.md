@@ -34,31 +34,40 @@ npm run build    # สร้างเว็บจริงไว้ในโฟ�
 ```
 src/
 ├─ pages/                 หน้าเว็บ 1 ไฟล์ = 1 URL (เช่น pages/faq.astro = /faq/)
-│  └─ index.astro         หน้าแรก: รายการส่วนต่างๆ เรียงจากบนลงล่าง
-├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า
-│  ├─ sections/design/    ฉากเลื่อนจอจากทีมดีไซน์ (แกะกล่อง เรื่องเล่า วงล้อสารสกัด เส้นเลือด เช็กของแท้) ดูรวมที่ /lab/design/
-│  ├─ sections/home/      ส่วนต่างๆ ของหน้าแรก (1 ไฟล์ = 1 ส่วนในดีไซน์)
-│  │   Hero · Oils · Shop · ReviewGlobe · Articles · Faq
-│  │   BodyMap · MoreProducts (ซ่อนอยู่ จะแสดงเองเมื่อมีข้อมูล)
+│  ├─ index.astro         หน้าแรก: รายการส่วนต่างๆ เรียงจากบนลงล่าง
+│  └─ lab/                หน้าทดสอบสำหรับทีม (ไม่ขึ้น Google): /lab/design/ /lab/hero/ /lab/3d/
+├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
+│  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
+│  │   Hero · UnboxScene · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
+│  │   ProductFacts · ReviewGlobe · Shop · Articles · Faq
+│  │   BodyMap · MoreProducts (ซ่อนอยู่ จะแสดงเองเมื่อมีข้อมูล) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
+│  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)
 │  ├─ layout/             โครงหน้า: Page (หน้าเนื้อหาทั่วไป) · Breadcrumbs · ChatSlot (ปุ่มแชต)
 │  ├─ ui/                 ชิ้นเล็กใช้ซ้ำ: Pic (รูป avif/webp) · Disclaimer (คำเตือนผลิตภัณฑ์)
 │  ├─ product/            Product3D (โมเดล 3D หมุนได้)
 │  └─ seo/                JsonLd (ข้อมูลโครงสร้างให้ Google/AI)
+├─ scenes/                โค้ดวาดภาพเคลื่อนไหว (Three.js / แผนที่) โหลดทีหลังเมื่อเลื่อนใกล้ถึงเท่านั้น
+│                         heroBox · capsuleBurst (ฉากแกะกล่อง) · bloodScene · bloodFlat · bloodPlaque (ฉากเส้นเลือด)
+│                         oilBox (ฉากน้ำมัน /lab/hero/) · reviewGlobe (ลูกโลกรีวิว)
 ├─ layouts/Base.astro     หัวเว็บ เมนู ท้ายเว็บ meta/SEO ที่ทุกหน้าใช้ร่วมกัน
 ├─ data/                  ข้อมูลทั้งหมด แก้ที่นี่ที่เดียว ทุกหน้าเปลี่ยนตาม
 │  ├─ site.ts             ชื่อร้าน ราคา เลข อย. ช่องทางติดต่อ เมนู
 │  ├─ ingredients.ts      ส่วนผสมต่อเม็ด
 │  ├─ faq.ts              คำถามที่พบบ่อย
-│  ├─ home.ts             ตัวเลขรีวิว ภาพร่างกาย สินค้าอื่น
+│  ├─ home.ts             ภาพหลัก/วิดีโอเปิดหน้า ภาพร่างกาย สินค้าอื่น
 │  ├─ authors.ts          ผู้เขียน/ผู้ตรวจบทความ
 │  ├─ models.ts           รายการโมเดล 3D
-│  └─ design.ts           ข้อความของฉากจากทีมดีไซน์
+│  ├─ design.ts           ข้อความของฉากจากทีมดีไซน์
+│  └─ reviewGlobe.ts/.json  รายชื่อและเรื่องเล่าบนลูกโลกรีวิว
 ├─ content/articles/      บทความ (ไฟล์ .md)
-├─ lib/cart.ts            ตะกร้าสินค้า (เก็บในเครื่องลูกค้า)
+├─ lib/                   ตัวช่วยใช้ร่วม: cart.ts (ตะกร้าในเครื่องลูกค้า) · articles.ts (บทความ) · motion.ts (โหลด GSAP)
+│                         inline-scripts.mjs (สคริปต์ฝังหน้า + hash ให้ CSP)
 └─ styles/                global.css (สไตล์ทั้งเว็บ) · tokens.css (สร้างอัตโนมัติจาก design/tokens.json)
 public/                   รูป โลโก้ โมเดล 3D (ไฟล์ในนี้เข้าถึงได้ตรงๆ เช่น /images/d/hero.webp)
 │  └─ images/design/      รูปจากทีมดีไซน์ แยกหมวด unbox · oils · ingredients · genuine · story · flow (สร้างด้วย npm run design-assets)
 design-reference/         ไฟล์ต้นแบบของทีมดีไซน์ (ห้ามแก้ ไม่ขึ้นเว็บ) ดู design-reference/README.md
+scripts/                  สคริปต์ช่วยงาน (ตัดรูปจากดีไซน์ บีบโมเดล 3D สร้าง tokens.css) รันผ่าน npm run …
+docs/                     เอกสารส่งต่องานดีไซน์ · previews/ ภาพหน้าจอตัวอย่าง
 ```
 
 import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pic from '@/components/ui/Pic.astro'` ย้ายไฟล์แล้วไม่ต้องนับ `../../`
@@ -68,7 +77,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | อยากแก้ | ไปที่ |
 |---|---|
 | ราคา โปร ชุดกล่อง เลข อย. ชื่อร้าน เบอร์/LINE | `src/data/site.ts` |
-| ข้อความในส่วนใดส่วนหนึ่งของหน้าแรก | `src/components/sections/home/<ชื่อส่วน>.astro` |
+| ข้อความในส่วนใดส่วนหนึ่งของหน้าแรก | `src/components/home/<ชื่อส่วน>.astro` (ข้อความฉากจากทีมดีไซน์อยู่ที่ `src/data/design.ts`) |
 | สลับลำดับ / ซ่อน / เพิ่มส่วนในหน้าแรก | `src/pages/index.astro` |
 | สีหลัก ฟอนต์ ขนาด | `design/tokens.json` (แล้วรัน `npm run tokens`) หรือ `src/styles/global.css` |
 | เมนูบน/ลิงก์ท้ายเว็บ | `nav`, `footerLinks` ใน `src/data/site.ts` |
@@ -79,7 +88,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 | ข้อความในฉากจากทีมดีไซน์ | `src/data/design.ts` |
 | ลูกโลกรีวิว (รายชื่อ เรื่องเล่า รูป สวิตช์ซ่อนเรื่องโรค) | `src/data/reviewGlobe.json` + `src/data/reviewGlobe.ts` · รูปใน `public/images/reviews/` |
 
-**เพิ่มส่วนใหม่ในหน้าแรก**: สร้างไฟล์ `src/components/sections/home/ชื่อใหม่.astro` แล้วเพิ่ม `import` กับ `<ชื่อใหม่ />` ใน `src/pages/index.astro`
+**เพิ่มส่วนใหม่ในหน้าแรก**: สร้างไฟล์ `src/components/home/ชื่อใหม่.astro` แล้วเพิ่ม `import` กับ `<ชื่อใหม่ />` ใน `src/pages/index.astro`
 หน้าตาไฟล์ `.astro` คือ ส่วนบนระหว่าง `---` เป็นโค้ด TypeScript ตรงกลางเป็น HTML ส่วนล่าง `<style>` เป็น CSS ที่มีผลเฉพาะไฟล์นั้น
 
 ## ทำไมใช้ Astro ไม่ใช่ React ล้วน
@@ -92,7 +101,7 @@ import ทุกที่ใช้ `@/` แทน `src/` เช่น `import Pi
 - `src/components/product/Product3D.astro`: ภาพนิ่งก่อน → โหลด model-viewer เมื่อเลื่อนถึง → เฟดเป็น 3D
 - เครื่องประหยัดดาต้า / เน็ต 2G-3G / RAM ≤ 2 GB: ค้างภาพนิ่ง มีปุ่มให้กดโหลดเอง
 - บีบไฟล์โมเดลใหม่ก่อนใช้: `npx @gltf-transform/cli optimize bottle.glb public/models/bottle.glb --texture-compress webp`
-- ฉาก "น้ำมันก่อตัวเป็นกล่อง" (หน้าแรก): `src/components/three/oilBox.ts` ใช้ Three.js ล้วน วาดกล่องจาก `public/models/betaoil-box.glb` และน้ำมันด้วย shader
+- ฉาก "น้ำมันก่อตัวเป็นกล่อง" (หน้าแรก): `src/scenes/oilBox.ts` ใช้ Three.js ล้วน วาดกล่องจาก `public/models/betaoil-box.glb` และน้ำมันด้วย shader
   - โหลดเมื่อผู้ใช้เลื่อนเข้าฉากแล้ว และเฉพาะเครื่องที่มี WebGL2 + RAM ≥ 4 GB ที่เหลือใช้กล่อง CSS ใน `Oils.astro` (หน้าตาใกล้กัน)
   - ได้โมเดลจากทีมดีไซน์: บีบด้วย `npm run model -- <ไฟล์.glb> betaoil-box` แล้ววางทับไฟล์เดิม ขนาดกล่องโค้ดอ่านจากโมเดลเอง ไม่ต้องแก้โค้ด
   - Three.js ใช้เวอร์ชัน 0.183 ให้ตรงกับ model-viewer (ใช้ไฟล์ร่วมกัน ไม่โหลดซ้ำ)

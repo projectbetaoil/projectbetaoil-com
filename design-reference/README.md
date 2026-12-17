@@ -8,7 +8,7 @@
 
 ## ต้นแบบ → คอมโพเนนต์บนเว็บ
 
-ทุกฉากแปลงเป็นคอมโพเนนต์ Astro ใน `src/components/sections/design/` ข้อความอยู่ที่ `src/data/design.ts` ดูรวมทุกฉากได้ที่ `/lab/design/`
+ทุกฉากแปลงเป็นคอมโพเนนต์ Astro ใน `src/components/home/` ข้อความอยู่ที่ `src/data/design.ts` ดูรวมทุกฉากได้ที่ `/lab/design/`
 
 | ส่วนในต้นแบบ | คอมโพเนนต์ | หมายเหตุ |
 |---|---|---|
@@ -54,4 +54,4 @@ lay-capl, lay-capr, lay-oil1–3, swirl-a/b/c, pour, pour-closed, oil-splash-v1,
 
 - `beta-oil-box-3d/` กล่องหมุนได้ · `beta-oil-box-blister-3d/` กล่อง + แผง + ฟองส่วนผสม · `beta-oil-blister-3d/` แผง 10 เม็ด (มีลายนูน/ฟอยล์) · `beta-oil-capsule-3d/` เม็ดเดี่ยว
 - `box-faces/` ลายพิมพ์กล่อง 6 ด้านขนาดเต็ม (ดึงออกมาจากไฟล์ด้านบน) เป็นต้นทางของกล่อง 3D ในฉากแกะกล่อง
-  สร้างภาพผิวขึ้นเว็บใหม่: `python3 scripts/box3d_textures.py` → `public/images/design/box3d/` (โค้ดกล่อง: `src/components/three/heroBox.ts`)
+  สร้างภาพผิวขึ้นเว็บใหม่: `python3 scripts/box3d_textures.py` → `public/images/design/box3d/` (โค้ดกล่อง: `src/scenes/heroBox.ts`)

@@ -1,0 +1,12 @@
+# ตั้งค่าการจัดรูปแบบโค้ดให้เหมือนกันทุกไฟล์ (VS Code อ่านได้เมื่อติดตั้งส่วนเสริม EditorConfig)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
