@@ -88,6 +88,9 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     let inner: HTMLElement, flap: HTMLElement, flapAt = '';
     // กล่อง 3D จริง (src/components/three/heroBox.ts) โหลดตอนเครื่องว่าง แล้วสลับแทนกล่อง CSS · ถ้าเครื่องไม่ไหว/โหลดไม่ได้ ใช้กล่อง CSS ต่อ
     let gl: Awaited<ReturnType<typeof import('@/components/three/heroBox').createHeroBox>> | null = null;
+    // ช็อตเม็ดแตก น้ำมันพุ่ง แบบ 3D (src/components/three/capsuleBurst.ts) แทนรูปเม็ด/ซีกเม็ด/น้ำมันพุ่ง/หยด · เครื่องไม่ไหวใช้รูปเดิม
+    let burst: Awaited<ReturnType<typeof import('@/components/three/capsuleBurst').createCapsuleBurst>> | null = null;
+    let burstWait: (() => void) | null = null;
     const build = () => {
       vw = stage.clientWidth; vh = stage.clientHeight; phone = vw < 720;
       W = Math.min(vw * (phone ? 0.78 : 0.4), 480, vh * 0.6); H = W * 1181 / 1654; const D = W * 194 / 1654;
@@ -103,6 +106,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       box.querySelectorAll<HTMLElement>('[data-img]').forEach((el) => { el.style.backgroundImage = `url(${img(el.dataset.img!)}.webp)`; el.style.backgroundImage = face(el.dataset.img!); });
       flap = box.querySelector<HTMLElement>('[data-f=right]')!; flapAt = `rotateY(90deg) translateZ(${W / 2}px)`;
       gl?.resize(vw, vh, W);
+      burst?.resize(vw, vh);
     };
     // sizes = ความกว้างที่วาดจริง เบราว์เซอร์เลือกไฟล์ 1x/@3x ที่พอดีจอเอง (ตัวรูปโหลดเองแบบ lazy)
     let loaded = false;
@@ -139,6 +143,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
     const draw = (t: number) => {
       const p = S.p;
+      if (burstWait && (p < 0.43 || p > 0.9)) { const f = burstWait; burstWait = null; f(); return; }
       const seg = (a: number, b: number) => { const v = clamp((p - a) / (b - a)); return v * v * (3 - 2 * v); };
       const wave = (f: number, n = 0) => Math.sin(t / f + n);
       const face_ = seg(0.07, 0.15), rise = seg(0.16, 0.28), front = seg(0.29, 0.39), pick = seg(0.44, 0.56), shake = seg(0.565, 0.62), crack = seg(0.62, 0.76), fly = seg(0.69, 0.85);
@@ -187,10 +192,14 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       put(cap, cw, cx, cy, cs * (1 + shake * 0.08), crot, p > 0.442 && p < 0.624 ? 1 : 0);
       // 4) เม็ดแตกเป็นสองซีก น้ำมันพุ่ง
       const open = 1 - Math.pow(1 - crack, 3);
+      const hs: [number, number, number, number, number][] = [];
       halves.forEach((el, i) => {
         const side = i ? 1 : -1, w = cw * 0.5, x0 = side * (cw - w) / 2, away = open * big * (phone ? 0.42 : 0.62) + fly * vw * 0.45;
-        put(el, w, x0 * Math.cos(-0.21) + side * away, x0 * Math.sin(-0.21) - side * away * 0.22 + fly * vh * 0.1 + wave(600, i * 2) * 6 * open, 1.08 - fly * 0.3, -12 + side * open * 28 + side * fly * 80, p >= 0.624 ? 1 - seg(0.78, 0.85) : 0);
-        if (fin) el.style.opacity = '0';
+        const hx = x0 * Math.cos(-0.21) + side * away, hy = x0 * Math.sin(-0.21) - side * away * 0.22 + fly * vh * 0.1 + wave(600, i * 2) * 6 * open;
+        const hsc = 1.08 - fly * 0.3, hr = -12 + side * open * 28 + side * fly * 80, ho = p >= 0.624 && !fin ? 1 - seg(0.78, 0.85) : 0;
+        put(el, w, hx, hy, hsc, hr, ho);
+        hs.push([hx, hy, hsc * 1.04, hr, ho]);
+        if (fin || burst) el.style.opacity = '0';
       });
       const sp = clamp((p - 0.62) / 0.16), spo = 1 - Math.pow(1 - sp, 2);
       put(splash, Math.min(vw * (phone ? 1.15 : 0.6), vh * 0.85, 760), 0, 0, mix(0.2, 1, spo) + fly * 0.25, spo * 10 + fly * 25, clamp(sp * 6) * (1 - seg(0.72, 0.83)));
@@ -201,6 +210,14 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         d.style.transform = `translate(${Math.cos(an) * r - size / 2}px,${Math.sin(an) * r + go * go * vh * 0.45 * (0.5 + rnd(i + 7)) + wave(500, i) * 3}px) rotate(${(an - 1.571) * (1 - go)}rad)`;
         d.style.opacity = String(go > 0 ? clamp((1 - go) * 2.2) : 0);
       });
+      if (burst) {   // 3D แทนรูป: ซ่อนรูปเม็ด (ยกเว้นภาพปิด) น้ำมันพุ่ง หยด
+        const live = p > 0.43 && p < 0.9 && !fin;
+        burst.show(live);
+        if (live) burst.render({ t, vh, cap: [cx, cy, cw * cs * (1 + shake * 0.08), crot, p > 0.442 && p < 0.624 ? 1 : 0], lift: pick, halves: hs, open, big,
+          sp: clamp((p - 0.62) / 0.2), go, reach, dark: +dark.style.opacity || 0 });
+        if (!fin) cap.style.opacity = '0';
+        splash.style.opacity = '0'; drops.forEach((d) => (d.style.opacity = '0'));
+      }
       if (fin) { // ซอฟต์เจลสองเม็ดในภาพปิด
         const c = Math.min(vw * 0.2, 130);
         put(cap, c, mix(vw, phone ? vw * 0.25 : W * 0.55, fin), vh * (phone ? 0.18 : 0.2) + wave(800) * 7, 1, -24, 1);
@@ -238,6 +255,21 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       if (e.isIntersecting) raf = requestAnimationFrame(loop);
     }).observe(sec);
     build(); hydrate(); draw(0);
+    // ช็อตเม็ดแตก 3D โหลดพร้อมกล่อง (ไม่ต่อคิว) · ถ้าพร้อมตอนผู้ใช้ดูช็อตนี้อยู่ รอให้เลื่อนพ้นช็อตก่อนค่อยสลับ (ไม่เปลี่ยนภาพกลางฉาก)
+    (async () => {
+      try {
+        const { hasWebGL2 } = await import('@/components/three/heroBox');
+        if (!hasWebGL2()) return;
+        const { createCapsuleBurst } = await import('@/components/three/capsuleBurst');
+        const b = await createCapsuleBurst(stage, { phone });
+        b.resize(vw, vh);
+        const on = () => { burst = b; stage.dataset.burst = '1'; draw(performance.now()); };
+        if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on();
+        const back = () => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; };
+        b.onContextLost(back);
+        b.onTooSlow(() => { back(); b.destroy(); });
+      } catch { /* โหลดไม่ได้ ใช้รูปเดิมต่อ */ }
+    })();
     // โหลดกล่อง 3D ทันทีที่สคริปต์ทำงาน (ไม่รอหน้าโหลดเสร็จ) ถ้าพลาด (เน็ตสะดุด) ลองใหม่อีก 2 ครั้ง
     // ใช้กล่อง CSS แค่ระหว่างรอ หรือเครื่องที่ไม่มี WebGL2 จริงๆ เท่านั้น
     const startGL = async (tries = 3) => {
