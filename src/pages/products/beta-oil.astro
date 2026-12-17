@@ -36,11 +36,16 @@ const productLd = {
 ---
 <Base title={t('BetaOil ซอฟต์เจลน้ำมันพืชผสมสารสกัดจากข้าว ราคาและส่วนผสม', 'BetaOil plant oil softgels with rice extract: price and ingredients')} description={t('ข้อมูล BetaOil ครบในหน้าเดียว: ส่วนผสมต่อเม็ด เลขสารบบอาหาร วิธีรับประทาน คำเตือน และสั่งซื้อออนไลน์', 'Everything about BetaOil on one page: ingredients per softgel, Thai FDA number, how to take it, warnings and online ordering.')} type="product" hideBuyBar hideChat>
   <JsonLd slot="head" data={productLd} />
-  <div class="wrap"><Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} /></div>
+  <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} /></div>
   <ProductHero />
   <div class="wrap">
     <ProductDetails />
     <ProductMore />
   </div>
 </Base>
+
+<style>
+  /* มือถือ: ซ่อนเส้นทางหน้า (ยังมีในข้อมูลให้ Google) เพื่อให้ภาพและการเลือกชุดขึ้นมาในจอแรก */
+  @media (max-width: 599px) { .pdp-crumbs { display: none; } }
+</style>
 
