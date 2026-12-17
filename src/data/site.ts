@@ -137,6 +137,7 @@ export const footerLinks = [
 
 // แชตบอตของทีม (ใส่ค่าเมื่อได้โค้ดฝังจากทีมแชตบอต)
 // load: 'click' = โหลดเมื่อกดปุ่ม (เร็วที่สุด) | 'interaction' = โหลดหลังผู้ใช้เริ่มเลื่อน/แตะ และเครื่องว่าง
+// ⚠ ความปลอดภัย: ต้องเพิ่มโดเมนของสคริปต์แชตใน security.csp ของ astro.config.mjs (script-src/connect-src/frame-src) ไม่งั้นเบราว์เซอร์จะบล็อก
 // ⚠ บอตต้องไม่ตอบว่าสินค้ารักษา/ป้องกันโรค (กฎโฆษณา อย.) ให้ทีมแชตบอตตั้งกติกานี้ไว้
 export const chat = {
   scriptUrl: null as string | null, // เช่น 'https://widget.example.com/embed.js'
