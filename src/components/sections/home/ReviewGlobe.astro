@@ -15,10 +15,11 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
     <div class="rg-poster" aria-hidden="true"><div class="rg-ball"></div></div>
     <div class="rg-title">
       <H id={`${id}-h`}>ดูแลมาแล้ว <b>ทั่วไทย</b></H>
-      <p>{reviewCases.length} เรื่องจริงจาก {provinces} จังหวัด · แตะที่รูป เพื่อฟังเรื่องของแต่ละคน</p>
+      <p>{reviewCases.length} เรื่องจริงจาก {provinces} จังหวัด<br>แตะที่รูป เพื่อฟังเรื่องของแต่ละคน<span class="t"> · ใช้ 2 นิ้วเลื่อนแผนที่</span></p>
       <div class="rg-chips" role="group" aria-label="เลือกดูตามกลุ่ม">
         {reviewFilters.map((g) => <button type="button" data-g={g} aria-pressed={g === ALL ? 'true' : 'false'}>{g}</button>)}
       </div>
+      <button type="button" class="rg-listbtn">☰ ดูเป็นรายชื่อทั้งหมด</button>
     </div>
     <div class="rg-card" hidden aria-live="polite"></div>
   </div>
@@ -59,6 +60,11 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
   .rg-chips button { font: 500 14px/1 var(--font-body); min-height: 38px; padding: 0 16px; border-radius: 99px; border: 1px solid #e0c78f; background: #fff; color: var(--color-brand); cursor: pointer; white-space: nowrap; flex: none; }
   .rg-chips button[aria-pressed='true'] { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
 
+  /* ปุ่มดูเป็นรายชื่อ (สำหรับคนที่ไม่ถนัดเลื่อนแผนที่) */
+  .rg-listbtn { pointer-events: auto; margin-top: 10px; min-height: 40px; padding: 0 18px; border-radius: 99px; border: 0; background: var(--color-brand); color: #fff; font: 500 14px/1 var(--font-body); box-shadow: 0 6px 18px rgb(59 35 20 / .25); cursor: pointer; }
+  .rg-title .t { display: none; }
+  @media (pointer: coarse) { .rg-title .t { display: inline; } }
+
   /* หมุดรูป (สร้างด้วย JS จึงต้อง :global) */
   .rg :global(.rg-pin) { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background: #fff center / cover; box-shadow: 0 0 0 2px var(--color-accent), 0 6px 16px rgb(90 67 20 / .33); cursor: pointer; padding: 0; }
   .rg :global(.rg-pin span) { position: absolute; right: -9px; top: -9px; min-width: 25px; height: 25px; border-radius: 99px; background: var(--color-price); color: #fff; font: 700 13px/21px var(--font-body); border: 2px solid #fff; padding: 0 4px; }
@@ -67,6 +73,10 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
   /* การ์ดสรุป */
   .rg-card { position: absolute; z-index: 5; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(430px, calc(100% - 24px)); max-height: calc(100% - 44px); overflow-y: auto; background: #fff; border-radius: 22px; box-shadow: 0 16px 50px rgb(90 67 20 / .25); }
   .rg-card[hidden] { display: none; }
+  .rg-card:not([hidden]) { animation: rg-up .28s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes rg-up { from { transform: translate(-50%, 24px); opacity: 0; } }
+  .rg :global(.rg-count em) { font-style: normal; opacity: .8; }
+  @media (pointer: fine) { .rg :global(.rg-count em) { display: none; } }
   .rg :global(.rg-ph) { position: relative; }
   .rg :global(.rg-ph img) { width: 100%; height: auto; object-fit: cover; display: block; background: var(--color-cream); }
   .rg :global(.rg-b) { padding: 14px 18px 18px; }
@@ -101,6 +111,15 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
   .rg-sb :global(blockquote) { margin: 24px 0 0; border-left: 4px solid var(--color-accent); padding: 6px 0 6px 14px; font-size: 19px; font-weight: 500; line-height: 1.55; }
   .rg-sb :global(.rg-note) { margin-top: 28px; font-size: 13px; line-height: 1.6; color: var(--color-muted); }
   :global(html:has(.rg-story[open])) { overflow: hidden; }
+  .rg-sb :global(.rg-lh) { position: sticky; top: 0; z-index: 1; background: #fffdf8; padding: 18px 70px 12px 20px; border-bottom: 1px solid var(--color-line); }
+  .rg-sb :global(.rg-lh h3) { margin: 0; font-size: 22px; }
+  .rg-sb :global(.rg-lh small) { font-size: 15px; font-weight: 400; color: var(--color-muted); }
+  .rg-sb :global(.rg-list) { display: grid; gap: 8px; padding: 12px 16px 40px; }
+  .rg-sb :global(.rg-list .rg-gi) { min-height: 72px; }
+  .rg-sb :global(.rg-gi b) { display: block; font-weight: 600; }
+  .rg-sb :global(.rg-gi i) { display: inline-block; margin-top: 3px; font-style: normal; font-size: 12px; background: var(--color-cream); border: 1px solid #ead7ab; border-radius: 99px; padding: 1px 9px; }
+  .rg-sb :global(.rg-list .rg-gi img) { width: 56px; height: 56px; object-fit: cover; }
+  .rg-sb :global(.rg-back) { position: sticky; top: 0; z-index: 1; display: block; width: 100%; text-align: left; min-height: 52px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--color-line); background: #fffdf8; color: var(--color-brand); font: 600 16px var(--font-body); cursor: pointer; }
 
   /* ปุ่มซูมของแผนที่ */
   .rg :global(.maplibregl-ctrl-group) { border-radius: 12px; box-shadow: 0 2px 10px rgb(0 0 0 / .12); }
@@ -119,7 +138,8 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
     .rg-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 0 4px 4px; margin-inline: -16px; padding-inline: 16px; }
     .rg-chips::-webkit-scrollbar { display: none; }
     .rg :global(.rg-pin) { width: 46px; height: 46px; }
-    .rg-card { bottom: 10px; }
+    .rg :global(.maplibregl-ctrl-group button) { width: 44px; height: 44px; }
+    .rg-card { bottom: 10px; max-height: min(calc(100% - 20px), calc(100svh - 250px)); }
     .rg :global(.rg-hl) { font-size: 15px; }
     .rg-card :global(.rg-ph img) { max-height: 34svh; }
     .rg-ball { margin-top: 140px; }

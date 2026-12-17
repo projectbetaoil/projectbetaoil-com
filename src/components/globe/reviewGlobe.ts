@@ -116,7 +116,7 @@ export function mountReviewGlobe(root: HTMLElement) {
     const c = open[idx];
     const many = open.length > 1;
     card.innerHTML = `<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" style="${imgStyle(c)}" alt="${esc(c.name)}" decoding="async">
-      ${many ? `<span class="rg-count">${idx + 1} / ${open.length}</span><button type="button" class="rg-nav p" aria-label="คนก่อนหน้า">‹</button><button type="button" class="rg-nav n" aria-label="คนถัดไป">›</button>` : ''}
+      ${many ? `<span class="rg-count">${idx + 1} / ${open.length}<em> · ปัดเพื่อดูคนถัดไป</em></span><button type="button" class="rg-nav p" aria-label="คนก่อนหน้า">‹</button><button type="button" class="rg-nav n" aria-label="คนถัดไป">›</button>` : ''}
       <button type="button" class="rg-x" aria-label="ปิด">×</button></div>
       <div class="rg-b">${SHOW_HEALTH_STORIES && c.condition ? `<span class="rg-sym">${esc(c.condition)}</span>` : ''}<h3>${esc(c.name)}</h3>
       <div class="rg-where">${c.age ? esc(c.age) + ' ปี · ' : ''}จ.${esc(c.province)}</div>
@@ -126,21 +126,58 @@ export function mountReviewGlobe(root: HTMLElement) {
     card.hidden = false;
     // มือถือ: ถ้าการ์ดล้นจอ (โดนแถบปุ่มล่างบัง) เลื่อนหน้าให้เห็นการ์ดเต็มๆ
     if (first) requestAnimationFrame(() => {
-      const r = card.getBoundingClientRect(), bar = 150, top = 90;
+      const r = card.getBoundingClientRect(), bar = 150, top = (document.querySelector<HTMLElement>('header.site')?.offsetHeight ?? 60) + 10;
       const dy = r.bottom > innerHeight - bar ? Math.min(r.bottom - (innerHeight - bar), r.top - top) : 0;
       if (dy > 0) scrollBy({ top: dy, behavior: still ? 'auto' : 'smooth' });
     });
     card.querySelector<HTMLButtonElement>('.rg-x')!.onclick = hideCard;
-    card.querySelectorAll<HTMLButtonElement>('.rg-nav').forEach((n) => (n.onclick = () => { idx = (idx + (n.classList.contains('n') ? 1 : open.length - 1)) % open.length; show(); }));
+    card.querySelectorAll<HTMLButtonElement>('.rg-nav').forEach((n) => (n.onclick = () => step(n.classList.contains('n') ? 1 : -1)));
     const go = card.querySelector<HTMLButtonElement>('.rg-go');
     if (go) go.onclick = () => openStory(c);
     // ดึงรูปคนถัดไปไว้ก่อน กดถัดไปแล้วขึ้นทันที
     if (many) new Image().src = `${IMG}${open[(idx + 1) % open.length].id}.webp`;
   }
   function hideCard() { card.hidden = true; }
+  const step = (d: number) => { if (open.length > 1) { idx = (idx + d + open.length) % open.length; show(); } };
 
-  function openStory(c: ReviewCase) {
-    story.querySelector('.rg-sb')!.innerHTML = `<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" alt="${esc(c.name)}" decoding="async"></div>
+  // มือถือ: ปัดการ์ดซ้าย-ขวาเพื่อเปลี่ยนคน ปัดลงเพื่อปิด
+  let sx = 0, sy = 0;
+  card.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  card.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
+    else if (dy > 70 && Math.abs(dy) > Math.abs(dx) * 1.3 && card.scrollTop <= 0) hideCard();
+  }, { passive: true });
+
+  // หน้าต่างเรื่องเต็ม / รายชื่อ ใช้กล่องเดียวกัน · ปุ่มย้อนกลับของมือถือ = ปิด (หรือกลับไปรายชื่อ) ไม่หลุดออกจากหน้า
+  const sb = story.querySelector<HTMLElement>('.rg-sb')!;
+  const push = (v: string) => history.pushState({ rg: v }, '');
+  function openDialog() { if (!story.open) story.showModal(); sb.scrollTop = 0; }
+  let viaList = false;
+  function closeDialog() {
+    const st = history.state?.rg, n = st === 'story' && viaList ? 2 : st ? 1 : 0;
+    if (n) history.go(-n); else story.close();
+  }
+  story.addEventListener('close', () => { viaList = false; });
+  addEventListener('popstate', (e) => {
+    const v = (e.state as { rg?: string } | null)?.rg;
+    if (v === 'list') renderList();
+    else if (story.open) story.close();
+  });
+  story.addEventListener('cancel', (e) => { e.preventDefault(); closeDialog(); }); // ปุ่ม Esc
+
+  function renderList() {
+    const l = list();
+    sb.innerHTML = `<div class="rg-lh"><h3>${group === ALL ? 'ทั้งหมด' : esc(group)} <small>${l.length} คน</small></h3></div>
+      <div class="rg-list">${l.map((c) => `<button type="button" class="rg-gi" data-id="${c.id}"><img src="${IMG}pin/${c.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async"><span><b>${esc(c.name)}</b><small>${c.age ? esc(c.age) + ' ปี · ' : ''}จ.${esc(c.province)}</small>${SHOW_HEALTH_STORIES && c.condition ? `<i>${esc(c.condition)}</i>` : ''}</span></button>`).join('')}</div>`;
+    sb.querySelectorAll<HTMLButtonElement>('.rg-gi').forEach((b) => (b.onclick = () => openStory(reviewCases.find((c) => c.id === b.dataset.id)!, true)));
+    openDialog();
+  }
+  function openList() { viaList = true; push('list'); renderList(); }
+
+  function openStory(c: ReviewCase, fromList = false) {
+    push('story');
+    sb.innerHTML = `${fromList ? '<button type="button" class="rg-back">‹ กลับไปรายชื่อ</button>' : ''}<div class="rg-ph"><img src="${IMG}${c.id}.webp" width="${c.w || 760}" height="${c.h || 507}" alt="${esc(c.name)}" decoding="async"></div>
       <div class="rg-b">${c.condition ? `<span class="rg-sym">${esc(c.condition)}</span>` : ''}<h3>${esc(c.headline || c.name)}</h3>
       ${c.tags?.length ? `<div class="rg-tags">${c.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` : ''}
       <div class="rg-facts"><div><small>ชื่อ</small>${esc(c.name)}</div><div><small>จังหวัด</small>${esc(c.province)}</div>
@@ -149,12 +186,13 @@ export function mountReviewGlobe(root: HTMLElement) {
       ${c.after ? `<h4>ตอนนี้เป็นยังไงบ้าง</h4><p>${esc(c.after)}</p>` : ''}
       ${c.quote ? `<blockquote>“${esc(c.quote)}”</blockquote>` : ''}
       <p class="rg-note">${esc(reviewNote)}</p></div>`;
-    story.showModal();
-    story.querySelector('.rg-sb')!.scrollTop = 0;
+    sb.querySelector<HTMLButtonElement>('.rg-back')?.addEventListener('click', () => history.back());
+    openDialog();
   }
   function bindCommon(onFilter: () => void) {
-    story.querySelector<HTMLButtonElement>('.rg-sx')!.onclick = () => story.close();
-    story.addEventListener('click', (e) => { if (e.target === story) story.close(); }); // แตะพื้นที่มืดด้านนอกเพื่อปิด
+    story.querySelector<HTMLButtonElement>('.rg-sx')!.onclick = closeDialog;
+    story.addEventListener('click', (e) => { if (e.target === story) closeDialog(); }); // แตะพื้นที่มืดด้านนอกเพื่อปิด
+    root.querySelector<HTMLButtonElement>('.rg-listbtn')!.onclick = openList;
     chips.forEach((b) => b.addEventListener('click', () => {
       group = b.dataset.g!;
       chips.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
