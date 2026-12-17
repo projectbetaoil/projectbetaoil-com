@@ -28,6 +28,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       <canvas class="c2" aria-hidden="true"></canvas>
       <canvas class="c3" aria-hidden="true"></canvas>
       <div class="ring" aria-hidden="true" hidden><span class="rl"></span></div>
+      <div class="ring hov" aria-hidden="true" hidden><span class="rl hl"></span></div>
       <p class="scale">{bloodIntro.scale}</p>
     </div>
 
@@ -177,10 +178,11 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       if (e.isIntersecting && !booted) { booted = true; boot(); }
     }, { rootMargin: '60% 0px' }).observe(band);
     // ชี้ให้รู้ว่าแตะได้ (ทุกครั้งที่เปิดหน้า): ฉากเข้าจอแล้วผู้ใช้ยังไม่แตะ → เลือกให้เอง แล้วสลับไปทีละชนิด
-    // เม็ดเลือดแดง → HDL → ไตรกลีเซอไรด์ (ตัวละ ~2 วินาที) → LDL ปิดท้าย (ค้างนานกว่า ให้เห็นคราบพอก แล้วคราบหายตอนวนกลับ)
+    // เม็ดเลือดแดง → LDL ไขมันเลว (ค้างนานกว่า ให้เห็นคราบพอก ช่องเลือดแคบ = จุดที่ดึงความสนใจ) → ไตรกลีเซอไรด์ → HDL ไขมันดี ปิดท้าย
+    // (จบด้วยเรื่องดี ก่อนไปส่วนสินค้า) · ลำดับปุ่มเรียงตาม bloodInfo ใน src/data/design.ts ให้ตรงกัน
     // วนไปเรื่อยๆ จนกว่าผู้ใช้จะแตะเอง
     // เลื่อนจอเร็ว (ลูกค้าส่วนใหญ่) = เริ่มทันทีตั้งแต่ฉากโผล่มาราว 30% · เลื่อนช้า = รอฉากเข้าจอครึ่งหนึ่ง แล้วรออีกนิด
-    const TOUR: Mode[] = ['rbc', 'hdl', 'tg', 'ldl'];
+    const TOUR: Mode[] = ['rbc', 'ldl', 'tg', 'hdl'];
     let tourAt = -1, tourT = 0, inView = false;
     let lastY = scrollY, lastT = performance.now(), speed = 0; // px ต่อ ms
     addEventListener('scroll', () => {
@@ -194,7 +196,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     };
     const tourStep = () => {
       clearTimeout(tourT);
-      if (!auto || !inView || hovering) return;
+      if (!auto || !inView) return;
       const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
       if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
       tourAt++; set(m, q.idx);
@@ -222,9 +224,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const stopTour = () => { if (auto) setAuto(false); const k = TOUR.indexOf(mode); if (k >= 0) tourAt = k; };
     band.addEventListener('click', (e) => { if (scene?.pick(e.clientX, e.clientY)) stopTour(); });
     tabs.forEach((t) => t.addEventListener('click', stopTour));
-    // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ (ยังไม่เปิดการ์ด ต้องคลิกก่อน) และพักการสลับอัตโนมัติไว้ระหว่างชี้
+    // คอม (เมาส์): ดูด้านล่าง ชี้แค่ขึ้นวงประ คลิกถึงเลือก
     // คลิกยังเลือกค้างไว้เหมือนเดิม · ตรวจตำแหน่งเมาส์อย่างมากเฟรมละครั้ง (เบา) · มือถือไม่มีผล
-    let hovering = false, reading = false;
+    let reading = false;
     // มือถือ: ภาพเส้นเลือดค้างอยู่บนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → ยังสลับเองต่อ (เป็นคำใบ้) แต่ช้าลง ให้อ่านทัน
     // (นับว่า "อ่าน" เมื่อเลื่อนเลยหัวฉากไป ~60px)
     // ปุ่ม "ปรึกษาผู้เชี่ยวชาญ" ที่ลอยมุมขวาล่างหลบไปตอนการ์ดอยู่บนจอ ไม่ให้บังข้อความ
@@ -249,29 +251,31 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       document.documentElement.classList.toggle('flow-read', e.isIntersecting && stickMq.matches);
     }).observe(info);
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      // ชี้ = ไฮไลต์อนุภาค + วงแหวนป้ายชื่อเท่านั้น (ไม่เปลี่ยนการ์ด/ปุ่ม) · คลิกถึงจะเปิดข้อมูล (ผ่าน set() ตอน click)
-      let hx = 0, hy = 0, queued = false, hk = '';
-      const unpreview = () => { if (!hk) return; hk = ''; scene?.setMode(mode); rl.textContent = names[mode] ?? ''; };
+      // ชี้ = แค่วงประบางๆ + ชื่อ รอบอนุภาคที่ชี้ (ตามตัวไปขณะไหล) · ไม่เปลี่ยนภาพ ไม่เปลี่ยนการ์ด ไม่หยุดเล่นอัตโนมัติ
+      // คลิกถึงจะเลือกจริง (set() ตอน click) · ตรวจทุกเฟรมเฉพาะตอนเมาส์อยู่บนภาพ (ฉายจุดกลางอนุภาค ~60 ตัว เบา)
+      const hov = band.querySelector<HTMLElement>('.hov')!, hl = hov.querySelector<HTMLElement>('.hl')!;
+      let hx = 0, hy = 0, inside = false, raf = 0;
       const check = () => {
-        queued = false;
-        const hit = scene?.pick(hx, hy);
+        raf = 0;
+        if (!inside || !scene) return;
+        const hit = scene.pick(hx, hy);
+        const q = hit ? scene.points().find((p) => p.mode === hit.mode && p.idx === hit.idx) : null;
         band.style.cursor = hit ? 'pointer' : '';
-        if (!hit) { unpreview(); return; }
-        hovering = true; clearTimeout(tourT); tick();
-        const k = hit.mode + hit.idx;
-        if (k !== hk) { hk = k; scene?.setMode(hit.mode, hit.idx); rl.textContent = names[hit.mode] ?? ''; }
+        hov.hidden = !q;
+        if (q) {
+          const d = Math.max(30, q.r * 2.3);
+          hov.style.cssText = `width:${d}px;height:${d}px;transform:translate3d(${q.x - d / 2}px,${q.y - d / 2}px,0)`;
+          hl.textContent = names[q.mode] ?? '';
+        }
+        raf = requestAnimationFrame(check);
       };
-      band.addEventListener('click', () => { hk = ''; }); // คลิกแล้ว set() เลือกจริง ไม่ต้องคืนค่าตอนเลื่อนเมาส์ออก
       band.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
-        hx = e.clientX; hy = e.clientY;
-        if (!queued) { queued = true; requestAnimationFrame(check); }
+        hx = e.clientX; hy = e.clientY; inside = true;
+        if (!raf) raf = requestAnimationFrame(check);
       });
-      band.addEventListener('pointerleave', () => {
-        band.style.cursor = ''; unpreview();
-        if (hovering && auto && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 1500); }
-        hovering = false;
-      });
+      band.addEventListener('pointerleave', () => { inside = false; cancelAnimationFrame(raf); raf = 0; hov.hidden = true; band.style.cursor = ''; });
+      band.addEventListener('click', () => { hov.hidden = true; });
     }
     new IntersectionObserver((es) => {
       const e = es[es.length - 1], r = e.intersectionRatio;
@@ -308,6 +312,10 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   /* วงแหวนป้ายชื่อที่ตามอนุภาคที่เลือก */
   .ring { position: absolute; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1.5px solid #fffc; box-shadow: 0 0 0 4px #ffffff14, 0 0 18px #ffd9a080; pointer-events: none; transition: width .25s, height .25s; }
   .ring[hidden] { display: none; }
+  /* วงตอนชี้เมาส์ (ยังไม่คลิก): ประบางกว่า ไม่เรืองแสง */
+  .hov { border: 1.5px dashed #ffffffb3; box-shadow: none; transition: none; }
+  .hov::before { background: #fff9; }
+  .hov .rl { background: #0007; font-weight: 600; }
   .ring::before { content: ''; position: absolute; left: 88%; top: 12%; width: 26px; height: 1px; background: #fffc; transform: rotate(-35deg); transform-origin: left; }
   .rl { position: absolute; left: calc(88% + 20px); top: -24px; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #0009; border: 1px solid #fff6; backdrop-filter: blur(6px); }
 
