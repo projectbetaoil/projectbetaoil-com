@@ -3,11 +3,12 @@
 // - HTML ส่วนหัว ปุ่มกรอง กล่องการ์ด อยู่ในหน้าเลย ส่วนแผนที่ (MapLibre ~230 KB gzip + ข้อมูลรีวิว) โหลดเมื่อเลื่อนใกล้ถึงหรือเครื่องว่าง
 // - แผนที่ใช้ข้อมูลในเว็บเราเองทั้งหมด ไม่เรียกเซิร์ฟเวอร์แผนที่ภายนอก
 // - ข้อมูลและสวิตช์ซ่อนเรื่องสุขภาพ: src/data/reviewGlobe.ts · ตัวแผนที่: src/components/globe/reviewGlobe.ts
-import { reviewFilters, reviewCases, ALL } from '@/data/reviewGlobe';
+import { reviewFilters, reviewCases, filterOf, ALL } from '@/data/reviewGlobe';
 interface Props { id?: string; heading?: 'h1' | 'h2' }
 const { id = 'reviews', heading = 'h2' } = Astro.props;
 const H = heading;
 const provinces = new Set(reviewCases.map((c) => c.province)).size;
+const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filter((c) => filterOf(c) === g).length);
 ---
 <section id={id} class="rg" data-rg data-v="2" aria-labelledby={`${id}-h`}>
   <div class="rg-stage">
@@ -28,9 +29,12 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
         <div class="rg-chips" role="group" aria-label="เลือกดูตามกลุ่ม">
           {reviewFilters.map((g) => <button type="button" data-g={g} aria-pressed={g === ALL ? 'true' : 'false'}>{g}</button>)}
         </div>
-        <label class="rg-selw"><span>กลุ่ม</span>
-          <select class="rg-sel" aria-label="เลือกดูตามกลุ่ม">{reviewFilters.map((g) => <option value={g}>{g}</option>)}</select>
-        </label>
+        <div class="rg-dd">
+          <button type="button" class="rg-ddb" aria-haspopup="listbox" aria-expanded="false" aria-label="เลือกดูตามกลุ่ม"><span class="k">กลุ่ม</span><span class="v">{ALL}</span><svg class="chev" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <ul class="rg-ddl" role="listbox" aria-label="เลือกดูตามกลุ่ม" hidden>
+            {reviewFilters.map((g) => <li role="option" tabindex="-1" data-g={g} aria-selected={g === ALL ? 'true' : 'false'}><span>{g}</span><small>{count(g)} คน</small><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></li>)}
+          </ul>
+        </div>
         <button type="button" class="rg-listbtn" aria-label="ดูเป็นรายชื่อทั้งหมด"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span>ดูเป็นรายชื่อ</span></button>
       </div>
     </div>
@@ -44,6 +48,35 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
 
 <script>
   // โหลดแผนที่เมื่อเลื่อนเข้าใกล้ (ประมาณ 1.5 จอก่อนถึง) เท่านั้น ไม่โหลดตอนเครื่องว่าง เพราะไฟล์ใหญ่ (~280 KB) และอยู่ท้ายหน้า
+  // เมนูเลือกกลุ่ม (แบบ 2): เปิด/ปิด เลือกด้วยนิ้ว เมาส์ หรือคีย์บอร์ด · เลือกแล้วส่งต่อให้ปุ่มกลุ่มเดิม (ที่ซ่อนไว้) ทำงาน
+  document.querySelectorAll<HTMLElement>('.rg-dd').forEach((dd) => {
+    const btn = dd.querySelector<HTMLButtonElement>('.rg-ddb')!, ul = dd.querySelector<HTMLUListElement>('.rg-ddl')!;
+    const opts = [...ul.querySelectorAll<HTMLLIElement>('[role=option]')];
+    const root = dd.closest<HTMLElement>('[data-rg]')!;
+    const set = (open: boolean) => {
+      btn.setAttribute('aria-expanded', String(open)); ul.hidden = !open;
+      if (open) (opts.find((o) => o.getAttribute('aria-selected') === 'true') ?? opts[0]).focus();
+    };
+    const pick = (o: HTMLLIElement) => {
+      const g = o.dataset.g!;
+      opts.forEach((x) => x.setAttribute('aria-selected', String(x === o)));
+      btn.querySelector('.v')!.textContent = g;
+      root.querySelector<HTMLButtonElement>(`.rg-chips button[data-g="${CSS.escape(g)}"]`)?.click();
+      set(false); btn.focus();
+    };
+    btn.addEventListener('click', () => set(ul.hidden));
+    opts.forEach((o) => o.addEventListener('click', () => pick(o)));
+    ul.addEventListener('keydown', (e) => {
+      const i = opts.indexOf(document.activeElement as HTMLLIElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); opts[Math.min(i + 1, opts.length - 1)].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); opts[Math.max(i - 1, 0)].focus(); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (i >= 0) pick(opts[i]); }
+      else if (e.key === 'Escape') { e.stopPropagation(); set(false); btn.focus(); }
+      else if (e.key === 'Tab') set(false);
+    });
+    document.addEventListener('pointerdown', (e) => { if (!ul.hidden && !dd.contains(e.target as Node)) set(false); });
+  });
+
   // เทียบหน้าตาส่วนหัว: ต่อท้ายลิงก์ด้วย ?rgv=1 ถึง 4 (ค่าเริ่มต้นตั้งที่ data-v ด้านบน)
   const v = new URLSearchParams(location.search).get('rgv');
   document.querySelectorAll<HTMLElement>('[data-rg]').forEach((root) => {
@@ -75,7 +108,6 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
   .rg-title b { color: var(--color-accent); }
   .rg-sub { margin: 4px 0 0; font-size: clamp(14px, 1.4vw, 17px); color: var(--color-muted); }
   .rg-stats { display: none; list-style: none; margin: 0; padding: 0; }
-  .rg-selw { display: none; }
   .rg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .rg-chips button { font: 500 14px/1 var(--font-body); min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--color-line); background: #fff; color: var(--color-ink); cursor: pointer; white-space: nowrap; flex: none; transition: background .15s, color .15s; }
   .rg-chips button[aria-pressed='true'] { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
@@ -94,9 +126,23 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
   [data-v='2'] :is(h1, h2), [data-v='2'] .rg-sub { text-shadow: 0 0 18px #fffdf8, 0 0 6px #fffdf8; }
   [data-v='2'] .rg-chips { display: none; }
   [data-v='2'] .rg-ctrl { display: inline-flex; gap: 8px; margin-top: 14px; }
-  [data-v='2'] .rg-selw { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px 0 16px; border-radius: 99px; background: var(--color-brand); color: #f4cf7a; font-size: 14px; }
-  [data-v='2'] .rg-sel { appearance: none; border: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E") right 10px center no-repeat; color: #fff; font: 500 14px var(--font-body); padding: 0 30px 0 4px; min-height: 40px; cursor: pointer; }
-  [data-v='2'] .rg-sel option { color: var(--color-ink); }
+  [data-v='2'] .rg-dd { display: block; }
+  .rg-dd { display: none; position: relative; text-align: left; }
+  .rg-ddb { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px 0 18px; border: 0; border-radius: 99px; background: var(--color-brand); color: #fff; font: 500 15px/1 var(--font-body); cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .22); transition: transform .15s; }
+  .rg-ddb:active { transform: scale(.97); }
+  .rg-ddb .k { color: #f4cf7a; font-size: 13px; }
+  .rg-ddb .chev { transition: transform .2s; opacity: .85; }
+  .rg-ddb[aria-expanded='true'] .chev { transform: rotate(180deg); }
+  .rg-ddl { position: absolute; z-index: 6; top: calc(100% + 8px); left: 0; min-width: 240px; margin: 0; padding: 6px; list-style: none; background: #fff; border-radius: 16px; box-shadow: 0 18px 50px rgb(59 35 20 / .22), 0 0 0 1px rgb(59 35 20 / .06); transform-origin: top left; animation: rg-pop .18s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes rg-pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+  .rg-ddl li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer; color: var(--color-ink); font-size: 15px; outline: none; }
+  .rg-ddl li span { flex: 1; white-space: nowrap; }
+  .rg-ddl li small { color: var(--color-muted); font-size: 13px; white-space: nowrap; }
+  .rg-ddl li svg { color: var(--color-accent); visibility: hidden; flex: none; }
+  .rg-ddl li:hover, .rg-ddl li:focus-visible { background: var(--color-cream); }
+  .rg-ddl li[aria-selected='true'] { font-weight: 600; color: var(--color-brand); }
+  .rg-ddl li[aria-selected='true'] svg { visibility: visible; }
+  @media (prefers-reduced-motion: reduce) { .rg-ddl { animation: none; } }
 
   /* แบบ 3: หัวข้อบน · ปุ่มกรองย้ายไปแถบลอยด้านล่าง (นิ้วโป้งกดถึงง่ายบนมือถือ) */
   [data-v='3'] .rg-title { position: static; }

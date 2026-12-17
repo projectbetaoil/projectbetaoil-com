@@ -231,11 +231,8 @@ export function mountReviewGlobe(root: HTMLElement) {
     story.querySelector<HTMLButtonElement>('.rg-sx')!.onclick = closeDialog;
     story.addEventListener('click', (e) => { if (e.target === story) closeDialog(); }); // แตะพื้นที่มืดด้านนอกเพื่อปิด
     root.querySelector<HTMLButtonElement>('.rg-listbtn')!.onclick = openList;
-    const sel = root.querySelector<HTMLSelectElement>('.rg-sel');
-    sel?.addEventListener('change', () => chips.find((b) => b.dataset.g === sel.value)?.click());
     chips.forEach((b) => b.addEventListener('click', () => {
       group = b.dataset.g!;
-      if (sel) sel.value = group;
       chips.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       hideCard(); onFilter();
     }));
