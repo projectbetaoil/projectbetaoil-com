@@ -1,15 +1,12 @@
 ---
-// ส่วนบนของหน้าสินค้า: ชื่อ/คำอธิบาย · สินค้าลอยตรงกลาง · คอลัมน์ซื้อ (เลือกจำนวนกล่อง ราคา ใส่ตะกร้า)
-// ดัดแปลงจาก component "Sneaker Product Hero" ที่ทีมส่งมา ให้เข้ากับ Astro (ไม่ใช้ React/Tailwind) และแบรนด์เรา
-//  - ภาพสินค้า: เรนเดอร์จากโมเดล 3D ของทีมดีไซน์ (BETA-OIL-3d-web.zip) วางบนพื้นมีเงาจริง ไฟชุดเดียวกันทุกภาพ
-//    สร้างใหม่: node scripts/product-shots/render.cjs → public/images/product/ (ดู README ในโฟลเดอร์)
-//  - เลือกชุด: ภาพจางเปลี่ยนเป็นชุดใหม่ (1 / 2 / 3 กล่อง) พื้นหลังเปลี่ยนโทนทอง ตัวเลขใหญ่ด้านหลังเลื่อนเปลี่ยน
-//  - ราคา/ราคาต่อกล่อง/ส่วนที่ประหยัด นับไปหาค่าใหม่
-//  - รูปย่อ กล่อง/ซอง/แผง/เม็ด สลับภาพตรงกลาง · ปุ่ม 3D เปิดตัวหมุนดู 3D (โหลดเมื่อกดเท่านั้น)
-//  - ใส่ตะกร้า: หมุน → ✓ เพิ่มแล้ว → แจ้งเตือนพร้อมปุ่มดูตะกร้า · มือถือมีแถบซื้อติดล่างจอเมื่อเลื่อนผ่านปุ่มหลัก
-//  - แสงพื้นหลังขยับตามเมาส์เล็กน้อย (คอมเท่านั้น) · ถ้าผู้ใช้ตั้งลดการเคลื่อนไหว ทุกอย่างเปลี่ยนทันทีไม่ขยับ
-// ⚠ กฎ อย.: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/รักษา ในข้อความส่วนนี้ · ไม่แสดงดาวรีวิวจนกว่าจะมีรีวิวจริงบนหน้า
-// ใช้ Web Animations API ของเบราว์เซอร์ (ไม่ต้องโหลด GSAP) หน้าแรกจึงยังเบา
+// ส่วนบนของหน้าสินค้า (ออกแบบใหม่ ธ.ค. 2569 เน้นอ่านง่ายทุกวัย และตัดสินใจซื้อได้ในจอเดียว)
+//  - แกลเลอรีปัดซ้าย/ขวา: ชุดที่เลือก (ภาพจัดองค์ประกอบกับส่วนผสมจริง) · ซอง · แผง · เม็ด มีจุดบอกตำแหน่ง และปุ่ม "หมุนดู 3D"
+//    ภาพสร้างด้วย scripts/product-shots/compose.py (ใช้ภาพเรนเดอร์จาก render.cjs + ภาพส่วนผสมของทีมดีไซน์)
+//    ตัวแสดง 3D โหลดล่วงหน้าตอนเครื่องว่าง จึงเปิดได้ทันทีเมื่อกด (ไม่หมุนในแกลเลอรีเพราะจะชนกับการปัดภาพ)
+//  - เลือกชุดเป็นการ์ดตัวใหญ่ บอกราคา ราคาต่อกล่อง และส่วนที่ประหยัดชัดๆ ป้าย "คุ้มที่สุด" = ราคาต่อกล่องต่ำสุดจริง
+//  - ป้ายความน่าเชื่อถือ: เลข อย. · สินค้าแท้จากตัวแทน · เก็บเงินปลายทางได้ · ปรึกษาทาง LINE
+//  - มือถือ: แถบซื้อติดล่างจอตลอด (ชุด ราคา จำนวน ใส่ตะกร้า) · คอม: 2 คอลัมน์ ภาพติดอยู่ด้านซ้ายขณะเลื่อน
+// ⚠ กฎ อย.: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/รักษา ในข้อความส่วนนี้ · ไม่แสดงดาวรีวิว/ยอดขายจนกว่าจะมีข้อมูลจริง
 import Icon from '@/components/ui/Icon.astro';
 import { product, store, brand } from '@/data/site';
 import { models } from '@/data/models';
@@ -18,96 +15,127 @@ import Product3D from '@/components/product/Product3D.astro';
 
 const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null; // ราคา 1 กล่อง ใช้คิดส่วนที่ประหยัด
-// โทนพื้นหลังของแต่ละชุด: จากครีมอ่อน (1 กล่อง) ไปทองเข้ม (ชุดใหญ่)
-const tints = ['#f3dcae', '#efc982', '#e8b45e', '#dc9c3f', '#c9822a'];
 const first = packs[0];
 const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
 const perBox = (p: (typeof packs)[number]) => Math.round(p.price! / p.boxes);
 const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 0);
-// ภาพสินค้า (public/images/product/{name}-{480|800}.{avif|webp})
-const shot = (name: string) => ({ avif: `/images/product/${name}-480.avif 480w, /images/product/${name}-800.avif 800w`, webp: `/images/product/${name}-480.webp 480w, /images/product/${name}-800.webp 800w`, src: `/images/product/${name}-800.webp` });
-const SIZES = '(min-width: 960px) 440px, 82vw';
+const best = packs.reduce((a, b) => (perBox(b) < perBox(a) ? b : a)); // ราคาต่อกล่องต่ำสุด
+const caps = (n: number) => n * 10;
+// ภาพ (public/images/product/{name}-hero-{480|800|1000}.{avif|webp})
+const shot = (name: string) => ({
+  avif: `/images/product/${name}-hero-480.avif 480w, /images/product/${name}-hero-800.avif 800w, /images/product/${name}-hero-1000.avif 1000w`,
+  webp: `/images/product/${name}-hero-480.webp 480w, /images/product/${name}-hero-800.webp 800w, /images/product/${name}-hero-1000.webp 1000w`,
+  src: `/images/product/${name}-hero-800.webp`,
+});
+const SIZES = '(min-width: 960px) 560px, 100vw';
 const boxShot = (n: number) => `box-${Math.min(n, 3)}`;
-const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 'blister', softgel: 'softgel' };
+const views = [
+  { id: 'pouch', label: 'ซอง', alt: models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
+  { id: 'blister', label: 'แผง', alt: models.find((m) => m.id === 'blister')?.alt ?? 'แผง BetaOil' },
+  { id: 'softgel', label: 'เม็ด', alt: models.find((m) => m.id === 'softgel')?.alt ?? 'ซอฟต์เจล BetaOil' },
+];
+const facts = [
+  { icon: 'badge-check', t: 'มีเลข อย.', s: product.fdaNumber },
+  { icon: 'package', t: 'กล่องละ 10 แคปซูล', s: 'แคปซูลละ 800 มก.' },
+  { icon: 'pill', t: 'วันละ 1 แคปซูล', s: 'หลังอาหาร' },
+] as const;
 ---
-<section class="ph" data-ph style={`--t:${tints[0]}`} aria-labelledby="ph-title">
-  <div class="ph-bg" aria-hidden="true"></div>
+<section class="ph" data-ph aria-labelledby="ph-title">
   <div class="ph-body">
-    <!-- ซ้าย: ชื่อ คำอธิบาย รูปย่อ -->
-    <div class="ph-info">
-      <p class="ph-eyebrow">ผลิตภัณฑ์เสริมอาหาร · ซอฟต์เจล</p>
-      <h1 id="ph-title" class="ph-title">{product.name}</h1>
-      <p class="ph-desc">ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว กล่องละ 10 แคปซูล รับประทานวันละ 1 แคปซูล</p>
-      <div class="ph-thumbs" role="group" aria-label="ดูภาพสินค้า">
-        {models.map((m, i) => (
-          <button type="button" class="ph-thumb" aria-pressed={i === 0 ? 'true' : 'false'} data-view={viewOf[m.id] ?? 'box-1'} data-alt={m.alt}>
-            <img src={`/images/product/${viewOf[m.id] ?? 'box-1'}-480.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
-            <span>{m.label}</span>
+    <!-- ภาพสินค้า: ปัดดูได้ -->
+    <div class="ph-media">
+      <div class="ph-gal" data-gal>
+        <div class="ph-track" data-track tabindex="0" aria-roledescription="แกลเลอรี" aria-label="ภาพสินค้า ปัดซ้ายขวาเพื่อดูภาพถัดไป">
+          <figure class="ph-slide" data-slide aria-label="ชุดที่เลือก">
+            {packs.map((p, i) => { const sh = shot(boxShot(p.boxes)); return (
+              <div class="ph-stack" data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
+                <picture>
+                  <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
+                  <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`} width="1000" height="1000" decoding="async"
+                    loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
+                </picture>
+                {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{p.boxes} กล่อง</b>}
+              </div>
+            ); })}
+          </figure>
+          {views.map((v) => { const sh = shot(v.id); return (
+            <figure class="ph-slide" data-slide aria-label={v.label}>
+              <picture>
+                <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
+                <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={v.alt} width="1000" height="1000" loading="lazy" decoding="async" />
+              </picture>
+            </figure>
+          ); })}
+        </div>
+        <button type="button" class="ph-3d" data-open-3d aria-haspopup="dialog"><Icon name="rotate-3d" size={20} stroke={2} /><span>หมุนดู 3D</span></button>
+        <button type="button" class="ph-nav prev" data-nav="-1" aria-label="ภาพก่อนหน้า"><Icon name="chevron-left" size={22} /></button>
+        <button type="button" class="ph-nav next" data-nav="1" aria-label="ภาพถัดไป"><Icon name="chevron-right" size={22} /></button>
+      </div>
+      <div class="ph-dots" role="group" aria-label="เลือกภาพ">
+        {['กล่อง', ...views.map((v) => v.label)].map((l, i) => (
+          <button type="button" data-dot={i} aria-label={`ภาพ${l}`} aria-current={i === 0 ? 'true' : undefined}>
+            <img src={`/images/product/${i === 0 ? 'box-1' : views[i - 1].id}-hero-480.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />
+            <span>{l}</span>
           </button>
         ))}
-        <button type="button" class="ph-3d" data-open-3d aria-haspopup="dialog">
-          <Icon name="box" size={26} stroke={1.8} />
-          <span>3D</span>
-        </button>
       </div>
     </div>
 
-    <!-- กลาง: สินค้าลอย -->
-    <div class="ph-stage" data-stage>
-      {packs.map((p, i) => <span class="ph-word" data-word={i} aria-hidden="true" style={i ? 'opacity:0' : undefined}>{p.boxes}<small>กล่อง</small></span>)}
-      <span class="ph-floor" aria-hidden="true"></span>
-      <div class="ph-shots">
-        {packs.map((p, i) => { const sh = shot(boxShot(p.boxes)); return (
-          <div class="ph-stack" data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
-            <picture>
-              <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
-              <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={`BetaOil ${p.label}`} width="800" height="800" decoding="async"
-                loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
-            </picture>
-            {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{p.boxes}</b>}
-          </div>
-        ); })}
-        <img class="ph-view" data-view-img alt="" width="800" height="800" sizes={SIZES} hidden />
-      </div>
-    </div>
+    <!-- ชื่อ จุดเด่น เลือกชุด ราคา -->
+    <div class="ph-side">
+      <p class="ph-eyebrow"><span>ผลิตภัณฑ์เสริมอาหาร</span><span>ซอฟต์เจล</span></p>
+      <h1 id="ph-title" class="ph-title">{product.name}</h1>
+      <ul class="ph-facts">
+        {facts.map((f) => <li><Icon name={f.icon} size={20} /><span><b>{f.t}</b><small>{f.s}</small></span></li>)}
+      </ul>
 
-    <!-- ขวา: ซื้อ -->
-    <form id="buy" class="ph-buy" data-ph-buy>
-      <span class="ph-label" id="ph-packs">เลือกจำนวนกล่อง</span>
-      <div class="ph-packs" role="radiogroup" aria-labelledby="ph-packs">
-        {packs.map((p, i) => (
-          <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
-            data-i={i} data-short={`${p.boxes} กล่อง`} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)} data-tint={tints[i % tints.length]}
-            aria-label={`${p.label} ${baht(p.price!)}`}>{p.boxes}</button>
-        ))}
-      </div>
-      <p class="ph-pname" data-pname>{first.label}</p>
-
-      <div class="ph-price-row">
-        <p class="ph-price"><span data-o-price>{baht(first.price!)}</span>{first.compareAt && <s data-was>{baht(first.compareAt)}</s>}</p>
-        <p class="ph-per"><span data-o-per>ตกกล่องละ {baht(perBox(first))}</span><b class="ph-save" data-o-save hidden></b></p>
-      </div>
-
-      <p class="ph-ok"><i aria-hidden="true"></i>สินค้าแท้จากตัวแทนจำหน่าย {store.name} · เลข อย. {product.fdaNumber}</p>
-
-      <div class="ph-actions" data-main-cta>
-        <div class="ph-qty" role="group" aria-label="จำนวนชุด">
-          <button type="button" data-q="-1" aria-label="ลดจำนวน" disabled><Icon name="minus" size={18} stroke={2.2} /></button>
-          <output data-qty aria-live="polite">1</output>
-          <button type="button" data-q="1" aria-label="เพิ่มจำนวน"><Icon name="plus" size={18} stroke={2.2} /></button>
+      <form id="buy" class="ph-buy" data-ph-buy>
+        <div class="ph-label"><span id="ph-packs">เลือกชุด</span><small>ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก</small></div>
+        <div class="ph-packs" role="radiogroup" aria-labelledby="ph-packs">
+          {packs.map((p, i) => (
+            <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
+              data-i={i} data-short={`${p.boxes} กล่อง`} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)}
+              aria-label={`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`}>
+              <span class="pk-r" aria-hidden="true"></span>
+              <span class="pk-n"><b>{p.boxes} กล่อง</b><small>{caps(p.boxes)} แคปซูล</small></span>
+              <span class="pk-p"><b>{baht(p.price!)}</b>{p.compareAt ? <small><s>{baht(p.compareAt)}</s></small> : <small>กล่องละ {baht(perBox(p))}</small>}</span>
+              {save(p) > 0 && <span class="pk-save">ประหยัด {baht(save(p))}</span>}
+              {p === best && packs.length > 2 && <span class="pk-tag">คุ้มที่สุด</span>}
+            </button>
+          ))}
         </div>
-        <button type="submit" class="ph-cta" data-cta data-state="idle">
-          <span class="c-idle"><Icon name="shopping-bag" size={20} />ใส่ตะกร้า</span>
-          <span class="c-busy" aria-hidden="true"><i></i></span>
-          <span class="c-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>เพิ่มแล้ว</span>
-        </button>
-      </div>
-      <a class="ph-line" href={brand.line.url} rel="noopener">มีคำถามก่อนซื้อ? ปรึกษาเราทาง LINE</a>
-    </form>
+
+        <div class="ph-sum">
+          <div class="ph-price-row">
+            <p class="ph-pname" data-pname>{first.label}</p>
+            <p class="ph-price"><span data-o-price>{baht(first.price!)}</span>{first.compareAt && <s data-was>{baht(first.compareAt)}</s>}</p>
+            <p class="ph-per"><span data-o-per>ตกกล่องละ {baht(perBox(first))}</span><b class="ph-save" data-o-save hidden></b></p>
+          </div>
+          <div class="ph-actions" data-main-cta>
+            <div class="ph-qty" role="group" aria-label="จำนวนชุด">
+              <button type="button" data-q="-1" aria-label="ลดจำนวน" disabled><Icon name="minus" size={18} stroke={2.2} /></button>
+              <output data-qty aria-live="polite">1</output>
+              <button type="button" data-q="1" aria-label="เพิ่มจำนวน"><Icon name="plus" size={18} stroke={2.2} /></button>
+            </div>
+            <button type="submit" class="ph-cta" data-cta data-state="idle">
+              <span class="c-idle"><Icon name="shopping-bag" size={22} />ใส่ตะกร้า</span>
+              <span class="c-busy" aria-hidden="true"><i></i></span>
+              <span class="c-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>เพิ่มแล้ว</span>
+            </button>
+          </div>
+        </div>
+
+        <ul class="ph-trust">
+          <li><Icon name="shield-check" size={20} /><span><b>สินค้าแท้</b><small>ตัวแทนจำหน่าย {store.name}</small></span></li>
+          <li><Icon name="hand-coins" size={20} /><span><b>เก็บเงินปลายทางได้</b><small>หรือโอน/พร้อมเพย์</small></span></li>
+          <li><Icon name="clipboard-list" size={20} /><span><b>ไม่ต้องสมัครสมาชิก</b><small><a href="/shipping/">ดูการจัดส่ง</a></small></span></li>
+          <li><Icon name="message-circle" size={20} /><span><b>มีคำถามก่อนซื้อ?</b><small><a href={brand.line.url} rel="noopener">ถามเราทาง LINE</a></small></span></li>
+        </ul>
+      </form>
+    </div>
   </div>
 
-  <!-- แถบซื้อติดล่างจอ (มือถือ/แท็บเล็ต) แสดงตลอด: ชุดที่เลือก ราคา จำนวน ใส่ตะกร้า
-       iOS 26 Safari วาง fixed bottom:0 ไว้เหนือแถบเครื่องมือลอยเอง จึงไม่ทับกัน · มี safe-area เผื่อเครื่องที่ตั้ง viewport-fit -->
+  <!-- แถบซื้อติดล่างจอ (มือถือ/แท็บเล็ต) แสดงตลอด -->
   <div class="ph-bar" data-ph-bar aria-label="สั่งซื้อ" role="group">
     <span class="b-t"><span data-bar-name>{`${first.boxes} กล่อง`}</span><b data-bar-price>{baht(first.price!)}</b></span>
     <div class="ph-qty b-qty" role="group" aria-label="จำนวนชุด">
@@ -142,15 +170,36 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
     const baht = (n: number) => `฿${Math.round(n).toLocaleString('th-TH')}`;
     const packs = $$<HTMLButtonElement>('.ph-pack');
     const stacks = $$('[data-stack]');
-    const words = $$('[data-word]');
-    const viewImg = $<HTMLImageElement>('[data-view-img]');
     const qtyOuts = $$<HTMLOutputElement>('[data-qty]');
     const qDecs = $$<HTMLButtonElement>('[data-q="-1"]'); const qIncs = $$<HTMLButtonElement>('[data-q="1"]');
     let cur = 0;
     let qty = 1;
-    const anim = (el: Element, k: Keyframe[], o: KeyframeAnimationOptions) => (reduce ? null : el.animate(k, { fill: 'forwards', ...o }));
     const show = (el: HTMLElement, on: boolean) => { el.style.opacity = on ? '1' : '0'; el.style.visibility = on ? 'visible' : 'hidden'; };
 
+    // ---------- แกลเลอรี: ปัด (scroll-snap) · จุด/รูปย่อ · ลูกศร (คอม) ----------
+    const track = $('[data-track]');
+    const slides = $$('[data-slide]');
+    const dots = $$<HTMLButtonElement>('[data-dot]');
+    let slide = 0;
+    const go = (i: number, smooth = true) => {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      track.scrollTo({ left: slides[i].offsetLeft, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+    };
+    const mark = (i: number) => {
+      if (i === slide) return; slide = i;
+      dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+      root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!.disabled = i === 0;
+      root.querySelector<HTMLButtonElement>('[data-nav="1"]')!.disabled = i === slides.length - 1;
+    };
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(slides.indexOf(e.target as HTMLElement)); }), { root: track, threshold: 0.6 });
+    slides.forEach((s) => io.observe(s));
+    root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!.disabled = true;
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+    $$<HTMLButtonElement>('[data-nav]').forEach((b) => b.addEventListener('click', () => go(slide + Number(b.dataset.nav))));
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(slide + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(slide - 1); }
+    });
 
     // ---------- ตัวเลขนับไปหาค่าใหม่ ----------
     const roll = (el: HTMLElement, from: number, to: number, fmt: (n: number) => string) => {
@@ -172,24 +221,17 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
       const a = packs[prev], b = packs[next];
       packs.forEach((p, i) => { p.setAttribute('aria-checked', String(i === next)); p.tabIndex = i === next ? 0 : -1; });
       if (focus) b.focus();
-      root.style.setProperty('--t', b.dataset.tint!);
-      backToBox();
-      // ภาพเดิมจางออก ชุดใหม่จางเข้าพร้อมเลื่อนขึ้นเล็กน้อย (ของวางบนพื้น ไม่ลอย)
+      // กลับไปภาพแรก (ชุดที่เลือก) ถ้ากำลังดูภาพอื่น (เลื่อนเฉพาะในแกลเลอรี ไม่เลื่อนหน้า) ภาพอยู่นอกจอก็เปลี่ยนทันทีไม่ต้องเลื่อนนุ่ม
+      if (slide !== 0) { const r = track.getBoundingClientRect(); go(0, r.bottom > 60 && r.top < innerHeight); }
       stacks.forEach((s, i) => { if (i !== prev && i !== next) { s.getAnimations().forEach((x) => x.cancel()); show(s, false); } });
-      if (reduce) { show(stacks[prev], false); show(stacks[next], true); words.forEach((w, i) => (w.style.opacity = i === next ? '1' : '0')); }
+      if (reduce) { show(stacks[prev], false); show(stacks[next], true); }
       else {
         stacks[prev].getAnimations().forEach((x) => x.cancel());
         stacks[next].getAnimations().forEach((x) => x.cancel());
         show(stacks[next], true);
-        anim(stacks[prev], [{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' })!
+        stacks[prev].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out', fill: 'forwards' })
           .finished.then(() => { if (cur !== prev) show(stacks[prev], false); }).catch(() => {});
-        anim(stacks[next], [{ transform: 'translateY(14px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 80, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        words.forEach((w, i) => {
-          w.getAnimations().forEach((x) => x.cancel());
-          if (i === prev) anim(w, [{ transform: 'translate(-50%,0)', opacity: 1 }, { transform: 'translate(-50%,-40%)', opacity: 0 }], { duration: 550, easing: 'ease-in' });
-          else if (i === next) anim(w, [{ transform: 'translate(-50%,40%)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 900, delay: 100, easing: 'cubic-bezier(.2,.8,.2,1)' });
-          else w.style.opacity = '0';
-        });
+        stacks[next].animate([{ transform: 'translateY(14px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 80, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
       }
       // ราคา
       roll($('[data-o-price]'), Number(a.dataset.price), Number(b.dataset.price), baht);
@@ -203,7 +245,7 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
       setQty(1);
     };
     packs.forEach((p, i) => p.addEventListener('click', () => pick(i)));
-    // ลูกศรซ้าย/ขวา เลือกชุด (radiogroup)
+    // ลูกศรขึ้น/ลง/ซ้าย/ขวา เลือกชุด (radiogroup)
     $('.ph-packs').addEventListener('keydown', (e) => {
       const k = (e as KeyboardEvent).key;
       const d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0;
@@ -218,26 +260,23 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
     qDecs.forEach((b) => b.addEventListener('click', () => setQty(qty - 1)));
     qIncs.forEach((b) => b.addEventListener('click', () => setQty(qty + 1)));
 
-    // ---------- รูปย่อ: กล่อง / ซอง / แผง / เม็ด ----------
-    const thumbs = $$<HTMLButtonElement>('.ph-thumb');
-    const backToBox = () => { root.classList.remove('alt-view'); thumbs.forEach((t, i) => t.setAttribute('aria-pressed', String(i === 0))); viewImg.hidden = true; stacks[cur].style.visibility = 'visible'; };
-    thumbs.forEach((t, i) => t.addEventListener('click', () => {
-      thumbs.forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
-      if (i === 0) { backToBox(); }
-      else {
-        const v = t.dataset.view!; root.classList.add('alt-view');
-        viewImg.srcset = `/images/product/${v}-480.webp 480w, /images/product/${v}-800.webp 800w`;
-        viewImg.src = `/images/product/${v}-800.webp`; viewImg.alt = t.dataset.alt!; viewImg.hidden = false;
-        stacks[cur].style.visibility = 'hidden';
-      }
-      anim(i === 0 ? stacks[cur] : viewImg, [{ transform: 'translateY(10px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }));
-
-    // ---------- 3D ----------
+    // ---------- 3D: โหลดตัวแสดงล่วงหน้าตอนเครื่องว่าง (ไม่โหลดถ้าเปิดโหมดประหยัดเน็ต) ----------
     const dlg = $<HTMLDialogElement>('[data-3d-dlg]');
-    $('[data-open-3d]').addEventListener('click', () => {
+    let pre = false;
+    const preload = () => { if (pre) return; pre = true; import('@google/model-viewer').catch(() => { pre = false; }); };
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!conn?.saveData && !/2g/.test(conn?.effectiveType ?? '')) {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      addEventListener('load', () => setTimeout(() => (idle ? idle(preload, { timeout: 4000 }) : preload()), 2500), { once: true });
+    }
+    const btn3d = $('[data-open-3d]');
+    btn3d.addEventListener('pointerenter', preload, { once: true });
+    btn3d.addEventListener('touchstart', preload, { once: true, passive: true });
+    btn3d.addEventListener('click', () => {
       dlg.showModal();
-      // เปิดแล้วโหลด 3D ทันที (ผู้ใช้กดขอดูเอง)
+      // เปิดมุมมองเดียวกับภาพที่ดูอยู่ (กล่อง/ซอง/แผง/เม็ด) แล้วโหลด 3D ทันที
+      const tabs = dlg.querySelectorAll<HTMLButtonElement>('.p3d-tabs button');
+      if (tabs[slide] && tabs[slide].getAttribute('aria-pressed') !== 'true') tabs[slide].click();
       dlg.querySelector<HTMLButtonElement>('.p3d-btn')?.click();
     });
     dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as Element).closest('[data-3d-close]')) dlg.close(); });
@@ -266,81 +305,91 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
     barCta.addEventListener('click', addNow);
     toast.querySelector('button')!.addEventListener('click', () => toast.classList.remove('on'));
 
-
-    // ---------- แสงพื้นหลังขยับตามเมาส์เล็กน้อย (คอม) ----------
-    if (!reduce && matchMedia('(pointer: fine)').matches) {
-      const stage = $('[data-stage]');
-      let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
-      const loop = () => { x += (tx - x) * 0.08; y += (ty - y) * 0.08; root.style.setProperty('--mx', `${x * 8}%`); root.style.setProperty('--my', `${y * 6}%`); raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(loop) : 0; };
-      root.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse') return;
-        const r = stage.getBoundingClientRect();
-        tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-        ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-        raf ||= requestAnimationFrame(loop);
-      });
-      root.addEventListener('pointerleave', () => { tx = 0; ty = 0; raf ||= requestAnimationFrame(loop); });
-    }
+    // ปุ่ม "เลือกชุด/สั่งซื้อ" จากส่วนอื่นของหน้า (data-goto-buy) เลื่อนมาที่การ์ดเลือกชุด
+    document.querySelectorAll<HTMLAnchorElement>('[data-goto-buy]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      $('.ph-label').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      setTimeout(() => packs[cur].focus({ preventScroll: true }), reduce ? 0 : 500);
+    }));
   }
 </script>
 
 <style>
-  .ph { position: relative; isolation: isolate; container-type: inline-size; overflow: hidden; color: var(--ink); --base: #fbf6ee; background: var(--base); }
-  .ph-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: background .8s ease;
-    background: radial-gradient(60% 46% at calc(50% + var(--mx, 0%)) calc(30% + var(--my, 0%)), color-mix(in oklab, var(--t) 70%, transparent), transparent 72%),
-      color-mix(in oklab, var(--t) 22%, var(--base)); }
-  .ph-body { display: grid; grid-template-columns: minmax(0, 1fr); padding: 8px 20px 28px; max-width: 1240px; margin: 0 auto; }
+  .ph { position: relative; container-type: inline-size; color: var(--ink); }
+  .ph-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 1240px; margin: 0 auto; padding: 0 0 28px; }
 
-  /* ----- ภาพสินค้า ----- */
-  .ph-info { display: contents; } /* มือถือ: จัดลำดับใหม่ ภาพ → ชื่อ → เลือกชุด/ราคา → รูปย่อ → คำอธิบาย */
-  .ph-stage { position: relative; order: 1; height: min(54cqw, 260px); margin: 0 -20px; }
-  .ph-eyebrow { order: 2; } .ph-title { order: 3; } .ph-buy { order: 4; } .ph-thumbs { order: 5; } .ph-desc { order: 6; }
-  .ph-word { position: absolute; left: 50%; top: 4%; transform: translate(-50%, 0); display: flex; align-items: baseline; gap: .1em; font-size: min(44cqw, 220px); line-height: 1; font-weight: 700; letter-spacing: -.04em; white-space: nowrap; color: color-mix(in oklab, var(--t) 70%, #fff); opacity: .9; pointer-events: none; user-select: none; transition: color .8s ease; }
-  .ph-word small { font-size: .22em; letter-spacing: 0; }
-  .alt-view .ph-word { visibility: hidden; }
-  .ph-shots { position: absolute; left: 50%; bottom: 0; width: min(60cqw, 290px); aspect-ratio: 1; translate: -50% 0; }
-  .ph-stack, .ph-view { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .ph-stack img, .ph-view { width: 100%; height: 100%; object-fit: contain; }
-  .ph-count { position: absolute; right: 4%; top: 14%; display: grid; place-items: center; min-width: 54px; height: 54px; padding: 0 10px; border-radius: 99px; background: var(--color-brand); color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 8px 20px rgb(59 35 20 / .3); }
-  /* พื้นโต๊ะนุ่มๆ ใต้สินค้า (ภาพมีเงาตกกระทบในตัวอยู่แล้ว) */
-  .ph-floor { position: absolute; left: 50%; bottom: 0; width: min(120cqw, 640px); height: 34%; translate: -50% 0; pointer-events: none;
-    background: radial-gradient(50% 42% at 50% 62%, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 100%); }
+  /* ----- แกลเลอรี ----- */
+  .ph-media { min-width: 0; }
+  .ph-gal { position: relative; background: radial-gradient(70% 60% at 50% 45%, #fffaf0 0%, #f8ebd2 55%, #f1dcb6 100%); }
+  .ph-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; outline: none; }
+  .ph-track::-webkit-scrollbar { display: none; }
+  .ph-track:focus-visible { box-shadow: inset 0 0 0 3px var(--color-link); }
+  .ph-slide { position: relative; flex: 0 0 100%; margin: 0; aspect-ratio: 1; max-height: min(90cqw, 460px); scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; }
+  .ph-slide picture, .ph-stack { position: absolute; inset: 0; display: grid; place-items: center; }
+  .ph-slide img { width: 100%; height: 100%; object-fit: contain; }
+  .ph-count { position: absolute; right: 6%; top: 8%; padding: 6px 14px; border-radius: 99px; background: var(--color-brand); color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 8px 20px rgb(59 35 20 / .3); }
+  .ph-3d { position: absolute; left: 12px; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .92); color: var(--color-brand); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .18); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .ph-3d :global(svg) { color: var(--color-oil, #c38833); }
+  .ph-nav { position: absolute; top: 50%; z-index: 2; display: none; place-items: center; width: 48px; height: 48px; margin-top: -24px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); color: var(--ink); cursor: pointer; box-shadow: 0 6px 18px rgb(59 35 20 / .16); transition: opacity .2s ease, transform .2s ease; }
+  .ph-nav.prev { left: 14px; } .ph-nav.next { right: 14px; }
+  .ph-nav:disabled { opacity: 0; pointer-events: none; }
 
-  /* ----- ข้อมูลสินค้า ----- */
-  .ph-eyebrow { margin: 0; font-size: 14px; color: var(--muted); letter-spacing: .02em; }
-  .ph-title { margin: 4px 0 0; font-size: clamp(26px, 7cqw, 40px); line-height: 1.18; text-wrap: balance; }
-  .ph-desc { margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: #5b4a3c; }
-  .ph-thumbs { display: flex; gap: 10px; margin: 16px -20px 0; padding: 2px 20px 4px; overflow-x: auto; scrollbar-width: none; }
-  .ph-thumb, .ph-3d { flex: none; display: grid; justify-items: center; gap: 2px; width: 64px; padding: 4px 4px 6px; border: 1.5px solid transparent; border-radius: 16px; background: rgb(255 255 255 / .7); font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; transition: border-color .2s ease, transform .2s ease, background .2s ease; }
-  .ph-thumb img { width: 48px; height: 48px; object-fit: contain; }
-  .ph-thumb[aria-pressed='true'] { border-color: var(--color-brand); background: #fff; color: var(--ink); font-weight: 600; }
-  .ph-3d { align-content: center; height: 74px; background: var(--color-brand); color: #fff; font-weight: 700; }
-  .ph-3d svg { width: 26px; height: 26px; }
+  /* จุดบอกภาพ (มือถือ) = รูปย่อ (คอม) */
+  .ph-dots { display: flex; justify-content: center; gap: 4px; padding: 10px 0 0; }
+  .ph-dots button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .ph-dots button::before { content: ''; width: 9px; height: 9px; border-radius: 99px; background: #d9c6a6; transition: width .3s ease, background .3s ease; }
+  .ph-dots button[aria-current]::before { width: 26px; background: var(--color-brand); }
+  .ph-dots img, .ph-dots span { display: none; }
 
-  /* ----- คอลัมน์ซื้อ ----- */
-  .ph-buy { margin-top: 18px; padding: 18px 16px 16px; border-radius: 24px; background: rgb(255 255 255 / .82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 1px 2px rgb(60 40 10 / .05), 0 14px 40px -12px rgb(60 40 10 / .18); }
-  .ph-label { display: block; font-size: 14px; color: var(--muted); }
-  .ph-packs { display: flex; gap: 8px; margin-top: 10px; }
-  .ph-pack { flex: 1; aspect-ratio: 1; max-width: 60px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid #d8c7ae; background: #fff; color: var(--ink); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; transition: background .25s ease, color .25s ease, transform .2s ease, border-color .25s ease; }
-  .ph-pack[aria-checked='true'] { background: var(--color-brand); border-color: var(--color-brand); color: #fff; box-shadow: 0 6px 14px rgb(59 35 20 / .28); }
-  .ph-pack:active { transform: scale(.94); }
-  .ph-pname { margin: 10px 0 0; font-weight: 600; }
-  .ph-price-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-top: 6px; }
+  /* ----- ชื่อ จุดเด่น ----- */
+  .ph-side { min-width: 0; padding: 6px 16px 0; }
+  .ph-eyebrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .ph-eyebrow span { padding: 3px 10px; border-radius: 99px; background: #f6ead3; color: #7a5520; font-size: 13px; font-weight: 600; }
+  .ph-title { margin: 8px 0 0; font-size: clamp(24px, 6.4cqw, 40px); line-height: 1.22; text-wrap: balance; }
+  .ph-facts { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; padding: 0; }
+  .ph-facts li { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 16px; background: #fff; border: 1px solid var(--line); text-align: center; }
+  .ph-facts :global(svg) { color: var(--color-oil, #c38833); }
+  .ph-facts b { display: block; font-size: 14px; line-height: 1.3; }
+  .ph-facts small { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
+
+  /* ----- เลือกชุด ----- */
+  .ph-buy { margin-top: 18px; }
+  .ph-label { scroll-margin-top: 130px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+  .ph-label span { font-size: 19px; font-weight: 700; }
+  .ph-label small { font-size: 14px; color: var(--muted); }
+  .ph-packs { display: grid; gap: 10px; margin-top: 10px; }
+  .ph-pack { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-areas: 'r n p' 'r s p'; align-items: center; column-gap: 12px; row-gap: 2px; width: 100%; min-height: 72px; padding: 12px 16px; border: 2px solid #eadcc6; border-radius: 18px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .15s ease; }
+  .ph-pack:active { transform: scale(.985); }
+  .ph-pack[aria-checked='true'] { border-color: var(--color-brand); background: #fffaf1; box-shadow: 0 8px 24px -10px rgb(59 35 20 / .35); }
+  .pk-r { grid-area: r; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cdb894; background: #fff; transition: border .2s ease; }
+  .ph-pack[aria-checked='true'] .pk-r { border: 7px solid var(--color-brand); }
+  .pk-n { grid-area: n; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+  .pk-n b { font-size: 19px; line-height: 1.25; }
+  .pk-n small { font-size: 14px; color: var(--muted); }
+  .pk-p { grid-area: p; display: grid; justify-items: end; line-height: 1.2; }
+  .pk-p b { font-size: 21px; color: var(--color-price); font-variant-numeric: tabular-nums; }
+  .pk-p small { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pk-p s { color: #8f7f70; }
+  .pk-save { grid-area: s; justify-self: start; padding: 2px 10px; border-radius: 99px; background: #e7f6ec; color: #17693a; font-size: 13px; font-weight: 700; }
+  .pk-tag { position: absolute; top: -11px; right: 14px; padding: 2px 12px; border-radius: 99px; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 4px 10px rgb(240 138 36 / .35); }
+
+  /* ----- สรุปราคา + ปุ่ม ----- */
+  .ph-sum { margin-top: 16px; padding: 16px; border-radius: 20px; background: linear-gradient(160deg, #fff8ec, #f6e6c8); border: 1px solid #efdcb9; }
+  .ph-price-row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; }
+  .ph-pname { grid-column: 1 / -1; margin: 0; font-size: 15px; font-weight: 600; color: #6b5440; }
   .ph-price { margin: 0; display: flex; align-items: baseline; gap: 10px; }
-  .ph-price span { display: inline-block; font-size: 40px; line-height: 1.1; font-weight: 700; color: var(--color-price); font-variant-numeric: tabular-nums; }
-  .ph-price s { color: #9a8b7c; font-size: 16px; }
-  .ph-per { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-  .ph-save { padding: 2px 10px; border-radius: 99px; background: #e7f6ec; color: #1f7a45; font-size: 13px; }
-  .ph-ok { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
-  .ph-ok i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #22a35a; box-shadow: 0 0 0 3px rgb(34 163 90 / .2); }
-  .ph-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .ph-price span { display: inline-block; font-size: 38px; line-height: 1.1; font-weight: 700; color: var(--color-price); font-variant-numeric: tabular-nums; }
+  .ph-price s { color: #8f7f70; font-size: 17px; }
+  .ph-per { margin: 0; display: grid; justify-items: end; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ph-save { padding: 2px 10px; border-radius: 99px; background: #e7f6ec; color: #17693a; font-size: 13px; }
+  .ph-actions { display: flex; gap: 10px; margin-top: 14px; }
   .ph-qty { flex: none; display: inline-flex; align-items: center; border: 1.5px solid #e2d4c0; border-radius: 999px; background: #fff; }
-  .ph-qty button { display: grid; place-items: center; width: 44px; height: 52px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+  .ph-qty button { display: grid; place-items: center; width: 46px; height: 56px; border: 0; background: none; color: var(--ink); cursor: pointer; }
   .ph-qty button:disabled { color: #cdbfae; cursor: default; }
-  .ph-qty output { min-width: 2ch; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .ph-qty output { min-width: 2ch; text-align: center; font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
 
   /* ปุ่มใส่ตะกร้า 3 สถานะ */
-  .ph-cta { position: relative; flex: 1; display: grid; place-items: center; min-height: 54px; border: 0; border-radius: 999px; overflow: hidden; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgb(240 138 36 / .32); transition: transform .15s ease, background .35s ease; }
+  .ph-cta { position: relative; flex: 1; display: grid; place-items: center; min-height: 58px; border: 0; border-radius: 999px; overflow: hidden; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgb(240 138 36 / .32); transition: transform .15s ease, background .35s ease; }
   .ph-cta:active { transform: scale(.97); }
   .ph-cta > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; transition: opacity .25s ease, transform .4s cubic-bezier(.2, .8, .2, 1); }
   .c-busy, .c-done { opacity: 0; transform: translateY(70%); }
@@ -351,7 +400,14 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
   @keyframes ph-spin { to { transform: rotate(360deg); } }
   .c-done svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .45s .12s ease; }
   .ph-cta[data-state='done'] .c-done svg { stroke-dashoffset: 0; }
-  .ph-line { display: block; margin-top: 12px; text-align: center; font-size: 14px; color: var(--color-navy); }
+
+  /* ป้ายความน่าเชื่อถือ */
+  .ph-trust { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 0; padding: 0; }
+  .ph-trust li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+  .ph-trust li > :global(svg) { flex: none; margin-top: 2px; color: #1f8a4c; }
+  .ph-trust b { display: block; font-size: 15px; line-height: 1.3; }
+  .ph-trust small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  .ph-trust a { color: var(--color-link); font-weight: 600; }
 
   /* แจ้งเตือน */
   .ph-toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 25; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 8px 8px 8px 16px; border-radius: 999px; background: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 30px rgb(40 24 8 / .2); transform: translate(-50%, -160%); opacity: 0; visibility: hidden; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, visibility 0s .45s; }
@@ -362,39 +418,35 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
   .ph-toast button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-brand); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 
   /* แถบซื้อติดล่างจอ (มือถือ) */
-  .ph-bar { position: fixed; inset: auto 0 0 0; z-index: 22; display: flex; align-items: center; gap: 8px; padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: rgb(255 253 249 / .94); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-top: 1px solid rgb(234 223 206 / .9); box-shadow: 0 -10px 30px rgb(40 24 8 / .1); animation: bar-in .5s .2s cubic-bezier(.2, .8, .2, 1) both; }
+  .ph-bar { position: fixed; inset: auto 0 0 0; z-index: 22; display: flex; align-items: center; gap: 8px; padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: rgb(255 253 249 / .95); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-top: 1px solid rgb(234 223 206 / .9); box-shadow: 0 -10px 30px rgb(40 24 8 / .1); animation: bar-in .5s .2s cubic-bezier(.2, .8, .2, 1) both; }
   @keyframes bar-in { from { transform: translateY(110%); } }
-  .b-t { flex: 1; min-width: 0; display: grid; line-height: 1.2; font-size: 12px; color: var(--muted); }
+  .b-t { flex: 1; min-width: 0; display: grid; line-height: 1.2; font-size: 13px; color: var(--muted); }
   .b-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .b-t b { font-size: 20px; color: var(--color-price); font-variant-numeric: tabular-nums; }
+  .b-t b { font-size: 21px; color: var(--color-price); font-variant-numeric: tabular-nums; }
   .b-qty { border-width: 1px; }
-  .b-qty button { width: 34px; height: 44px; }
-  .b-qty output { font-size: 16px; }
-  .b-cta { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; min-width: 132px; padding: 0 18px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgb(240 138 36 / .35); transition: background .3s ease, transform .15s ease; }
+  .b-qty button { width: 36px; height: 46px; }
+  .b-qty output { font-size: 17px; }
+  .b-cta { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; min-width: 136px; padding: 0 18px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgb(240 138 36 / .35); transition: background .3s ease, transform .15s ease; }
   .b-cta:active { transform: scale(.97); }
   .b-cta[data-state='busy'] { opacity: .8; }
   .b-cta[data-state='done'] { background: #1f8a4c; box-shadow: 0 6px 16px rgb(31 138 76 / .3); }
   .b-cta[data-state='done'] span { font-size: 0; }
-  .b-cta[data-state='done'] span::after { content: 'เพิ่มแล้ว ✓'; font-size: 16px; }
-  @media (max-width: 959px) { :global(body:has(.ph-bar)) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); } }
-  /* มือถือ: ภาพเล็กลง ไม่มีตัวเลขใหญ่ ราคาและปุ่มเลือกชุดขึ้นมาอยู่ในจอแรก ปุ่มใส่ตะกร้าอยู่ในแถบล่างตลอด */
+  .b-cta[data-state='done'] span::after { content: 'เพิ่มแล้ว ✓'; font-size: 17px; }
+  @media (max-width: 959px) { :global(body:has(.ph-bar)) { padding-bottom: calc(74px + env(safe-area-inset-bottom)); } }
   @container (max-width: 959px) {
-    .ph-word { display: none; }
-    .ph-count { top: 8%; right: 8%; min-width: 44px; height: 44px; font-size: 16px; }
-    .ph-thumbs { justify-content: center; gap: 8px; margin: 14px -20px 0; }
-    .ph-thumb, .ph-3d { width: 54px; padding: 3px 3px 4px; border-radius: 14px; font-size: 11px; }
-    .ph-thumb img { width: 38px; height: 38px; }
-    .ph-3d { height: 62px; }
-    .ph-3d svg { width: 22px; height: 22px; }
-    .ph-eyebrow { display: none; }
-    .ph-title { margin-top: 4px; font-size: clamp(21px, 5.6cqw, 28px); line-height: 1.25; }
-    .ph-buy { margin-top: 12px; padding: 14px 14px 12px; }
-    .ph-packs { justify-content: space-between; }
-    .ph-pack { max-width: 54px; font-size: 17px; }
-    .ph-price span { font-size: 34px; }
-    .ph-actions { display: none; }
-    .ph-ok { font-size: 13px; }
-    .ph-desc { margin-top: 14px; font-size: 14px; }
+    .ph-actions { display: none; } /* มือถือ: ปุ่มใส่ตะกร้าอยู่ในแถบล่างจอตลอด */
+  }
+  /* มือถือ: เลข อย. เต็มแถว อีก 2 ข้อครึ่งแถว */
+  @container (max-width: 599px) {
+    .ph-facts { grid-template-columns: 1fr 1fr; }
+    .ph-facts li { grid-template-columns: 22px 1fr; justify-items: start; align-items: center; text-align: left; column-gap: 8px; padding: 10px 12px; }
+    .ph-facts li > :global(svg) { grid-row: span 1; }
+    .ph-facts li:first-child { grid-column: 1 / -1; }
+    .ph-facts li:first-child span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+    .ph-facts li:first-child small { font-size: 14px; color: var(--ink); letter-spacing: .02em; }
+  }
+  @container (max-width: 360px) {
+    .ph-trust { grid-template-columns: 1fr; }
   }
 
   /* หน้าต่าง 3D */
@@ -404,29 +456,37 @@ const viewOf: Record<string, string> = { box: 'box-1', pouch: 'pouch', blister: 
   .d-x { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; }
 
   @media (hover: hover) {
-    .ph-pack:not([aria-checked='true']):hover, .ph-thumb:hover { transform: translateY(-2px); border-color: var(--color-brand); }
+    .ph-pack:not([aria-checked='true']):hover { border-color: #c9a46a; }
+    .ph-3d:hover, .ph-nav:hover { transform: translateY(-1px); }
   }
 
-  /* ----- แท็บเล็ต/คอม: 3 คอลัมน์ (ข้อมูล | สินค้า | ซื้อ) ----- */
+  /* ----- แท็บเล็ต ----- */
+  @container (min-width: 600px) and (max-width: 959px) {
+    .ph-body { padding: 0 24px 32px; }
+    .ph-gal { border-radius: 28px; overflow: hidden; margin-top: 8px; }
+    .ph-side { padding: 8px 0 0; }
+    .ph-packs { grid-template-columns: 1fr 1fr; }
+  }
+  /* ----- คอม: 2 คอลัมน์ ภาพติดซ้าย ----- */
   @container (min-width: 960px) {
-    .ph-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 28px; align-items: center; min-height: 560px; padding: 32px 32px 48px; }
-    .ph-info { display: block; }
-    .ph-stage { order: 0; height: 520px; margin: 0; }
-    .ph-buy { order: 0; }
-    .ph-word { font-size: 200px; top: 6%; }
-    .ph-shots { width: 470px; bottom: 4%; }
-    .ph-thumbs { margin: 28px 0 0; padding: 2px 0; gap: 8px; }
-    .ph-thumb, .ph-3d { width: 56px; }
-    .ph-3d { height: 70px; }
-    .ph-buy { margin-top: 0; }
+    .ph-body { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: 48px; align-items: start; padding: 8px 32px 56px; }
+    .ph-media { position: sticky; top: 120px; }
+    .ph-gal { border-radius: 32px; overflow: hidden; }
+    .ph-slide { max-height: none; }
+    .ph-nav { display: grid; }
+    .ph-3d { left: 18px; top: 18px; }
+    .ph-dots { justify-content: flex-start; gap: 10px; padding-top: 14px; }
+    .ph-dots button { width: auto; height: auto; display: grid; justify-items: center; gap: 4px; padding: 6px 6px 8px; border: 2px solid transparent; border-radius: 16px; background: #fff; font: inherit; font-size: 14px; color: var(--muted); }
+    .ph-dots button::before { display: none; }
+    .ph-dots img { display: block; width: 72px; height: 72px; object-fit: contain; border-radius: 10px; background: #f8ecd6; }
+    .ph-dots span { display: block; }
+    .ph-dots button[aria-current] { border-color: var(--color-brand); color: var(--ink); font-weight: 600; }
+    .ph-side { padding: 8px 0 0; }
+    .ph-title { font-size: 40px; }
     .ph-bar { display: none; }
   }
-  @container (min-width: 600px) and (max-width: 959px) {
-    .ph-body { padding: 8px 32px 32px; }
-    .ph-buy { padding: 22px; }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .ph-bg, .ph-word, .ph-cta > span, .c-done svg, .ph-toast { transition: none; } .ph-bar { animation: none; }
+    .ph-cta > span, .c-done svg, .ph-toast, .ph-dots button::before { transition: none; } .ph-bar { animation: none; }
     .c-busy i { animation: none; }
   }
 </style>
