@@ -58,6 +58,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
 <script>
   import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  import { canUseGL } from '@/components/three/oilBox';
   const sec = document.querySelector<HTMLElement>('[data-ubx]');
   if (sec && !reduceMotion()) {
     syncHeaderVar();
@@ -86,6 +87,8 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 
     let W = 0, H = 0, vw = 0, vh = 0, phone = false, len = 0, hinge = 0;
     let inner: HTMLElement, flap: HTMLElement, flapAt = '';
+    // กล่อง 3D จริง (src/components/three/heroBox.ts) โหลดตอนเครื่องว่าง แล้วสลับแทนกล่อง CSS · ถ้าเครื่องไม่ไหว/โหลดไม่ได้ ใช้กล่อง CSS ต่อ
+    let gl: Awaited<ReturnType<typeof import('@/components/three/heroBox').createHeroBox>> | null = null;
     const build = () => {
       vw = stage.clientWidth; vh = stage.clientHeight; phone = vw < 720;
       W = Math.min(vw * (phone ? 0.78 : 0.4), 480, vh * 0.6); H = W * 1181 / 1654; const D = W * 194 / 1654;
@@ -100,6 +103,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       // ใส่ WebP ก่อน แล้วค่อยลอง image-set (AVIF) · Safari รุ่นเก่าที่ไม่รู้จัก image-set แบบมี type() จะเก็บ WebP ไว้ ไม่เป็นช่องว่าง
       box.querySelectorAll<HTMLElement>('[data-img]').forEach((el) => { el.style.backgroundImage = `url(${img(el.dataset.img!)}.webp)`; el.style.backgroundImage = face(el.dataset.img!); });
       flap = box.querySelector<HTMLElement>('[data-f=right]')!; flapAt = `rotateY(90deg) translateZ(${W / 2}px)`;
+      gl?.resize(vw, vh, W);
     };
     // sizes = ความกว้างที่วาดจริง เบราว์เซอร์เลือกไฟล์ 1x/@3x ที่พอดีจอเอง (ตัวรูปโหลดเองแบบ lazy)
     let loaded = false;
@@ -156,6 +160,8 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       flap.style.transform = `${flapAt} translateX(${hinge}px) rotateY(${open0 * 102}deg) translateX(${-hinge}px)`;
       inner.style.transform = `translateX(${out * rise}px) rotate(90deg)`;
       inner.style.display = front > 0 || fin || p < 0.1 ? 'none' : 'block';
+      if (gl) gl.render({ scale: bsc, rx: (fin ? -10 : tiltX) + rx * user, ry: (fin ? -24 + wave(2600) * 6 : turnY) + ry * user,
+        open: open0, slide: rise, inner: !(front > 0 || fin || p < 0.1) });
       scene.style.opacity = String(fin ? fin : 1 - seg(0.34, 0.39));
       const canGrab = p < 0.06 || fin > 0.9;
       grab.style.width = `${W}px`; grab.style.height = `${H * 1.15}px`; grab.style.pointerEvents = canGrab ? 'auto' : 'none'; grab.style.marginTop = `${boxY}px`;
@@ -233,6 +239,18 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       if (e.isIntersecting) raf = requestAnimationFrame(loop);
     }).observe(sec);
     build(); hydrate(); draw(0);
+    if (canUseGL()) whenNear(sec, async () => {
+      try {
+        const { createHeroBox } = await import('@/components/three/heroBox');
+        const g = await createHeroBox(scene, { phone });
+        g.resize(vw, vh, W);
+        gl = g; draw(performance.now());
+        g.show(true); box.style.visibility = 'hidden';   // สลับหลังวาดเฟรมแรกเสร็จ ไม่มีจังหวะว่าง
+        const back = () => { gl = null; g.show(false); box.style.visibility = ''; };
+        g.onContextLost(back);
+        g.onTooSlow(() => { back(); g.destroy(); });
+      } catch { /* โหลดไม่ได้ ใช้กล่อง CSS ต่อ */ }
+    });
     // ใกล้ถึงฉาก (1.5 จอ) เปลี่ยนเป็นโหลดทันทีทุกรูป ให้พร้อมก่อนเลื่อนถึงจังหวะที่รูปโผล่ (ไม่ใช่โผล่มาแล้วยังว่าง)
     const near = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return; near.disconnect();

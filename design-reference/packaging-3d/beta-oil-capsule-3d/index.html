@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BETA OIL เม็ด 3D</title>
+<meta name="claude:search" content="A rotatable 3D model of one BETA OIL softgel capsule: a glossy, milky egg-yolk yellow oval with a fine seam round the middle, resting on a cream background. Drag to turn it, or use the buttons for a side view, a top view or an automatic spin.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f4ecd8;font-family:system-ui,Tahoma,sans-serif}
+canvas{display:block;touch-action:none}
+#ui{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#ui button{border:1px solid #d9c690;background:#fffaf0cc;color:#5a4a1c;padding:10px 16px;border-radius:999px;font-size:15px;cursor:pointer;min-height:44px}
+#ui button.on{background:#e9cf5a;border-color:#c9a83a;color:#3a2f0e}
+#ld{position:fixed;inset:0;display:grid;place-items:center;color:#7a6630;font-size:16px}
+</style>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="ld">กำลังโหลดโมเดล…</div>
+<div id="ui"><button data-v="side" class="on">ด้านข้าง</button><button data-v="top">ด้านบน</button><button data-v="turn">หมุนเอง</button></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+document.body.appendChild(renderer.domElement); document.getElementById('ld').remove();
+
+// same studio as the blister page, so the gloss looks the same
+function studio() {
+  const s = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(100, 60, 100), new THREE.MeshBasicMaterial({ color: '#a9a397', side: THREE.BackSide }));
+  room.position.y = 20; s.add(room);
+  const box = (w, h, p, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .98, .95).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); s.add(m); };
+  box(90, 90, [0, 49.6, 0], 1.5); box(40, 30, [-6, 48, 8], 5); box(10, 44, [-46, 16, 10], 7);
+  box(10, 44, [46, 14, -12], 4.5); box(36, 18, [0, 14, 48], 3); box(36, 18, [0, 14, -48], 3);
+  return s;
+}
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studio(), .02).texture;
+scene.background = new THREE.Color('#f4ecd8');
+const key = new THREE.DirectionalLight('#fff6e8', 2.2); key.position.set(-30, 60, 40); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.blurSamples = 20; key.shadow.bias = -.0015; key.shadow.normalBias = .05;
+Object.assign(key.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 200 });
+const rim = new THREE.DirectionalLight('#fff6e8', 1.4); rim.position.set(28, 32, -50);
+scene.add(key, rim, new THREE.HemisphereLight('#ffffff', '#d8c9a8', .35));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: .18 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+// softgel, mm, shaped and coloured from the user's photos of the real capsule (16 Dec); seam = lengthwise ridge
+const CAP = { l: 14.4, w: 9.9, t: 9.1 };   // real capsule photos (user, 16 Dec): top L/W ~1.5, end-on almost a circle, blunt rounded ends
+const cg = new THREE.SphereGeometry(1, 128, 96), p = cg.attributes.position;
+// blunt ends: radius along the length follows a superellipse (n > 2 = rounder, fuller ends than an egg/ellipsoid)
+const NP = 2.0,   // fitted to the upright photo of the real capsule: outline = plain ellipse (2.25+ looked like a bean, a fattened middle looked pointy)
+      prof = x => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x), NP)), 1 / NP);
+for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rho = Math.hypot(y, z), k = rho > 1e-6 ? prof(x) / rho : 0;
+  p.setXYZ(i, x * CAP.l / 2, y * k * CAP.w / 2, z * k * CAP.t / 2); }
+cg.computeVertexNormals();
+const mc = document.createElement('canvas'); mc.width = 512; mc.height = 256; const mx = mc.getContext('2d');
+mx.fillStyle = '#c49c4a'; mx.fillRect(0, 0, 512, 256);   // user: real capsule is a dull/muted yellow (iPhone photos boost it); #c98f2e was nearer the fake
+let ms = 11; const mr = () => ((ms = (ms * 9301 + 49297) % 233280) / 233280);
+mx.filter = 'blur(14px)';
+for (let i = 0; i < 70; i++) {
+  mx.strokeStyle = mr() < .6 ? `rgba(228,186,108,${.015 + .02 * mr()})` : `rgba(180,115,15,${.01 + .015 * mr()})`;   // user: colour looked blotchy -> near-uniform
+  mx.lineWidth = 6 + 22 * mr(); mx.beginPath();
+  let x = mr() * 512, y = mr() * 256; mx.moveTo(x, y);
+  for (let k = 0; k < 4; k++) { const x2 = x + (mr() - .5) * 160, y2 = y + (mr() - .5) * 70; mx.quadraticCurveTo((x + x2) / 2 + (mr() - .5) * 60, (y + y2) / 2 + (mr() - .5) * 60, x2, y2); x = x2; y = y2; }
+  mx.stroke();
+}
+const capTex = new THREE.CanvasTexture(mc); capTex.colorSpace = THREE.SRGBColorSpace; capTex.wrapS = THREE.RepeatWrapping; capTex.anisotropy = 8;
+// gel look = glossy but not hard plastic; small soft sheen at the edges
+const capMat = new THREE.MeshPhysicalMaterial({ map: capTex, roughness: .2, clearcoat: 1, clearcoatRoughness: .12, ior: 1.47, specularIntensity: .5,
+  sheen: .3, sheenColor: '#f0dca8', sheenRoughness: .4, emissive: '#7a6010', emissiveIntensity: 0, envMapIntensity: .65 });
+// seam: a fine ridge that follows the body's own equator exactly (close up, a plain torus floats off the surface)
+const eq = []; for (let i = 0; i < 256; i++) { const a = i / 256 * Math.PI * 2, x = Math.cos(a), r = prof(x) * Math.sign(Math.sin(a) || 1);
+  eq.push(new THREE.Vector3(x * CAP.l / 2 * 1.001, r * CAP.w / 2 * 1.001, 0)); }
+const seamGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(eq, true), 512, .035, 8, true);
+const seamMat = new THREE.MeshPhysicalMaterial({ color: '#a8803a', roughness: .25, clearcoat: 1, clearcoatRoughness: .1, transparent: true, opacity: .7 });
+const cap = new THREE.Group();
+const c = new THREE.Mesh(cg, capMat); c.castShadow = c.receiveShadow = true;
+cap.add(c, new THREE.Mesh(seamGeo, seamMat));
+cap.rotation.set(-Math.PI / 2, 0, -.35);          // lying flat on the table, turned a little
+const HALF = CAP.t / 2; cap.position.y = HALF; scene.add(cap);   // rests exactly on the table
+const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,176,40,.32)'); gr.addColorStop(.45, 'rgba(240,150,30,.14)'); gr.addColorStop(1, 'rgba(240,150,30,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const caustic = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, toneMapped: false }));
+caustic.rotation.x = -Math.PI / 2; caustic.rotation.z = -.35; caustic.scale.set(CAP.l * .62, CAP.w * .55, 1);
+caustic.position.set(3.4, .02, -3.6); caustic.renderOrder = 1; scene.add(caustic);
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 800);
+const ctl = new OrbitControls(camera, renderer.domElement);
+ctl.enableDamping = true; ctl.minDistance = 22; ctl.maxDistance = 220; ctl.target.set(0, HALF, 0);
+ctl.maxPolarAngle = Math.PI / 2 - .03;            // stay above the table
+const fit = () => Math.max(44, 15.5 / (Math.tan(THREE.MathUtils.degToRad(15)) * innerWidth / innerHeight));
+const VIEW = { side: [.15, .32], top: [.3, 1.05] };
+function view(v) {
+  ctl.autoRotate = v === 'turn'; ctl.autoRotateSpeed = 2.4;
+  if (VIEW[v]) { const [az, el] = VIEW[v], d = fit(); camera.position.set(Math.sin(az) * Math.cos(el) * d, HALF + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); }
+  document.querySelectorAll('#ui button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+}
+document.querySelectorAll('#ui button').forEach(b => b.onclick = () => view(b.dataset.v));
+view('side');
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
