@@ -18,9 +18,10 @@ interface Props {
   type?: 'website' | 'article' | 'product';
   noindex?: boolean;
   hideBuyBar?: boolean;
+  hideChat?: boolean;      // ซ่อนปุ่มแชตลอย (หน้าที่มีปุ่มซื้อ/ปรึกษาของตัวเองอยู่แล้ว)
   bodyClass?: string;
 }
-const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, bodyClass } = Astro.props;
+const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, hideChat = false, bodyClass } = Astro.props;
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const fullTitle = Astro.url.pathname === '/' ? title : `${title} | ${brand.name}`;
 const ogImage = new URL(image, SITE_URL).href;
@@ -105,7 +106,7 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       <a class="btn buy" href="/#order" data-buybar-buy>ซื้อเลย</a>
     </div>
   )}
-  <ChatSlot />
+  {!hideChat && <ChatSlot />}
   <CartDrawer />
 </body>
 </html>
