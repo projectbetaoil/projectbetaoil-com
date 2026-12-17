@@ -1,6 +1,6 @@
 // ช็อต "เม็ดซอฟต์เจลแตก น้ำมันพุ่ง" แบบภาพโฆษณา (Three.js) สำหรับฉาก "แกะดูข้างใน" (UnboxScene) แทนรูป PNG 4 ชิ้นบนเครื่องที่แรงพอ
 // สิ่งที่รูปแบนทำไม่ได้:
-//  - เม็ดเป็นวัตถุ 3D จริง ผิวเจลเงาฉ่ำ ขอบเรืองแสงอมส้มแบบแสงทะลุเจล (ไฟหลังแบบสตูดิโอถ่ายโฆษณา) แสงวาววิ่งผ่านเม็ดตอนยกขึ้น
+//  - เม็ดเป็นวัตถุ 3D จริง ทรงและสีตามเม็ดจริง (เหลืองไข่แดงนวล ผิวเจลเงา มีตะเข็บรอบเม็ด) ขอบเรืองนวลแบบแสงทะลุเจล แสงวาววิ่งผ่านเม็ดตอนยกขึ้น
 //  - เม็ดแตกตามรอยฉีกหยักๆ เปลือกสองซีกหมุนกลางอากาศ เห็นด้านในเปลือกที่เปียกน้ำมัน
 //  - น้ำมันพุ่งเป็นสายของเหลวจริง (ปลายสายเป็นหยดกลมกำลังจะหลุด) แล้วขาดเป็นหยด ยืดตามทิศที่พุ่ง ตกตามแรงโน้มถ่วง
 //  - แสงวาบอุ่นๆ ตอนเม็ดแตก
@@ -16,9 +16,10 @@ import {
 } from 'three';
 
 const PERSP = 1500;
-// สัดส่วนเม็ด (ยาว 1): ตรงกับรูปซอฟต์เจลเดิม 380×238 ให้ต่อจากเม็ดในแผงได้เนียน
-const AX = 0.5, AY = 0.5 * 238 / 380, AZ = 0.5 * 0.56;
-const GEL = '#e38d06';          // สีเม็ดในแผง (วัดจากรูปแผงจริงในฉาก)
+// สัดส่วนเม็ดจริง (โมเดลเม็ดจากทีมดีไซน์ ที่วัดจากรูปเม็ดจริง): ยาว 14.4 กว้าง 9.9 หนา 9.1 มม. ทรงรีเรียบ
+// ยาวเม็ด 0.95 ของความกว้างรูป (รูปเม็ด 380×238 มีขอบว่างซ้ายขวานิดหน่อย)
+const AX = 0.475, AY = AX * 9.9 / 14.4, AZ = AX * 9.1 / 14.4;
+const GEL = '#e6b44a';          // เหลืองไข่แดงนวลๆ แบบเม็ดจริง (ไม่ใช่ส้มสด)
 
 export interface BurstPose {
   t: number;                    // เวลา ms (ให้ของเหลวกระเพื่อม)
@@ -102,6 +103,26 @@ function glow(m: MeshStandardMaterial, rim: string, core: string, kRim: number, 
   return m;
 }
 
+/** ผิวเม็ดจริง: ตะเข็บเส้นเล็กรอบเม็ด (ระนาบ z = 0 ที่แบ่งความหนา) + ลายเจลขุ่นจางๆ · คำนวณใน shader ไม่ต้องใช้รูป */
+function gelSkin(m: MeshStandardMaterial) {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vObj;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec3 vObj;\nvoid main() {')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float mb = sin(vObj.x * 31. + sin(vObj.y * 23.) * 1.7) * sin(vObj.y * 27. + vObj.z * 19.) + 0.5 * sin(vObj.z * 41. - vObj.x * 17.);
+        diffuseColor.rgb *= 1. + 0.045 * mb;
+        float sz = abs(vObj.z) / ${AZ.toFixed(4)};
+        float seam = 1. - smoothstep(0.018, 0.045, sz);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.86, 0.55), seam * 0.55);
+        diffuseColor.rgb *= 1. - 0.22 * (smoothstep(0.045, 0.06, sz) - smoothstep(0.06, 0.11, sz));`);
+  };
+  m.customProgramCacheKey = () => 'gelskin';
+  return m;
+}
+
 /** ต่อโค้ด vertex: แทนที่ objectNormal/transformed ด้วยผลของฟังก์ชัน shape() */
 function deform(m: MeshStandardMaterial, uniforms: Record<string, { value: unknown }>, head: string, body: string) {
   const prev = m.onBeforeCompile;   // ต่อจาก glow() ไม่ทับ
@@ -151,13 +172,14 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   const root = new Group(); scene.add(root);
 
   // ---------- เม็ดซอฟต์เจล ----------
-  const gelMat = glow(new MeshStandardMaterial({
-    color: GEL, roughness: 0.16, metalness: 0,
-  }), '#ffb030', '#b85e00', 1.0, 0.3, false, 0.9);
+  // เจลขุ่นเงาแบบเม็ดจริง: ขอบเรืองเหลืองนวลจางๆ (แสงทะลุเจล) ไม่ใช่ส้มจัด
+  const gelMat = gelSkin(glow(new MeshStandardMaterial({
+    color: GEL, roughness: 0.22, metalness: 0,
+  }), '#ffd98a', '#a07818', 0.55, 0.22, false, 0.85));
   const wetMat = glow(new MeshStandardMaterial({   // ด้านในเปลือก: เปียกน้ำมัน มืดกว่า เงากว่า
-    color: '#9c5200', roughness: 0.05, side: BackSide,
-  }), '#ffc04a', '#7a3a00', 0.7, 0.25, false, 1);
-  const edgeMat = glow(new MeshStandardMaterial({ color: '#f5a62a', roughness: 0.3, emissive: '#c46a00', emissiveIntensity: 0.55, side: DoubleSide }), '#000000', '#000000', 0, 0, false, 0.4);
+    color: '#9a6a0c', roughness: 0.05, side: BackSide,
+  }), '#ffd060', '#6a4a00', 0.6, 0.22, false, 1);
+  const edgeMat = glow(new MeshStandardMaterial({ color: '#ecc768', roughness: 0.3, emissive: '#a87a10', emissiveIntensity: 0.45, side: DoubleSide }), '#000000', '#000000', 0, 0, false, 0.4);
   const halves = ([-1, 1] as const).map((side) => {
     const { g, band, K } = shell(side);
     const pivot = new Group(), spin = new Group();   // pivot = ตำแหน่ง/หมุนแบบ CSS · spin = หมุน 3D ของซีก (เปิดให้เห็นด้านใน)
@@ -316,7 +338,7 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
         pivot.scale.setScalar(cl);
         // ยกเม็ดขึ้น: เอียงโชว์ความหนา + หมุนช้าๆ ให้แสงวิ่งผ่านผิว (จบที่มุมสามส่วนสี่)
         const sway = Math.sin(p.t / 1400) * 0.06 * p.lift;
-        spin.rotation.set(-0.42 * p.lift + sway, Math.sin(p.lift * Math.PI) * 0.55 + 0.18 * p.lift, 0);
+        spin.rotation.set(-0.62 * p.lift + sway, Math.sin(p.lift * Math.PI) * 0.55 + 0.18 * p.lift, 0);
         spin.position.set(0, 0, 0);
         inner.visible = rim.visible = false;
         return;
@@ -331,7 +353,7 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
       const ox = side * 0.25 * L, a = -hr * D2R;
       pivot.position.set(hx - ox * Math.cos(a), -hy - ox * Math.sin(a), 0);
       // ซีกเปิดหันด้านในเข้ากล้อง + ตีลังกาตอนปลิว
-      spin.rotation.set(-0.42 + p.open * 0.5 * side, side * p.open * 0.95, side * p.open * 0.2);
+      spin.rotation.set(-0.62 + p.open * 0.6 * side, side * p.open * 0.95, side * p.open * 0.2);
       spin.position.set(0, 0, p.open * 0.15);
     });
     eu.set(0, -0.9 + p.lift * 1.5 + p.open * 0.6 + Math.sin(p.t / 2600) * 0.1, 0);
