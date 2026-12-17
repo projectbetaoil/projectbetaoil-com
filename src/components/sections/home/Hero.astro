@@ -10,6 +10,7 @@
 import Pic from '@/components/ui/Pic.astro';
 import { product } from '@/data/site';
 import { unbox, type HeroVideo } from '@/data/home';
+import { heroScrubScript } from '@/lib/inline-scripts.mjs';
 interface Props { video?: HeroVideo | null }
 const video = Astro.props.video === undefined ? unbox.video : Astro.props.video;
 // เฟรมแรกของวิดีโอ (สร้างตอนแปลงไฟล์): /videos/xxx-d.mp4 → /videos/xxx-d-poster.webp
@@ -49,12 +50,7 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
 )}
 {video && (
   /* ต้องรันก่อนวาดหน้า: ตั้งความสูงฉากค้างจอตั้งแต่แรก หน้าจะไม่กระโดด (CLS) */
-  <script is:inline>
-    (function () {
-      var s = document.querySelector('[data-hero]');
-      if (s && s.hasAttribute('data-scrub') && !matchMedia('(prefers-reduced-motion: reduce)').matches) s.classList.add('scrub');
-    })();
-  </script>
+  <script is:inline set:html={heroScrubScript} />
 )}
 <script>
   // วิดีโอเปิดหน้า: GSAP ScrollTrigger (scrub) เลื่อนเวลาวิดีโอตามการเลื่อนจอ ใช้ GSAP ชุดเดียวกับฉาก "3 น้ำมันพืช"
