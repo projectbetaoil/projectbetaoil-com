@@ -38,13 +38,12 @@ src/
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า
 │  ├─ sections/design/    ฉากเลื่อนจอจากทีมดีไซน์ (แกะกล่อง เรื่องเล่า วงล้อสารสกัด เส้นเลือด เช็กของแท้) ดูรวมที่ /lab/design/
 │  ├─ sections/home/      ส่วนต่างๆ ของหน้าแรก (1 ไฟล์ = 1 ส่วนในดีไซน์)
-│  │   Hero · Oils · Genuine · Company · Dealer · Proof · Dosage · Shop · Articles · Faq
+│  │   Hero · Oils · Shop · ReviewGlobe · Articles · Faq
 │  │   BodyMap · MoreProducts (ซ่อนอยู่ จะแสดงเองเมื่อมีข้อมูล)
 │  ├─ layout/             โครงหน้า: Page (หน้าเนื้อหาทั่วไป) · Breadcrumbs · ChatSlot (ปุ่มแชต)
 │  ├─ ui/                 ชิ้นเล็กใช้ซ้ำ: Pic (รูป avif/webp) · Disclaimer (คำเตือนผลิตภัณฑ์)
 │  ├─ product/            Product3D (โมเดล 3D หมุนได้)
-│  ├─ seo/                JsonLd (ข้อมูลโครงสร้างให้ Google/AI)
-│  └─ _archive/           ส่วนของ wireframe เก่าที่ไม่ได้ใช้ เก็บไว้เผื่อใช้
+│  └─ seo/                JsonLd (ข้อมูลโครงสร้างให้ Google/AI)
 ├─ layouts/Base.astro     หัวเว็บ เมนู ท้ายเว็บ meta/SEO ที่ทุกหน้าใช้ร่วมกัน
 ├─ data/                  ข้อมูลทั้งหมด แก้ที่นี่ที่เดียว ทุกหน้าเปลี่ยนตาม
 │  ├─ site.ts             ชื่อร้าน ราคา เลข อย. ช่องทางติดต่อ เมนู
