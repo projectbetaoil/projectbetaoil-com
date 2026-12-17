@@ -3,6 +3,8 @@
 // ข้อความคงไว้ตามดีไซน์ตามที่เจ้าของงานสั่ง (16 ธ.ค. 2569)
 // ⚠ บรรทัดที่มี "⚠ อย." คือข้อความที่อาจติดกฎโฆษณาอาหาร อย. (ดู README หัวข้อกฎเนื้อหา) ให้ทีมตรวจก่อนเปิดเว็บจริง
 
+import { ingredients, others } from './ingredients';
+
 export const designImg = (dir: string, name: string) => `/images/design/${dir}/${name}`;
 
 // ฉากแกะกล่อง (UnboxScene): หัวข้อที่ขึ้นทีละช่วงของการเลื่อน
@@ -49,17 +51,22 @@ export const tour = {
 };
 
 // วงล้อ 9 สารสกัด (IngredientWheel) · group: 0 น้ำมัน, 1 สารสกัด/วิตามิน, 2 กรดอะมิโน/สารจากพืช
+// mg = ปริมาณต่อ 1 แคปซูลตามฉลาก (ดึงจาก src/data/ingredients.ts ไม่ต้องพิมพ์ซ้ำ) · href = หน้ารายละเอียด (ถ้ามี)
+// note เขียนแค่ "มาจากอะไร / มีอะไรตามธรรมชาติ" ตามกฎ อย. ห้ามบอกผลต่อร่างกาย (ดูแล ลด ป้องกัน บำรุง ชื่อโรค อวัยวะ ความดัน คอเลสเตอรอล)
+// (ข้อความเดิมจากดีไซน์ เช่น "ดูแลหัวใจ" "ดูแลความดัน" ถูกเปลี่ยนเมื่อ 17 ธ.ค. 2569 เพราะเป็นคำกล่าวอ้างสรรพคุณ)
 export const wheelColors = ['#d9a21b', '#e07b2b', '#7f9a4a'];
+export const wheelGroups = ['น้ำมันจากพืช', 'สารสกัด · วิตามิน', 'กรดอะมิโน · สารจากพืช'];
+const mgOf = (k: string) => ingredients.find((d) => d.slug === k)?.mg ?? others.find((d) => d.title === k)?.mg ?? 0;
 export const wheel = [
-  { name: 'น้ำมันคาโนลา', group: 0, note: 'ไขมันดี โอเมก้า 3 และ 6 ดูแลหัวใจ', img: 'wheel-canola-oil' }, // ⚠ อย.
-  { name: 'น้ำมันมะกอก', group: 0, note: 'ไขมันดี ดูแลคอเลสเตอรอลและหลอดเลือด', img: 'wheel-olive-oil' }, // ⚠ อย.
-  { name: 'น้ำมันรำข้าว', group: 0, note: 'ดูแลระดับไขมันในเลือด', img: 'wheel-rice-bran-oil' }, // ⚠ อย.
-  { name: 'สารสกัดจากข้าว', group: 1, note: 'ดูแลความดันและไขมันชนิดไม่ดี', img: 'wheel-rice-extract' }, // ⚠ อย.
-  { name: 'วิตามินซี', group: 1, note: 'ปกป้องเซลล์ เสริมภูมิต้านทาน', img: 'wheel-vitamin-c' }, // ⚠ อย.
-  { name: 'วิตามินอี', group: 1, note: 'ปกป้องเซลล์จากอนุมูลอิสระ', img: 'wheel-vitamin-e' }, // ⚠ อย.
-  { name: 'แอล-อาร์จีนีน', group: 2, note: 'เลือดไหลเวียนดี หลอดเลือดยืดหยุ่น', img: 'wheel-l-arginine' }, // ⚠ อย.
-  { name: 'แอล-ออร์นิทีน', group: 2, note: 'ช่วยให้เลือดไปเลี้ยงร่างกายดีขึ้น', img: 'wheel-l-ornithine' }, // ⚠ อย.
-  { name: 'ไฟโตสเตอรอล', group: 2, note: 'สารจากพืช ดูแลเรื่องคอเลสเตอรอล', img: 'wheel-phytosterol' }, // ⚠ อย.
+  { name: 'น้ำมันคาโนลา', group: 0, mg: mgOf('canola-oil'), href: '/ingredients/canola-oil/', note: 'บีบจากเมล็ดคาโนลา พืชดอกสีเหลือง มีโอเมก้า 3 ตามธรรมชาติ', img: 'wheel-canola-oil' },
+  { name: 'น้ำมันมะกอก', group: 0, mg: mgOf('olive-oil'), href: '/ingredients/olive-oil/', note: 'บีบจากผลมะกอกด้วยแรงกด ไม่ผ่านการสกัดด้วยสารเคมี', img: 'wheel-olive-oil' },
+  { name: 'น้ำมันรำข้าว', group: 0, mg: mgOf('rice-bran-oil'), href: '/ingredients/rice-bran-oil/', note: 'ได้จากรำข้าว (เยื่อหุ้มเมล็ดข้าว) มีแกมมาออริซานอลตามธรรมชาติ', img: 'wheel-rice-bran-oil' },
+  { name: 'สารสกัดจากข้าว', group: 1, mg: mgOf('rice-extract'), href: '/ingredients/rice-extract/', note: 'เปปไทด์จากโปรตีนในรำข้าวสีนิล ต่อยอดจากงานวิจัยของ วว.', img: 'wheel-rice-extract' },
+  { name: 'วิตามินซี', group: 1, mg: mgOf('วิตามินซี'), note: 'วิตามินที่ละลายในน้ำ ร่างกายสร้างเองไม่ได้ ต้องได้จากอาหาร', img: 'wheel-vitamin-c' },
+  { name: 'วิตามินอี', group: 1, mg: mgOf('วิตามินอี'), note: 'วิตามินที่ละลายในไขมัน พบมากในน้ำมันพืช ถั่ว และเมล็ดพืช', img: 'wheel-vitamin-e' },
+  { name: 'แอล-อาร์จีนีน', group: 2, mg: mgOf('แอล-อาร์จีนีน'), note: 'กรดอะมิโน (หน่วยย่อยของโปรตีน) พบในถั่วและเนื้อสัตว์', img: 'wheel-l-arginine' },
+  { name: 'แอล-ออร์นิทีน', group: 2, mg: mgOf('แอล-ออร์นิทีน'), note: 'กรดอะมิโนอีกชนิด ที่ร่างกายสร้างได้เองจากอาร์จีนีน', img: 'wheel-l-ornithine' },
+  { name: 'ไฟโตสเตอรอล', group: 2, mg: mgOf('ไฟโตสเตอรอล'), note: 'สารที่มีตามธรรมชาติในพืช พบในน้ำมันพืช ถั่ว และเมล็ดพืช', img: 'wheel-phytosterol' },
 ];
 
 // ฉากเส้นเลือด (BloodFlow) ⚠ อย. ทั้งฉาก: ผูกสินค้ากับหลอดเลือด
