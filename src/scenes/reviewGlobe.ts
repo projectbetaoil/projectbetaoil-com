@@ -83,6 +83,31 @@ export function mountReviewGlobe(root: HTMLElement) {
     },
   });
   map.touchZoomRotate.disableRotation();
+  let ctrlPanning = false;
+  ctrlDragPan();
+
+  // คอม: กด Ctrl (หรือ ⌘) ค้างแล้วคลิกลากก็เลื่อนแผนที่ได้ เหมือนลากปกติ
+  // (MapLibre สงวน Ctrl+ลาก ไว้หมุนแผนที่ ซึ่งเราปิดไว้ เลยต้องทำเอง)
+  function ctrlDragPan() {
+    const el = map.getCanvasContainer();
+    let x = 0, y = 0, id = -1, dx = 0, dy = 0, raf = 0;
+    const flush = () => { raf = 0; if (dx || dy) map.panBy([dx, dy], { animate: false }); dx = dy = 0; };
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault(); e.stopPropagation();
+      id = e.pointerId; x = e.clientX; y = e.clientY; ctrlPanning = true;
+      el.setPointerCapture(id); el.classList.add('rg-grabbing');
+    }, { capture: true });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      dx += x - e.clientX; dy += y - e.clientY; x = e.clientX; y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(flush);
+    });
+    const end = (e: PointerEvent) => { if (e.pointerId !== id) return; id = -1; el.classList.remove('rg-grabbing'); if (raf) cancelAnimationFrame(raf); flush(); ctrlPanning = false; draw(); };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('contextmenu', (e) => { if (e.ctrlKey) e.preventDefault(); }); // Mac: Ctrl+คลิก ไม่ต้องเด้งเมนูคลิกขวา
+  }
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
 
   function paint() {
@@ -255,7 +280,7 @@ export function mountReviewGlobe(root: HTMLElement) {
 
   bindCommon(() => { paint(); draw(); map.flyTo({ ...home(), duration: still ? 0 : 1200, essential: true }); });
   map.on('click', hideCard);
-  map.on('moveend', draw);
+  map.on('moveend', () => { if (!ctrlPanning) draw(); }); // ระหว่าง Ctrl+ลาก ไม่วาดหมุดใหม่ทุกเฟรม วาดทีเดียวตอนปล่อย
 
   let intro = false;
   const startIntro = () => {

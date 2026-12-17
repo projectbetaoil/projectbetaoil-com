@@ -96,6 +96,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   :global(body.rg-page > footer.site) { display: none; }
   :global(body.rg-page .chat-btn) { bottom: calc(16px + env(safe-area-inset-bottom)); } /* ไม่มีแถบซื้อ ปุ่มปรึกษาลงไปมุมล่าง */
   .rg-full :global(.maplibregl-ctrl-bottom-right) { bottom: calc(68px + env(safe-area-inset-bottom)); } /* ปุ่มซูมอยู่เหนือปุ่มปรึกษา ไม่โดนบัง */
+  .rg-map :global(.rg-grabbing), .rg-map :global(.rg-grabbing .maplibregl-canvas) { cursor: grabbing; }
   :global(html:has(body.rg-page)) { overflow: hidden; overscroll-behavior: none; }
   /* ข้อความระหว่างรอโหลด (ไม่วาดลูกโลกปลอม เพื่อไม่ให้ซ้อนกับลูกโลกจริง) */
   .rg-poster { position: absolute; left: 0; right: 0; bottom: 30%; margin: 0; text-align: center; color: var(--color-muted); font-size: 14px; pointer-events: none; }
