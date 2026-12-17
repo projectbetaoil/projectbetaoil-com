@@ -79,9 +79,11 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     // ซอฟต์เจลลอยหลายระยะ ใกล้ = ใหญ่ ชัด เร็ว
     const beans = Array.from({ length: 11 }, (_, i) => {
       const d = rnd(i + 3), el = document.createElement('div'); el.className = 'bean';
-      el.innerHTML = `<img src="${img('softgel')}.webp" alt="" width="380" height="238" loading="lazy" decoding="async">`;
-      el.style.filter = `blur(${d < 0.3 ? 5 : d < 0.55 ? 2 : 0}px)`; el.style.zIndex = d > 0.72 ? '7' : '0';
-      dark.after(el); return { el, d, x: (i % 2 ? 0.04 : 0.74) + rnd(i + 20) * 0.2, y: (i + rnd(i)) / 11 };
+      // เม็ดไกล = รูปที่เบลอไว้แล้ว (ไม่ใช้ CSS filter: blur กับของที่ขยับทุกเฟรม ซึ่งทำให้ iPhone กระตุก) · k = รูปเบลอมีขอบเผื่อ กว้างกว่าเม็ด k เท่า
+      const [f, k] = d < 0.3 ? ['softgel-b2', 598 / 380] : d < 0.55 ? ['softgel-b1', 452 / 380] : ['softgel', 1];
+      el.innerHTML = `<img src="${img(f)}.webp" alt="" loading="lazy" decoding="async">`;
+      el.style.zIndex = d > 0.72 ? '7' : '0';
+      dark.after(el); return { el, d, k, x: (i % 2 ? 0.04 : 0.74) + rnd(i + 20) * 0.2, y: (i + rnd(i)) / 11 };
     });
 
     let W = 0, H = 0, vw = 0, vh = 0, phone = false, len = 0, hinge = 0;
@@ -238,10 +240,11 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       heads.forEach((h, i) => { const [a, b] = acts[i], o = clamp((p - a) / 0.04) * clamp((b - p) / 0.04); h.style.opacity = String(o); h.style.translate = `0 ${(1 - o) * 60}px`; h.style.color = night ? '#ffd45e' : ''; });
       hint.style.opacity = String(1 - clamp(p * 15));
       stage.style.setProperty('--bg', bgAt(p));
-      beans.forEach(({ el, d, x, y }, i) => {
+      beans.forEach(({ el, d, k, x, y }, i) => {
         const w = (phone ? 0.07 : 0.035) * vw + d * d * (phone ? 0.12 : 0.07) * vw;
         const yy = (((y - p * (0.5 + d * 1.6) - t * 0.000012 * (1 + d)) % 1.3) + 1.3) % 1.3 - 0.15;
-        el.style.width = `${w}px`; el.style.transform = `translate(${x * vw}px,${yy * vh}px) rotate(${rnd(i + 9) * 360 + p * 260 * (i % 2 ? 1 : -1)}deg)`;
+        const ex = w * (k - 1) / 2;
+        el.style.width = `${w * k}px`; el.style.transform = `translate(${x * vw - ex}px,${yy * vh - ex}px) rotate(${rnd(i + 9) * 360 + p * 260 * (i % 2 ? 1 : -1)}deg)`;
         el.style.opacity = String(1 - seg(0.55, 0.61) + seg(0.9, 1.02));
       });
       cta.style.opacity = String(seg(1.12, 1.18)); cta.style.pointerEvents = p > 1.14 ? 'auto' : 'none';
@@ -265,9 +268,8 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         b.resize(vw, vh);
         const on = () => { burst = b; stage.dataset.burst = '1'; draw(performance.now()); };
         if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on();
-        const back = () => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; };
-        b.onContextLost(back);
-        b.onTooSlow(() => { back(); b.destroy(); });
+        b.onContextLost(() => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; });
+        b.onContextRestored(() => { if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on(); });
       } catch { /* โหลดไม่ได้ ใช้รูปเดิมต่อ */ }
     })();
     // โหลดกล่อง 3D ทันทีที่สคริปต์ทำงาน (ไม่รอหน้าโหลดเสร็จ) ถ้าพลาด (เน็ตสะดุด) ลองใหม่อีก 2 ครั้ง

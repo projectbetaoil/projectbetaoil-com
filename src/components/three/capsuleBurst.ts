@@ -10,9 +10,9 @@
 // skill ที่ใช้: threejs-fundamentals, threejs-shaders, threejs-performance
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, InstancedBufferAttribute,
-  BoxGeometry, PlaneGeometry, CylinderGeometry, IcosahedronGeometry, MeshPhysicalMaterial, MeshBasicMaterial, SpriteMaterial, Sprite,
-  DirectionalLight, HemisphereLight, PMREMGenerator, NeutralToneMapping, SRGBColorSpace, CanvasTexture, Color, Matrix4,
-  AdditiveBlending, BackSide, DoubleSide, Euler, type WebGLProgramParametersWithUniforms,
+  CylinderGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, SpriteMaterial, Sprite,
+  DirectionalLight, HemisphereLight, NeutralToneMapping, SRGBColorSpace, CanvasTexture, Color, Matrix4,
+  BackSide, DoubleSide, Euler, type WebGLProgramParametersWithUniforms,
 } from 'three';
 
 const PERSP = 1500;
@@ -32,22 +32,6 @@ export interface BurstPose {
   go: number;                   // 0..1 หยดน้ำมันกระจาย
   reach: number;                // ระยะหยดไกลสุด px
   dark: number;                 // 0..1 ฉากหลังมืด (ช่วงช็อตโฆษณา)
-}
-
-/** สตูดิโอถ่ายโฆษณา: ห้องมืด + ซอฟต์บ็อกซ์แถบยาว (เป็นเส้นแสงยาวบนผิวเงา) + ไฟหลังอุ่น (ขอบเรือง) */
-function studio() {
-  const s = new Scene();
-  s.add(new Mesh(new BoxGeometry(100, 70, 100), new MeshBasicMaterial({ color: '#0d0803', side: BackSide })));
-  const panel = (w: number, h: number, p: [number, number, number], c: string, k: number) => {
-    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(k), side: DoubleSide }));
-    m.position.set(...p); m.lookAt(0, 0, 0); s.add(m);
-  };
-  panel(60, 14, [-6, 32, 22], '#fff6e6', 7);     // ซอฟต์บ็อกซ์บน (เส้นแสงยาวบนหลังเม็ด)
-  panel(6, 40, [-44, 6, 18], '#fff2dc', 9);      // แถบไฟซ้าย
-  panel(5, 36, [44, 2, 6], '#ffd08a', 5);        // แถบไฟขวา อุ่น
-  panel(50, 30, [0, 4, -46], '#ff9a1a', 6);      // ไฟหลังส้มทอง: ขอบเม็ด/น้ำมันเรือง
-  panel(40, 10, [0, -30, 20], '#6a3a08', 2);     // แสงสะท้อนจากพื้นอุ่นๆ
-  return s;
 }
 
 /** ซีกเปลือก: ทรงรีจากขั้วถึงรอยฉีกหยัก (รอยเดียวกันทั้งสองซีก ประกบกันสนิทก่อนแตก) · normal คำนวณจากทรงรีตรงๆ ไม่มีรอยต่อ */
@@ -89,23 +73,37 @@ function shell(side: -1 | 1, NU = 28, NF = 72) {
   return { g, band, K };
 }
 
-/** แสงเรืองแบบแสงทะลุเจล/น้ำมัน: ขอบสว่างอมส้ม (rim) + เนื้อในเรืองนิดๆ · ใส่เพิ่มใน shader ของ MeshPhysicalMaterial */
-function glow(m: MeshPhysicalMaterial, rim: string, core: string, kRim: number, kCore: number, coreFacing = false) {
-  const u = { uRim: { value: new Color(rim).multiplyScalar(kRim) }, uCore: { value: new Color(core).multiplyScalar(kCore) } };
+/** แสงเรืองแบบแสงทะลุเจล/น้ำมัน: ขอบสว่างอมส้ม (rim) + เนื้อในเรืองนิดๆ · ใส่เพิ่มใน shader ของ MeshStandardMaterial */
+// แสงสะท้อนซอฟต์บ็อกซ์คำนวณในสูตรตรงๆ (ไม่ใช้ภาพแสงสะท้อน PMREM: บน iPhone ภาพนั้นทำให้ผิวมีจุดเขียว) · uRot หมุนแสงให้วาววิ่งผ่านผิว
+const ROT = { value: 0 };
+function glow(m: MeshStandardMaterial, rim: string, core: string, kRim: number, kCore: number, coreFacing = false, refl = 1) {
+  const u = { uRim: { value: new Color(rim).multiplyScalar(kRim) }, uCore: { value: new Color(core).multiplyScalar(kCore) }, uRot: ROT, uRefl: { value: refl } };
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms, r) => {
     prev?.call(m, sh, r);
     Object.assign(sh.uniforms, u);
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uRim; uniform vec3 uCore;\nvoid main() {')
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uRim; uniform vec3 uCore; uniform float uRot; uniform float uRefl;\nvoid main() {')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float nv = clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.);
-        totalEmissiveRadiance += uRim * pow(1. - nv, 2.6) + uCore * ${coreFacing ? 'pow(nv, 2.4)' : '(0.35 + 0.65 * nv)'};`);
+        totalEmissiveRadiance += uRim * pow(1. - nv, 2.6) + uCore * ${coreFacing ? 'pow(nv, 2.4)' : '(0.35 + 0.65 * nv)'};
+        vec3 rf = reflect(-normalize(vViewPosition), normal);
+        float cr = cos(uRot), sr = sin(uRot); rf.xz = vec2(cr * rf.x - sr * rf.z, sr * rf.x + cr * rf.z);
+        float sbTop = smoothstep(0.82, 0.9, rf.y) * (1. - smoothstep(0.3, 0.45, abs(rf.x + 0.1)));   // ซอฟต์บ็อกซ์บน: เส้นแสงยาวคม
+        float sbL = smoothstep(0.86, 0.93, -rf.x) * (1. - smoothstep(0.12, 0.3, abs(rf.y - 0.15)));   // แถบไฟซ้าย
+        float sbR = smoothstep(0.9, 0.97, rf.x) * (1. - smoothstep(0.12, 0.3, abs(rf.y)));            // แถบไฟขวา อุ่น
+        float fr = 0.25 + 0.75 * pow(1. - nv, 3.);
+        totalEmissiveRadiance += uRefl * fr * (vec3(1., 0.97, 0.9) * (sbTop * 2.2 + sbL * 1.8) + vec3(1., 0.75, 0.4) * sbR * 1.4);`)
+      // กันจุดสีเพี้ยน (เขียว) บน iPhone: พิกเซลที่คำนวณแสงพัง (NaN/อนันต์ ที่ขอบมุมเฉียง) ให้ใช้สีเนื้อวัสดุแทน · และสีไม่เกินค่าความทึบ (ผืนวาดแบบโปร่งใส)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(diffuseColor.rgb * diffuseColor.a, diffuseColor.a);
+        gl_FragColor = clamp(gl_FragColor, 0., 1.);
+        gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(gl_FragColor.a));`);
   };
   return m;
 }
 
 /** ต่อโค้ด vertex: แทนที่ objectNormal/transformed ด้วยผลของฟังก์ชัน shape() */
-function deform(m: MeshPhysicalMaterial, uniforms: Record<string, { value: unknown }>, head: string, body: string) {
+function deform(m: MeshStandardMaterial, uniforms: Record<string, { value: unknown }>, head: string, body: string) {
   const prev = m.onBeforeCompile;   // ต่อจาก glow() ไม่ทับ
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
@@ -129,8 +127,11 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   const inputs = new AbortController();
   for (const n of ['scroll', 'touchmove', 'wheel', 'pointerdown']) addEventListener(n, () => (lastInput = performance.now()), { passive: true, capture: true, signal: inputs.signal });
   await quiet();
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  let dpr = Math.min(devicePixelRatio, phone ? 1.6 : 1.5);
+  // ตารางตั้งค่าตามเครื่อง (ที่เดียว): มือถือจอละเอียดสูงอยู่แล้ว ปิด MSAA แล้วใช้ 1.5x (ขอบเนียนพอ งานการ์ดจอลดลงมาก)
+  const Q = phone ? { aa: devicePixelRatio < 1.5, dpr: 1.5, minDpr: 1.25 } : { aa: true, dpr: 1.5, minDpr: 1 };
+  const renderer = new WebGLRenderer({ antialias: Q.aa, alpha: true, powerPreference: 'high-performance' });
+  let dpr = Math.min(devicePixelRatio, Q.dpr);
+  const minDpr = Math.min(devicePixelRatio, Q.minDpr);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = NeutralToneMapping;     // สีเม็ดตรงกับเม็ดในแผง
   renderer.toneMappingExposure = 1.05;
@@ -141,27 +142,22 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
 
   const scene = new Scene();
   await quiet();
-  const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(studio(), 0.015, 0.1, 100, { size: phone ? 128 : 256 }).texture;
-  pmrem.dispose();
-  scene.environmentIntensity = 1;
   const key = new DirectionalLight(0xfff0d8, 1.5); key.position.set(-2, 3, 3);       // ไฟหลักซ้ายบน
   const back = new DirectionalLight(0xffa22a, 2.2); back.position.set(1.5, 1, -2.5); // ไฟหลังขวา: ขอบทองเรือง
-  scene.add(key, back, new HemisphereLight(0xfff2dc, 0x3a2004, 0.35));
+  scene.add(key, back, new HemisphereLight(0xfff2dc, 0x5a3408, 0.9));
 
   const camera = new PerspectiveCamera(30, 1, 10, 5000);
   camera.position.set(0, 0, PERSP);
   const root = new Group(); scene.add(root);
 
   // ---------- เม็ดซอฟต์เจล ----------
-  const gelMat = glow(new MeshPhysicalMaterial({
-    color: GEL, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, ior: 1.47, specularIntensity: 1,
-    sheen: 0.4, sheenColor: new Color('#ffd27a'), sheenRoughness: 0.35, envMapIntensity: 1.25,
-  }), '#ffb030', '#b85e00', 1.0, 0.28);
-  const wetMat = glow(new MeshPhysicalMaterial({   // ด้านในเปลือก: เปียกน้ำมัน มืดกว่า เงากว่า
-    color: '#9c5200', roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.4, side: BackSide,
-  }), '#ffc04a', '#7a3a00', 0.7, 0.25);
-  const edgeMat = new MeshPhysicalMaterial({ color: '#f5a62a', roughness: 0.3, emissive: '#c46a00', emissiveIntensity: 0.55, side: DoubleSide });
+  const gelMat = glow(new MeshStandardMaterial({
+    color: GEL, roughness: 0.16, metalness: 0,
+  }), '#ffb030', '#b85e00', 1.0, 0.3, false, 0.9);
+  const wetMat = glow(new MeshStandardMaterial({   // ด้านในเปลือก: เปียกน้ำมัน มืดกว่า เงากว่า
+    color: '#9c5200', roughness: 0.05, side: BackSide,
+  }), '#ffc04a', '#7a3a00', 0.7, 0.25, false, 1);
+  const edgeMat = glow(new MeshStandardMaterial({ color: '#f5a62a', roughness: 0.3, emissive: '#c46a00', emissiveIntensity: 0.55, side: DoubleSide }), '#000000', '#000000', 0, 0, false, 0.4);
   const halves = ([-1, 1] as const).map((side) => {
     const { g, band, K } = shell(side);
     const pivot = new Group(), spin = new Group();   // pivot = ตำแหน่ง/หมุนแบบ CSS · spin = หมุน 3D ของซีก (เปิดให้เห็นด้านใน)
@@ -172,10 +168,10 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   });
 
   // ---------- น้ำมัน ----------
-  const oilMat = () => glow(new MeshPhysicalMaterial({
-    color: '#4a1e00', roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01, ior: 1.47, specularIntensity: 1, envMapIntensity: 1.5,
+  const oilMat = () => glow(new MeshStandardMaterial({
+    color: '#4a1e00', roughness: 0.02, metalness: 0,
     transparent: true, opacity: 0.88,
-  }), '#c25a00', '#ffb000', 0.45, 1.25, true);   // กลางสายน้ำมันสว่างทอง (แสงทะลุ) ขอบเข้ม+เงาสะท้อน = น้ำมันจริงย้อนแสง
+  }), '#c25a00', '#ffb000', 0.45, 1.25, true, 1.1);   // กลางสายน้ำมันสว่างทอง (แสงทะลุ) ขอบเข้ม+เงาสะท้อน = น้ำมันจริงย้อนแสง
   const U = {
     uT: { value: 0 }, uR: { value: 300 }, uSp: { value: 0 }, uGo: { value: 0 }, uReach: { value: 300 }, uG: { value: 300 }, uW: { value: 20 },
   };
@@ -257,7 +253,7 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   drops.frustumCulled = false;
   root.add(core, tubes, drops);
 
-  // แสงวาบอุ่นตอนแตก (บวกแสงลงบนฉาก ไม่บังอะไร)
+  // แสงวาบอุ่นตอนแตก + แสงหลังเม็ด: ผสมแบบปกติ (ไม่ใช้แบบบวกแสง) เพราะผืนวาดโปร่งใส แบบบวกแสงทำให้ iPhone แสดงจุดเขียวรอบเม็ด
   const halo = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
     const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -265,8 +261,8 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
     x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
   })();
-  const flash = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
-  const backGlow = new Sprite(new SpriteMaterial({ map: halo, blending: AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
+  const flash = new Sprite(new SpriteMaterial({ map: halo, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
+  const backGlow = new Sprite(new SpriteMaterial({ map: halo, depthWrite: false, depthTest: false, toneMapped: false, transparent: true }));
   backGlow.renderOrder = -1; flash.renderOrder = 10; flash.position.z = 200;
   root.add(backGlow, flash);
 
@@ -286,21 +282,29 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   }
 
   // ---------- ลดความละเอียดเองถ้าเครื่องวาดไม่ทัน ----------
-  let slow = 0, lastT = 0, gaveUp = false, onSlow: (() => void) | null = null;
+  let slow = 0, lastT = 0, warm = 60;
   function watch(now: number) {
     if ((window as { __glKeep?: boolean }).__glKeep) return;   // ใช้ตอนทดสอบในเบราว์เซอร์ที่ไม่มีการ์ดจอ
     if (lastT && now - lastT < 100) {
       slow = now - lastT > 26 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 18 && dpr > 1) { dpr = Math.max(1, dpr - 0.3); renderer.setPixelRatio(dpr); slow = 0; }
-      else if (slow > 45 && dpr <= 1 && !gaveUp) { gaveUp = true; onSlow?.(); }   // ลดความละเอียดสุดแล้วยังช้าต่อเนื่องจริงๆ ถึงกลับไปใช้รูป
+      // ช้า = ลดความละเอียดลงทีละขั้น (ไม่ถอยกลับไปใช้รูป ให้เห็น 3D เสมอเหมือนกล่อง)
+      if (warm > 0) { warm--; slow = 0; }   // ช่วงแรกหลังโผล่ (ส่งภาพขึ้นการ์ดจอ) ไม่นับ
+      else if (slow > 18 && dpr > minDpr) { dpr = Math.max(minDpr, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }   // ไม่ต่ำกว่า 1.25x (ต่ำกว่านี้ขอบเม็ดเป็นขั้นบันไดบนจอมือถือ)
     }
     lastT = now;
   }
 
   const D2R = Math.PI / 180, eu = new Euler();
   const sm = (a: number, b: number, v: number) => { const x = Math.max(0, Math.min(1, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
+  // วาดใหม่เมื่อท่าเปลี่ยน (ผู้ใช้เลื่อน) · ถ้านิ่งอยู่ วาดแค่ ~20 ครั้ง/วิ ให้ของเหลวยังกระเพื่อม (ประหยัดแบต/การ์ดจอ)
+  let lastKey = '', lastDraw = 0;
   function render(p: BurstPose) {
-    watch(performance.now());
+    const now = performance.now();
+    const key = `${p.cap.map((v) => v.toFixed(1))}|${p.lift.toFixed(4)}|${p.open.toFixed(4)}|${p.sp.toFixed(4)}|${p.go.toFixed(4)}|${p.dark.toFixed(3)}|${size}`;
+    const idleDraw = key === lastKey;
+    if (idleDraw && now - lastDraw < 50) return;
+    lastKey = key; lastDraw = now;
+    if (idleDraw) lastT = 0; else watch(now);   // วัดความเร็วเฉพาะตอนเลื่อน (เฟรมช่วงนิ่งเว้นห่างตั้งใจ)
     const [cx, cy, cl, crot, co] = p.cap;
     const cracked = p.open > 0.0005 || p.sp > 0.001;
     // เม็ดเต็ม = สองซีกประกบกัน (ตอนยังไม่แตก) · ซีกในซ่อนไว้ประหยัดแรง
@@ -331,7 +335,7 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
       spin.position.set(0, 0, p.open * 0.15);
     });
     eu.set(0, -0.9 + p.lift * 1.5 + p.open * 0.6 + Math.sin(p.t / 2600) * 0.1, 0);
-    scene.environmentRotation.copy(eu);   // แสงวาววิ่งผ่านผิวเม็ดตอนยกขึ้น
+    ROT.value = eu.y;   // แสงวาววิ่งผ่านผิวเม็ดตอนยกขึ้น
 
     // น้ำมัน
     U.uT.value = p.t; U.uSp.value = p.sp; U.uGo.value = p.go;
@@ -360,19 +364,25 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   render({ t: 0, vh: 400, cap: [0, 0, 100, 0, 1], lift: 0, halves: [[0, 0, 1, 0, 1], [0, 0, 1, 0, 1]], open: 0.5, big: 100, sp: 0.3, go: 0.5, reach: 100, dark: 1 });
   inputs.abort();
 
-  let lost = false, onLost: (() => void) | null = null;
+  // การ์ดจอถูกยึดคืน (สลับแอป/หน่วยความจำเต็ม): ใช้รูปชั่วคราว พอได้คืนสร้างแสงสะท้อนใหม่แล้วกลับเป็น 3D
+  let lost = false, onLost: (() => void) | null = null, onBack: (() => void) | null = null;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; onLost?.(); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    halo.needsUpdate = true;
+    onBack?.();
+  });
   return {
     resize,
     render,
     get lost() { return lost; },
     onContextLost(fn: () => void) { onLost = fn; },
-    onTooSlow(fn: () => void) { onSlow = fn; },
-    show(v: boolean) { const s = v ? 'visible' : 'hidden'; if (canvas.style.visibility !== s) canvas.style.visibility = s; },
+    onContextRestored(fn: () => void) { onBack = fn; },
+    show(v: boolean) { const s = v ? 'visible' : 'hidden'; if (canvas.style.visibility !== s) { canvas.style.visibility = s; if (v) warm = 60; } },
     destroy() {
       canvas.remove();
       scene.traverse((o) => { const m = o as Mesh; if (m.isMesh || (o as Sprite).isSprite) { m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose()); } });
-      halo.dispose(); scene.environment?.dispose(); renderer.dispose();
+      halo.dispose(); renderer.dispose();
     },
   };
 }
