@@ -15,6 +15,8 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
+/* กันหน้าเลื่อนซ้าย-ขวาบนมือถือ: Safari บน iPhone ไม่สนใจ overflow ของ body อย่างเดียว ต้องใส่ที่ html ด้วย */
+html { overflow-x: hidden; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--size-body)/1.65 var(--font-body); overflow-x: clip; padding-bottom: 76px; }
 h1, h2, h3 { font-family: var(--font-heading); line-height: 1.2; font-weight: 700; }
 h1 { font-size: var(--size-h1); margin: 0 0 .4em; }
@@ -53,7 +55,7 @@ header.site nav a[aria-current] { color: var(--color-link); font-weight: 600; }
 
 .disclaimer { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 14px; color: var(--muted); margin: 24px 0; }
 .disclaimer ul { margin: 6px 0 0; padding-left: 1.2em; }
-.todo { white-space: nowrap; background: #fff4cc; color: #5a4500; border-radius: 6px; padding: 1px 6px; font-size: .9em; }
+.todo { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; background: #fff4cc; color: #5a4500; border-radius: 6px; padding: 1px 6px; font-size: .9em; }
 
 .band { background: var(--band); color: #fff; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
