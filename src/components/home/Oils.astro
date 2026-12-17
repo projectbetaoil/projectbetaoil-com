@@ -57,7 +57,7 @@ const gels = [
       </div>
       <div class="pool" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
-      <picture class="blister pop" aria-hidden="true"><source type="image/avif" srcset={`${d}/blister.avif`} /><img src={`${d}/blister.webp`} width="284" height="501" alt="" loading="lazy" decoding="async" /></picture>
+      <picture class="blister pop" aria-hidden="true"><source type="image/avif" srcset={`${d}/blister-y.avif`} /><img src={`${d}/blister-y.webp`} width="284" height="501" alt="" loading="lazy" decoding="async" /></picture>
 
       <div class="solid">
         <div class="box3d" role="img" aria-label="กล่อง BetaOil 10 แคปซูล">
@@ -91,7 +91,7 @@ const gels = [
 
     <div class="gels full" aria-hidden="true">
       {gels.map((g) => (
-        <img class={`gel z${g.z}`} src={`${d}/softgel.webp`} srcset={`${d}/softgel.webp 120w, ${d}/softgel@2x.webp 240w`} sizes="120px" width="120" height="90" alt="" loading="lazy" decoding="async"
+        <img class={`gel z${g.z}`} src={`${d}/gel.webp`} srcset={`${d}/gel.webp 120w, ${d}/gel@2x.webp 240w`} sizes="120px" width="120" height="90" alt="" loading="lazy" decoding="async"
           style={`--x:${g.x}%;--y:${g.y}%;--vx:${g.vx}vw;--vy:${g.vy}svh;--r:${g.r}deg;--vr:${g.vr}deg;--s:${g.s}`} />
       ))}
     </div>
