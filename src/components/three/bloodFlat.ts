@@ -92,7 +92,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
         const x0 = -vis + (2 * vis * j) / NS, x1 = x0 + (2 * vis) / NS, I = inflame((x0 + x1) / 2, side, ss) * q;
         const yD = Y(side * (wallY + half * 0.32)), yB = Y(side * (wallY - half * 0.02));
         const g = o.createLinearGradient(0, yD, 0, yB);
-        g.addColorStop(0, 'rgba(255,80,50,0)'); g.addColorStop(1, `rgba(255,95,60,${(0.6 * I).toFixed(3)})`);
+        g.addColorStop(0, 'rgba(255,60,70,0)'); g.addColorStop(1, `rgba(255,70,80,${(0.55 * I).toFixed(3)})`);
         o.fillStyle = g; o.fillRect(X(x0), Math.min(yD, yB), X(x1) - X(x0) + 0.5, Math.abs(yB - yD));
       }
       for (const side of [1, -1]) {
@@ -100,7 +100,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
         for (let j = 0; j <= Mx; j++) { const xn = -vis + (2 * vis * j) / Mx; o.lineTo(X(xn), Y(plaqueY(xn, side, 0.88, q, ss, half, wallY))); }
         o.lineTo(X(vis), Y(side * (wallY + 0.04))); o.closePath();
         const g = o.createLinearGradient(0, Y(side * wallY), 0, Y(side * half * 0.3));
-        g.addColorStop(0, '#a85a12'); g.addColorStop(0.5, '#d98a1c'); g.addColorStop(1, '#eba43a');
+        g.addColorStop(0, '#a8343a'); g.addColorStop(0.5, '#c8683c'); g.addColorStop(1, '#e3a040');
         o.fillStyle = g; o.fill();
       }
       const grow = Math.min(1, 0.3 + q * 0.9);
@@ -116,10 +116,10 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
         for (let j = 0; j <= Mx; j++) { const xn = -vis + (2 * vis * j) / Mx; top.push([X(xn), Y(capY(xn, side, 1, q, ss, half, wallY, rB * 1.7))]); bot.push([X(xn), Y(capY(xn, side, 0.7, q, ss, half, wallY))]); }
         o.beginPath(); top.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); for (let i = bot.length - 1; i >= 0; i--) o.lineTo(bot[i][0], bot[i][1]); o.closePath();
         const g = o.createLinearGradient(0, Y(side * wallY), 0, Y(side * half * 0.4));
-        g.addColorStop(0, 'rgba(250,214,190,0)'); g.addColorStop(1, 'rgba(255,228,210,.5)');
+        g.addColorStop(0, 'rgba(245,140,128,0)'); g.addColorStop(1, 'rgba(248,150,138,.55)');
         o.fillStyle = g; o.fill();
         o.beginPath(); top.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y)));
-        o.strokeStyle = 'rgba(255,242,232,.85)'; o.lineWidth = 1.6; o.stroke();
+        o.strokeStyle = 'rgba(255,208,200,.9)'; o.lineWidth = 1.6; o.stroke();
       }
       o.globalAlpha = 1;
     }
