@@ -3,6 +3,7 @@
 // หน้านี้สำหรับคนที่เปิดลิงก์ตะกร้าตรงๆ ปกติลูกค้าใช้ลิ้นชักตะกร้า (components/cart/CartDrawer.astro)
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import PromoField from '@/components/cart/PromoField.astro';
 ---
 <Base title="ตะกร้าสินค้า" description="ตะกร้าสินค้า BetaOil" noindex hideBuyBar bodyClass="page-co">
   <div class="wrap cartp">
@@ -16,8 +17,10 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
     <div class="cp-grid" data-cp-full hidden>
       <ul class="cl-list" data-cp-lines></ul>
       <aside class="cp-sum" aria-label="สรุปยอด">
+        <PromoField />
         <dl class="sum">
           <div><dt>ยอดสินค้า</dt><dd data-s-sub></dd></div>
+          <div class="disc" data-s-disc hidden><dt>ส่วนลด <small data-s-dcode></small></dt><dd data-s-damt></dd></div>
           <div><dt>ค่าจัดส่ง</dt><dd data-s-ship></dd></div>
           <div class="tot"><dt>ยอดรวม</dt><dd data-s-total></dd></div>
         </dl>
@@ -30,7 +33,8 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
   <div class="cp-toast" data-cp-toast role="status" aria-live="polite"></div>
 </Base>
 <script>
-  import { rows, subtotal, shippingFor, onChange, baht } from '@/lib/cart';
+  import { rows, onChange, baht } from '@/lib/cart';
+  import { totals, get as promo, onPromoChange } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const ul = q<HTMLUListElement>('[data-cp-lines]');
@@ -43,16 +47,19 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
     t.classList.add('on'); tt = window.setTimeout(() => t.classList.remove('on'), 4000);
   };
   const draw = () => {
-    const r = rows(); const sub = subtotal(r); const ship = shippingFor(sub);
+    const r = rows(); const { sub, ship, discount, total } = totals(); const pr = promo();
     q('[data-cp-empty]').hidden = r.length > 0;
     q('[data-cp-full]').hidden = r.length === 0;
     renderLines(ul, r);
     q('[data-s-sub]').textContent = sub == null ? 'รอราคา' : baht(sub);
     q('[data-s-ship]').textContent = ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship);
-    q('[data-s-total]').textContent = sub == null ? 'รอราคา' : baht(sub + (ship ?? 0));
+    q('[data-s-total]').textContent = total == null ? 'รอราคา' : baht(total);
+    q('[data-s-disc]').hidden = pr.status !== 'applied';
+    if (pr.status === 'applied') { q('[data-s-dcode]').textContent = pr.code; q('[data-s-damt]').textContent = discount ? `−${baht(discount)}` : 'ส่งฟรี'; }
   };
   bindLines(ul, toast);
   onChange(draw);
+  onPromoChange(draw);
   draw();
 </script>
 <style>
