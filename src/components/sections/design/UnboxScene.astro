@@ -215,7 +215,8 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         const hx = x0 * Math.cos(-0.21) + side * away, hy = x0 * Math.sin(-0.21) - side * away * 0.22 + fly * vh * 0.1 + wave(600, i * 2) * 6 * open;
         const hsc = 1.08 - fly * 0.3, hr = -12 + side * open * 28 + side * fly * 80, ho = p >= 0.624 && !fin ? 1 - seg(0.78, 0.85) : 0;
         put(el, w, hx, hy, hsc, hr, ho);
-        hs.push([hx, hy, hsc * 1.04, hr, ho]);
+        // 3D: เปลือกโผล่ทันทีที่เริ่มแตก (p 0.62) ไม่ใช่ 0.624 แบบรูป · เดิมช่วง 0.62–0.624 ไม่มีทั้งเม็ดทั้งเปลือก เม็ดหายไปทั้งช็อต
+        hs.push([hx, hy, hsc * 1.04, hr, p >= 0.62 && !fin ? 1 - seg(0.78, 0.85) : 0]);
         if (fin || burst) el.style.opacity = '0';
       });
       const sp = clamp((p - 0.62) / 0.16), spo = 1 - Math.pow(1 - sp, 2);
