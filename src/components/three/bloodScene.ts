@@ -7,10 +7,10 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, LatheGeometry, Vector2, Vector3, InstancedMesh, MeshPhysicalMaterial,
   Object3D, Color, HemisphereLight, DirectionalLight, PointLight, IcosahedronGeometry, TorusGeometry, SphereGeometry,
-  PMREMGenerator, Fog, Mesh, DoubleSide, BufferGeometry, BufferAttribute, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace, MathUtils,
+  PMREMGenerator, Fog, Mesh, DoubleSide, MeshBasicMaterial, AdditiveBlending, BufferGeometry, BufferAttribute, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace, MathUtils,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, type Bead } from './bloodPlaque';
+import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
 
 export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
 type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number };
@@ -196,10 +196,56 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const NB = mobile ? 240 : 640; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
   const beadMesh = new InstancedMesh(new SphereGeometry(1, mobile ? 8 : 14, mobile ? 6 : 10), mobile ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
   beadMesh.frustumCulled = false; beadMesh.visible = false; beadMesh.count = 0; scene.add(beadMesh);
+  // เปลือกคลุมคราบ (fibrous cap): แถบโปร่งแสงสีชมพูขาวคลุมผิวคราบด้านช่องเลือด ขอบสว่าง ยังเห็นเม็ดไขมันข้างใต้
+  // ผนังอักเสบ: แสงแดงเรื่อแบบบวกสี (additive) ในเนื้อผนังรอบคราบ หายใจช้าๆ (เปลี่ยนแค่สีวัสดุ ไม่คำนวณรูปทรงใหม่)
+  // ทั้งสองอย่างเป็นแถบสามเหลี่ยมไม่กี่ร้อยจุด คิดรูปทรงใหม่เฉพาะตอนคราบกำลังโต/หาย เหมือนชั้นไขมัน
+  const KC = 4, KH = 3, ZC = 1.35, ZH = -0.3;
+  const strip = (K: number, item: number) => {
+    const pos = new Float32Array(2 * (M + 1) * K * 3), col = new Float32Array(2 * (M + 1) * K * item), idx: number[] = [];
+    for (let s = 0; s < 2; s++) for (let j = 0; j < M; j++) for (let r = 0; r < K - 1; r++) {
+      const a = (s * (M + 1) + j) * K + r, b = a + K;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('color', new BufferAttribute(col, item)); g.setIndex(idx);
+    return { g, pos, col };
+  };
+  const cap = strip(KC, 4), halo = strip(KH, 3);
+  // toneMapped: false = สีไม่ถูกบีบให้หม่น (เปลือกขาวอมชมพูจริง ไม่ออกเทา)
+  const capMesh = new Mesh(cap.g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false, fog: false }));
+  const haloMat = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, toneMapped: false, fog: false });
+  const haloMesh = new Mesh(halo.g, haloMat);
+  capMesh.renderOrder = 2; haloMesh.renderOrder = -1;
+  for (const m of [capMesh, haloMesh]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
+  // สีเปลือกตามความหนา: ด้านในใส → กลางชมพูขาวโปร่ง → ขอบสว่าง
+  // CAPP = ระยะดันออก (คูณขนาดเม็ด) ให้ขอบเปลือกคลุมพ้นเม็ดนอกสุด
+  const CAPF = [0.7, 0.92, 1, 1], CAPP = [0, 0.4, 1.0, 1.35], CAPC = [[0.98, 0.84, 0.74, 0], [0.98, 0.84, 0.76, 0.3], [1, 0.88, 0.8, 0.46], [1, 0.95, 0.9, 0.9]];
+  const rBead = () => half * (mobile ? 0.09 : 0.08) * 1.25;
+  function placeExtras(ss: ReturnType<typeof sites>, sp: number, vis: number) {
+    const kC = (CZ - ZC) / CZ, kH = (CZ - ZH) / CZ;
+    [1, -1].forEach((side, s) => {
+      for (let j = 0; j <= M; j++) {
+        const xn = -vis + (2 * vis * j) / M, x = xn * sp;
+        for (let r = 0; r < KC; r++) {
+          const v = (s * (M + 1) + j) * KC + r;
+          cap.pos.set([x * kC, capY(xn, side, CAPF[r], pqE, ss, half, wallY, CAPP[r] * rBead()) * kC, ZC], v * 3);
+          cap.col.set(CAPC[r].map((c, i) => (i === 3 ? c * Math.min(1, pqE * 1.5) : c)), v * 4);
+        }
+        // แสงอักเสบ: ลึกในผนัง (มืด) → ชิดฐานคราบ (แดงสุด) → กลางคราบ (จาง)
+        const I = inflame(xn, side, ss) * pqE, ys = [side * (wallY + half * 0.32), side * (wallY - half * 0.02), capY(xn, side, 0.55, pqE, ss, half, wallY)];
+        for (let r = 0; r < KH; r++) {
+          const v = (s * (M + 1) + j) * KH + r, k = r === 1 ? I : r === 2 ? I * 0.35 : 0;
+          halo.pos.set([x * kH, ys[r] * kH, ZH], v * 3);
+          halo.col.set([0.95 * k, 0.26 * k, 0.16 * k], v * 3);
+        }
+      }
+    });
+    for (const q of [cap, halo]) { q.g.attributes.position.needsUpdate = true; q.g.attributes.color.needsUpdate = true; }
+  }
   const cA = new Color(0xe39a12), cB = new Color(0xffcc3a), cT = new Color();
   let beads: Bead[] = [], layout = '', lastPq = -1;
   function placePlaque() {
-    const on = pqE > 0.004; fat.visible = beadMesh.visible = on;
+    const on = pqE > 0.004; fat.visible = beadMesh.visible = capMesh.visible = haloMesh.visible = on;
+    if (on) haloMat.color.setScalar(0.8 + 0.2 * Math.sin(t * 2.2)); // อักเสบ "หายใจ" ช้าๆ
     if (!on) { lastPq = -1; return; }
     const ss = sites(), sp = span(), vis = Math.min(1, (VW / 2 + 0.5) / sp), rB = half * (mobile ? 0.09 : 0.08);
     const key = `${ss[0].x}|${VW.toFixed(2)}|${half.toFixed(3)}`;
@@ -219,6 +265,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
       }
     });
     fatGeo.attributes.position.needsUpdate = true; fatGeo.computeVertexNormals();
+    placeExtras(ss, sp, vis);
     const grow = Math.min(1, 0.3 + pqE * 0.9);
     beads.forEach((b, i) => {
       const k = (CZ - b.z) / CZ;
@@ -343,10 +390,10 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   // เตรียม shader ของคราบไขมัน (โหมด LDL) ไว้ล่วงหน้าตอนเครื่องว่าง ไม่ให้ภาพสะดุดตอนกด/สลับไป LDL ครั้งแรก
   // compile ดูเฉพาะของที่ visible จึงเปิดไว้ชั่วครู่ระหว่างสั่ง แล้วปิดกลับทันที (ยังไม่ได้วาดจริง)
   const warm = () => {
-    const v = [fat.visible, beadMesh.visible];
-    fat.visible = beadMesh.visible = true;
+    const ms = [fat, beadMesh, capMesh, haloMesh], v = ms.map((m) => m.visible);
+    ms.forEach((m) => (m.visible = true));
     renderer.compileAsync(scene, camera).catch(() => {});
-    [fat.visible, beadMesh.visible] = v;
+    ms.forEach((m, i) => (m.visible = v[i]));
   };
   if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 }); else setTimeout(warm, 1500);
   return {

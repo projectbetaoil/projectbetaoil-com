@@ -74,3 +74,25 @@ export function plaqueBeads(sites: Site[], vis: number, len: number, half: numbe
 /** y (หน่วยโลก) ของจุดในชั้นคราบที่ตำแหน่ง f ของความหนา · f = 1 คือขอบคราบ */
 export const plaqueY = (x: number, side: number, f: number, pq: number, sites: Site[], half: number, wallY: number) =>
   side * (wallY - f * ((wallY - half) * Math.min(1, pq * 3) + bulge(x, side, pq, sites) * half));
+
+// ----- ให้คราบดูเหมือนจริงขึ้น (ไม่แตะเม็ดไขมันด้านบน) -----
+// ของจริง: LDL ซึมเข้าไปในผนังแล้วถูกออกซิไดซ์ → ผนังอักเสบ เม็ดเลือดขาวกินไขมันจนเป็นเซลล์โฟม สะสมเป็นคราบ (พลัค)
+// มีเปลือกบางๆ (fibrous cap) คลุมด้านที่หันเข้าช่องเลือด และผนังรอบๆ แดงเรื่อเพราะอักเสบ (หนักสุดตรงขอบไหล่ของคราบ)
+
+/** ความหนาคราบแบบเรียบ (ตัดคลื่นเล็กๆ ออก) ใช้วาดเปลือกคลุมให้ผิวโค้งเนียน */
+export function smoothBulge(x: number, side: number, pq: number, sites: Site[]) {
+  let s = 0;
+  for (const d of [-0.08, -0.04, 0, 0.04, 0.08]) s += bulge(x + d, side, pq, sites);
+  return s / 5;
+}
+/** y ของเปลือกคลุม ที่ตำแหน่ง f ของความหนา (f > 1 = เลยขอบเม็ดออกมาเล็กน้อย ให้คลุมเม็ดบนสุด) */
+/** pad = ดันออกไปทางช่องเลือดอีก (หน่วยโลก) ให้คลุมพ้นเม็ดที่อยู่ขอบนอกสุด */
+export const capY = (x: number, side: number, f: number, pq: number, sites: Site[], half: number, wallY: number, pad = 0) =>
+  side * (wallY - f * ((wallY - half) * Math.min(1, pq * 3) + smoothBulge(x, side, pq, sites) * half) - pad * Math.min(1, pq * 2));
+/** ความแรงของการอักเสบ 0..1 ตามแนวผนัง: แรงสุดรอบจุดที่คราบหนา เลยไปทางไหล่เล็กน้อย จางลงตามระยะ */
+export function inflame(x: number, side: number, sites: Site[]) {
+  const s = sites.find((q) => q.side === side);
+  if (!s) return 0;
+  const d = (x - s.x) / s.w;
+  return Math.min(1, 0.22 + 0.78 * Math.exp(-((Math.abs(d) - 0.55) ** 2) / 0.9));
+}
