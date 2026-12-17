@@ -18,7 +18,14 @@ export function mountReviewGlobe(root: HTMLElement) {
   const chips = [...root.querySelectorAll<HTMLButtonElement>('.rg-chips button')];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = () => stage.clientWidth < 600;
-  const home = () => ({ center: [100.9, small() ? 12.6 : 13.2] as [number, number], zoom: small() ? 4.3 : 4.9 });
+  const title = root.querySelector<HTMLElement>('.rg-title')!;
+  // มุมกล้องเริ่มต้น: ให้ประเทศไทยทั้งประเทศอยู่ในพื้นที่ใต้หัวข้อพอดี (ไม่ให้รูปไปซ้อนกับหัวข้อ) ทุกขนาดจอ
+  const TH: [[number, number], [number, number]] = [[97.3, 5.6], [105.7, 20.5]];
+  const home = () => {
+    const top = title.offsetHeight + 36;
+    const cam = map.cameraForBounds(TH, { padding: { top, bottom: 40, left: 40, right: 40 } });
+    return { center: cam?.center ?? [100.9, 13], zoom: Math.min(cam?.zoom ?? 5, 5.6) };
+  };
 
   let group = ALL, open: ReviewCase[] = [], idx = 0, markers: maplibregl.Marker[] = [];
   const list = () => reviewCases.filter((c) => group === ALL || filterOf(c) === group);
@@ -44,8 +51,8 @@ export function mountReviewGlobe(root: HTMLElement) {
         { id: 'prov-on-line', type: 'line', source: 'prov', paint: { 'line-color': '#fff', 'line-width': 1.3 } },
       ],
     },
-    center: still ? home().center : [40, 28],
-    zoom: still ? home().zoom : 1.5,
+    center: [40, 28],
+    zoom: 1.5,
     minZoom: 1.2, maxZoom: 10,
     attributionControl: false,
     dragRotate: false, pitchWithRotate: false, touchPitch: false,
@@ -74,7 +81,7 @@ export function mountReviewGlobe(root: HTMLElement) {
   function draw() {
     markers.forEach((m) => m.remove());
     markers = [];
-    const R = small() ? 44 : 54;
+    const R = small() ? 56 : 64; // ระยะรวมกลุ่ม ≥ ขนาดรูป + ขอบ เพื่อไม่ให้รูปซ้อนกัน
     const cl: { x: number; y: number; items: ReviewCase[] }[] = [];
     for (const c of list()) {
       const p = map.project([c.lng, c.lat]);
@@ -94,7 +101,7 @@ export function mountReviewGlobe(root: HTMLElement) {
           hideCard();
           const bb = new maplibregl.LngLatBounds();
           g.items.forEach((x) => bb.extend([x.lng, x.lat]));
-          map.fitBounds(bb, { padding: { top: 150, bottom: 70, left: 50, right: 50 }, maxZoom: 9, duration: still ? 0 : 900 });
+          map.fitBounds(bb, { padding: { top: title.offsetHeight + 30, bottom: 70, left: 50, right: 50 }, maxZoom: 9, duration: still ? 0 : 900 });
           return;
         }
         open = g.items; idx = 0; show();
@@ -175,8 +182,7 @@ export function mountReviewGlobe(root: HTMLElement) {
   const startIntro = () => {
     if (intro) return;
     intro = true;
-    if (still) return;
-    map.flyTo({ ...home(), duration: 3800, essential: true });
+    map.flyTo({ ...home(), duration: still ? 0 : 3800, essential: true });
   };
   map.once('load', () => {
     paint(); draw();
