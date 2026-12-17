@@ -8,6 +8,7 @@
 //  - ภาพเอียงตามเมาส์ (คอมเท่านั้น) และลอยช้าๆ · ถ้าผู้ใช้ตั้งลดการเคลื่อนไหว ทุกอย่างเปลี่ยนทันทีไม่ขยับ
 // ⚠ กฎ อย.: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/รักษา ในข้อความส่วนนี้ · ไม่แสดงดาวรีวิวจนกว่าจะมีรีวิวจริงบนหน้า
 // ใช้ Web Animations API ของเบราว์เซอร์ (ไม่ต้องโหลด GSAP) หน้าแรกจึงยังเบา
+import Icon from '@/components/ui/Icon.astro';
 import { product, store, brand } from '@/data/site';
 import { models } from '@/data/models';
 import { skuOf } from '@/data/catalog';
@@ -38,7 +39,7 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
           </button>
         ))}
         <button type="button" class="ph-3d" data-open-3d aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>
+          <Icon name="box" size={26} stroke={1.8} />
           <span>3D</span>
         </button>
       </div>
@@ -87,12 +88,12 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
 
       <div class="ph-actions" data-main-cta>
         <div class="ph-qty" role="group" aria-label="จำนวนชุด">
-          <button type="button" data-q="-1" aria-label="ลดจำนวน" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+          <button type="button" data-q="-1" aria-label="ลดจำนวน" disabled><Icon name="minus" size={18} stroke={2.2} /></button>
           <output data-qty aria-live="polite">1</output>
-          <button type="button" data-q="1" aria-label="เพิ่มจำนวน"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" data-q="1" aria-label="เพิ่มจำนวน"><Icon name="plus" size={18} stroke={2.2} /></button>
         </div>
         <button type="submit" class="ph-cta" data-cta data-state="idle">
-          <span class="c-idle"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>ใส่ตะกร้า</span>
+          <span class="c-idle"><Icon name="shopping-bag" size={20} />ใส่ตะกร้า</span>
           <span class="c-busy" aria-hidden="true"><i></i></span>
           <span class="c-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>เพิ่มแล้ว</span>
         </button>
@@ -115,7 +116,7 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
 
   <dialog class="ph-3d-dlg" data-3d-dlg aria-label="หมุนดูสินค้าแบบ 3D">
     <div class="d-in">
-      <button type="button" class="d-x" data-3d-close aria-label="ปิด"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="d-x" data-3d-close aria-label="ปิด"><Icon name="x" size={22} /></button>
       <Product3D switcher />
     </div>
   </dialog>

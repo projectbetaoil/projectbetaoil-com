@@ -3,6 +3,7 @@
 // ⚠ ตอนนี้ระบบรับชำระเงิน (backend) ยังไม่เปิด (shop.ordersLive = false):
 //   กดยืนยันแล้ว เว็บตรวจข้อมูลให้ครบ จากนั้นให้ลูกค้าส่งสรุปออเดอร์เข้า LINE ร้าน ร้านยืนยันยอดและแจ้งช่องทางชำระเงิน
 // ข้อมูลส่วนตัวที่กรอกในหน้านี้ไม่ถูกเก็บในเครื่องหรือส่งไปที่ไหน จนกว่าลูกค้าจะกดส่งเอง
+import Icon from '@/components/ui/Icon.astro';
 import Base from '@/layouts/Base.astro';
 import { provinces } from '@/data/provinces';
 import { brand, product } from '@/data/site';
@@ -26,7 +27,7 @@ import { brand, product } from '@/data/site';
       <!-- สรุปคำสั่งซื้อ: มือถือพับไว้ด้านบน · คอมอยู่ขวาติดจอ -->
       <aside class="co-sum" aria-labelledby="sum-h">
         <button type="button" class="sum-toggle" aria-expanded="false" aria-controls="sum-body" data-sum-toggle>
-          <span class="t"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span data-sum-label>ดูรายการสินค้า</span><svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+          <span class="t"><Icon name="shopping-bag" size={18} /><span data-sum-label>ดูรายการสินค้า</span><svg class="chev" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
           <strong data-total-top></strong>
         </button>
         <div class="sum-body" id="sum-body" data-sum-body>
@@ -39,7 +40,7 @@ import { brand, product } from '@/data/site';
             <div class="tot"><dt>ยอดชำระ</dt><dd data-s-total></dd></div>
           </dl>
           <button class="btn buy co-submit desk" type="submit" form="co-form">ยืนยันคำสั่งซื้อ</button>
-          <p class="trust"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
+          <p class="trust"><Icon name="shield-check" size={16} />สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
         </div>
       </aside>
 
@@ -109,17 +110,17 @@ import { brand, product } from '@/data/site';
           <div class="pay" role="radiogroup" aria-labelledby="s3">
             <label class="pm">
               <input type="radio" name="pay" value="promptpay" checked />
-              <span class="pm-ic pp" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/></svg></span>
+              <span class="pm-ic pp" aria-hidden="true"><Icon name="qr-code" size={24} /></span>
               <span class="pm-t"><b>พร้อมเพย์ / โอนเงิน</b><small>สแกน QR จ่ายผ่านแอปธนาคาร ไม่มีค่าธรรมเนียม</small></span>
             </label>
             <label class="pm">
               <input type="radio" name="pay" value="cod" />
-              <span class="pm-ic cod" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span>
+              <span class="pm-ic cod" aria-hidden="true"><Icon name="truck" size={24} /></span>
               <span class="pm-t"><b>เก็บเงินปลายทาง</b><small>จ่ายเงินสดเมื่อได้รับสินค้า</small></span>
             </label>
             <label class="pm off">
               <input type="radio" name="pay" value="card" disabled />
-              <span class="pm-ic card" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg></span>
+              <span class="pm-ic card" aria-hidden="true"><Icon name="credit-card" size={24} /></span>
               <span class="pm-t"><b>บัตรเครดิต / ผ่อนชำระ</b><small>เปิดให้บริการเร็วๆ นี้</small></span>
             </label>
           </div>
@@ -148,7 +149,7 @@ import { brand, product } from '@/data/site';
 
     <!-- ยืนยันคำสั่งซื้อ (ระหว่างยังไม่เปิดระบบชำระเงิน: ส่งสรุปเข้า LINE ร้าน) -->
     <section class="co-done" data-co-done hidden tabindex="-1" aria-labelledby="done-h">
-      <div class="ok-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="ok-ic" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></div>
       <h1 id="done-h">อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE</h1>
       <p class="lead">กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต</p>
       <div class="review">

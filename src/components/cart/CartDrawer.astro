@@ -2,6 +2,7 @@
 // ลิ้นชักตะกร้า: มือถือเลื่อนขึ้นจากล่าง (ปัดลงเพื่อปิด) · แท็บเล็ต/คอมเลื่อนออกจากขวา
 // เปิดเมื่อ: กดปุ่มตะกร้าบนหัวเว็บ / กดใส่ตะกร้า / ส่ง event 'cart:open' จากที่ไหนก็ได้
 // ถ้า JavaScript ไม่ทำงาน ปุ่มตะกร้ายังพาไปหน้า /cart/ ได้ตามปกติ
+import Icon from '@/components/ui/Icon.astro';
 import { catalog } from '@/data/catalog';
 import { product } from '@/data/site';
 const extras = catalog.flatMap((p) => p.variants.filter((v) => v.price != null).map((v) => ({ ...v, name: p.name })));
@@ -12,12 +13,12 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     <div class="cd-grab" data-cd-drag aria-hidden="true"><span></span></div>
     <header class="cd-head" data-cd-drag>
       <h2 id="cd-h">ตะกร้าสินค้า <span class="cd-n" data-cd-n></span></h2>
-      <button type="button" class="cd-x" data-cd-close aria-label="ปิดตะกร้า"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" class="cd-x" data-cd-close aria-label="ปิดตะกร้า"><Icon name="x" size={22} /></button>
     </header>
 
     <div class="cd-body">
       <div class="cd-empty" data-cd-empty hidden>
-        <div class="cd-empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></div>
+        <div class="cd-empty-ic" aria-hidden="true"><Icon name="shopping-bag" size={40} stroke={1.6} /></div>
         <p class="cd-empty-h">ตะกร้ายังว่างอยู่</p>
         <p class="cd-empty-p">เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย</p>
         <a class="btn buy" href="/#order" data-cd-shop>เลือกชุดสินค้า</a>
@@ -32,7 +33,7 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
               <img src={`/images/d/${v.image}.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span class="x-name">{v.label}</span>
               <span class="x-price">{baht(v.price!)}</span>
-              <button type="button" class="x-add" data-cd-add={v.sku} aria-label={`ใส่ตะกร้า ${v.name} ${v.label}`}><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" class="x-add" data-cd-add={v.sku} aria-label={`ใส่ตะกร้า ${v.name} ${v.label}`}><Icon name="plus" size={18} stroke={2.2} /></button>
             </li>
           ))}
         </ul>
@@ -45,9 +46,9 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
         <div><dt>ค่าจัดส่ง</dt><dd data-sum-ship></dd></div>
         <div class="tot"><dt>ยอดรวม</dt><dd data-sum-total></dd></div>
       </dl>
-      <a class="btn buy cd-go" href="/checkout/">ไปชำระเงิน<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn buy cd-go" href="/checkout/">ไปชำระเงิน<Icon name="arrow-right" size={20} stroke={2.2} /></a>
       <button type="button" class="cd-more" data-cd-close>เลือกซื้อต่อ</button>
-      <p class="cd-trust"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
+      <p class="cd-trust"><Icon name="shield-check" size={16} />สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
     </footer>
   </div>
   <div class="cd-toast" data-cd-toast role="status" aria-live="polite"></div>

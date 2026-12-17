@@ -10,7 +10,8 @@
     "tokens": "node scripts/build-tokens.mjs",
     "model": "bash scripts/optimize-model.sh",
     "prebuild": "node scripts/build-tokens.mjs",
-    "design-assets": "node scripts/design-assets.mjs"
+    "design-assets": "node scripts/design-assets.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",
-    "@types/three": "^0.183.1"
+    "@types/three": "^0.183.1",
+    "lucide-static": "^1.94.0"
   }
 }
