@@ -4,7 +4,7 @@
 // - ใช้ทันทีตอนฉากใกล้เข้าจอ (รูปเดียว ~16 KB) · เครื่องที่ไหว 3D จะสลับเป็นฉาก 3D เมื่อโหลดเสร็จ
 // - ตำแหน่ง ขนาด ความเร็ว และโหมด (เลือก / จาง / LDL เกาะผนัง) คิดแบบเดียวกับฉาก 3D
 import type { Mode } from './bloodScene';
-import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, type Bead } from './bloodPlaque';
+import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
 
 const ATLAS = '/images/design/flow/particles.webp';
 const CELL = 128, FILL = 0.69; // รัศมี 1 หน่วยในรูปแต่ละช่อง = 69% ของครึ่งช่อง (ดู renderSprites)
@@ -86,6 +86,15 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
       const o = off.getContext('2d')!; o.setTransform(d, 0, 0, d, 0, 0); o.clearRect(0, 0, W, H);
       beadImg ??= beadSprite();
       const X = (xn: number) => W / 2 + xn * sp * ppw, Y = (y: number) => H / 2 - y * ppw, Mx = mobile ? 48 : 96;
+      // ผนังอักเสบ: แดงเรื่อในเนื้อผนังรอบคราบ (แบ่งเป็นช่วงสั้นๆ ให้ความแรงเปลี่ยนตามแนวผนัง)
+      const NS = mobile ? 24 : 40;
+      for (const side of [1, -1]) for (let j = 0; j < NS; j++) {
+        const x0 = -vis + (2 * vis * j) / NS, x1 = x0 + (2 * vis) / NS, I = inflame((x0 + x1) / 2, side, ss) * q;
+        const yD = Y(side * (wallY + half * 0.32)), yB = Y(side * (wallY - half * 0.02));
+        const g = o.createLinearGradient(0, yD, 0, yB);
+        g.addColorStop(0, 'rgba(255,80,50,0)'); g.addColorStop(1, `rgba(255,95,60,${(0.6 * I).toFixed(3)})`);
+        o.fillStyle = g; o.fillRect(X(x0), Math.min(yD, yB), X(x1) - X(x0) + 0.5, Math.abs(yB - yD));
+      }
       for (const side of [1, -1]) {
         o.beginPath(); o.moveTo(X(-vis), Y(side * (wallY + 0.04)));
         for (let j = 0; j <= Mx; j++) { const xn = -vis + (2 * vis * j) / Mx; o.lineTo(X(xn), Y(plaqueY(xn, side, 0.88, q, ss, half, wallY))); }
@@ -100,6 +109,19 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
         o.globalAlpha = 0.86 + b.c * 0.14;
         o.drawImage(beadImg, X(b.x) - r, Y(plaqueY(b.x, b.side, b.f, q, ss, half, wallY)) - r, 2 * r, 2 * r);
       }
+      // เปลือกคลุมคราบ: แถบโปร่งแสงชมพูขาว ผิวเรียบ ขอบสว่าง (ยังเห็นเม็ดไขมันข้างใต้)
+      o.globalAlpha = Math.min(1, q * 1.5);
+      for (const side of [1, -1]) {
+        const top: [number, number][] = [], bot: [number, number][] = [];
+        for (let j = 0; j <= Mx; j++) { const xn = -vis + (2 * vis * j) / Mx; top.push([X(xn), Y(capY(xn, side, 1, q, ss, half, wallY, rB * 1.7))]); bot.push([X(xn), Y(capY(xn, side, 0.7, q, ss, half, wallY))]); }
+        o.beginPath(); top.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y))); for (let i = bot.length - 1; i >= 0; i--) o.lineTo(bot[i][0], bot[i][1]); o.closePath();
+        const g = o.createLinearGradient(0, Y(side * wallY), 0, Y(side * half * 0.4));
+        g.addColorStop(0, 'rgba(250,214,190,0)'); g.addColorStop(1, 'rgba(255,228,210,.5)');
+        o.fillStyle = g; o.fill();
+        o.beginPath(); top.forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y)));
+        o.strokeStyle = 'rgba(255,242,232,.85)'; o.lineWidth = 1.6; o.stroke();
+      }
+      o.globalAlpha = 1;
     }
     c.drawImage(off, 0, 0, W, H);
   }
