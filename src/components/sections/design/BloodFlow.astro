@@ -22,6 +22,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
 <section class="flow" data-flow aria-labelledby="flow-h">
   <div class="fh"><small>{flow.kicker}</small><h2 id="flow-h">{flow.title} <i>{flow.em}</i></h2><p class="hint"><span class="h-touch">{flow.hint}</span><span class="h-mouse">{flow.hintMouse}</span></p></div>
   <div class="stage">
+    <i class="stk" aria-hidden="true"></i>
     <div class="band">
       <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt="ภาพจำลองเส้นเลือด" class="vessel" />
       <canvas class="c2" aria-hidden="true"></canvas>
@@ -139,6 +140,14 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       ring.style.cssText = `width:${d}px;height:${d}px;transform:translate3d(${x - d / 2}px,${y - d / 2}px,0)`;
     };
     const mobile = innerWidth < 760;
+    // รอจนผู้ใช้หยุดเลื่อน ~250 มิลลิวินาที แล้วรอเครื่องว่างอีกที (ไม่เกิน 1.5 วิ)
+    const scrollIdle = () => new Promise<void>((done) => {
+      let t = 0;
+      const ric = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 50));
+      const arm = () => { clearTimeout(t); t = window.setTimeout(() => { removeEventListener('scroll', arm); ric(done); }, 250); };
+      addEventListener('scroll', arm, { passive: true });
+      arm();
+    });
     const boot = async () => {
       const { createBloodFlat } = await import('@/components/three/bloodFlat');
       const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, still, onFocus: focusRing });
@@ -151,7 +160,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       try { gl = gl && !!document.createElement('canvas').getContext('webgl2'); } catch { gl = false; }
       if (!gl) return;
       try {
-        const { createBloodScene } = await import('@/components/three/bloodScene');
+        // สร้างฉาก 3D (หนัก ~0.1–0.5 วิ บนมือถือ) ตอนผู้ใช้หยุดเลื่อนเท่านั้น: เดิมสร้างทันทีตอนเลื่อนผ่านฉากเรื่องเล่าด้านบน
+        // ทำให้จอค้างกลางการเลื่อน · ระหว่างรอ ฉากสำรอง (รูปจากฉาก 3D) แสดงอยู่แล้ว หน้าตาเหมือนกัน
+        const [{ createBloodScene }] = await Promise.all([import('@/components/three/bloodScene'), scrollIdle()]);
         const s3 = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, still, onFocus: focusRing });
         s3.setMode(mode);
         flat.stop(); scene = s3; (band as HTMLElement & { _blood?: unknown })._blood = s3; anim = s3; band.classList.add('gl');
@@ -180,7 +191,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     };
     const tourStep = () => {
       clearTimeout(tourT);
-      if (!auto || !inView || hovering) return;
+      if (!auto || !inView || hovering || reading) return;
       const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
       if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
       tourAt++; set(m, q.idx);
@@ -197,7 +208,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       clearTimeout(tourT); tick();
       if (on && inView) tourT = window.setTimeout(tourStep, 700);
     };
-    autoBtn.addEventListener('click', () => setAuto(!auto, true));
+    autoBtn.addEventListener('click', () => { reading = false; setAuto(!auto, true); });
     setAuto(auto);
     // แตะเลือกเอง = หยุดพัก (ให้อ่านได้นานเท่าที่อยาก) กดเล่นแล้วสลับต่อจากตัวที่ดูอยู่
     const stopTour = () => { if (auto) setAuto(false); const k = TOUR.indexOf(mode); if (k >= 0) tourAt = k; };
@@ -205,7 +216,32 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     tabs.forEach((t) => t.addEventListener('click', stopTour));
     // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ + การ์ดข้อมูลของตัวนั้น และพักการสลับอัตโนมัติไว้ระหว่างชี้
     // คลิกยังเลือกค้างไว้เหมือนเดิม · ตรวจตำแหน่งเมาส์อย่างมากเฟรมละครั้ง (เบา) · มือถือไม่มีผล
-    let hovering = false;
+    let hovering = false, reading = false;
+    // มือถือ: ภาพเส้นเลือดค้างอยู่บนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → พักการสลับเอง ข้อความจะได้ไม่เปลี่ยนกลางคันขณะอ่าน
+    // (ภาพยังไหลต่อ · นับว่า "อ่าน" เมื่อเลื่อนเลยหัวฉากไป ~60px) เลื่อนกลับขึ้นไปแล้วสลับต่อ · กดปุ่มเล่นระหว่างอ่าน = สลับต่อได้เลย
+    // ปุ่ม "ปรึกษาผู้เชี่ยวชาญ" ที่ลอยมุมขวาล่างหลบไปตอนการ์ดอยู่บนจอ ไม่ให้บังข้อความ
+    const stickMq = matchMedia('(max-width: 899px) and (min-height: 560px)');
+    const hdr = document.querySelector<HTMLElement>('header.site');
+    const setHdr = () => sec.style.setProperty('--hdr', `${hdr ? hdr.offsetHeight : 0}px`);
+    setHdr(); addEventListener('resize', setHdr, { passive: true });
+    let readIO: IntersectionObserver | null = null;
+    const watchRead = () => {
+      readIO?.disconnect(); reading = false;
+      if (!stickMq.matches) return;
+      readIO = new IntersectionObserver(([e]) => {
+        const r = !e.isIntersecting && e.boundingClientRect.top < e.rootBounds!.top;
+        if (r === reading) return;
+        reading = r;
+        if (r) { clearTimeout(tourT); tick(); }
+        else if (auto && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 700); }
+      }, { rootMargin: `-${Math.max(0, (hdr?.offsetHeight ?? 0) - 60)}px 0px 0px 0px` });
+      readIO.observe(sec.querySelector('.stk')!);
+    };
+    watchRead(); stickMq.addEventListener?.('change', watchRead);
+    const info = sec.querySelector<HTMLElement>('.info')!;
+    new IntersectionObserver(([e]) => {
+      document.documentElement.classList.toggle('flow-read', e.isIntersecting && stickMq.matches);
+    }).observe(info);
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
       let hx = 0, hy = 0, queued = false, hk = '';
       const check = () => {
@@ -324,5 +360,22 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     .auto { min-width: 44px; height: 44px; padding: 0; } .al { display: none; }
     .sw { width: 11px; height: 11px; } .sw-hdl { width: 8px; height: 8px; }
   }
+  /* มือถือ (จอสูงพอ): ภาพเส้นเลือด + แถบเลือก ค้างอยู่ใต้หัวเว็บ การ์ดคำอธิบายเลื่อนขึ้นมาอ่านใต้ภาพได้ ภาพยังไหลอยู่ตลอด
+     ภาพเตี้ยลงเหลือ ~1/3 จอ ให้เหลือที่อ่าน · ตัด backdrop-filter ออก (แถบมีพื้นดำทึบแล้ว และเบลอทุกเฟรมตอนเลื่อนหนักบน iPhone) */
+  .stk { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
+  @media (max-width: 899px) and (min-height: 560px) {
+    .flow { --bh: clamp(200px, 36vh, 290px); }
+    @supports (height: 1svh) { .flow { --bh: clamp(200px, 36svh, 290px); } }
+    .band { position: sticky; top: var(--hdr, 100px); z-index: 4; height: var(--bh); }
+    .ui { padding-top: 0; gap: 4px; }
+    .bar { position: sticky; top: calc(var(--hdr, 100px) + var(--bh) - 1px); z-index: 4; background: #000; padding: 6px 0 4px; margin: 0 -12px; padding-inline: 12px; }
+    .bar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(#000, #0000); pointer-events: none; }
+    .tabs, .auto, .pane { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .tabs { background: #1a1a1a; } .auto { background: #1f1f1f; }
+    .pane { background: linear-gradient(160deg, #1d0d0d, #0b0b0b); margin-top: 10px; }
+    .info { padding-bottom: 8px; }
+    :global(html.flow-read .chat-btn) { opacity: 0; transform: translateY(16px); pointer-events: none; }
+  }
+  :global(.chat-btn) { transition: opacity .25s, transform .25s; }
   @media (prefers-reduced-motion: reduce) { .pane, .c3, .tabs button::after { animation: none; transition: none; } }
 </style>
