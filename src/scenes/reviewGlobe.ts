@@ -5,13 +5,21 @@
 // - มือถือ: นิ้วเดียวเลื่อนหน้าเว็บตามปกติ ใช้ 2 นิ้วเลื่อน/ซูมแผนที่ (ไม่ดักการเลื่อนหน้า) แตะรูปได้ตามปกติ
 // - หมุดรวมกลุ่มเมื่ออยู่ใกล้กัน คำนวณใหม่ตอนแผนที่หยุดขยับเท่านั้น
 import maplibregl from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
+// CSS ของแผนที่ (~70 KB) มากับไฟล์ JS นี้ (โหลดเมื่อเลื่อนใกล้ถึง) ไม่ฝังใน HTML ทุกหน้า ทำให้หน้าแรกเล็กลง ~10 KB (gzip)
+// ใส่ไว้ต้น <head> = ลำดับเดียวกับตอนที่เคยฝังใน HTML (ก่อน CSS ของเว็บ) สไตล์ที่เว็บปรับทับจึงยังชนะเหมือนเดิม
+import mapCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
+function addMapCss() {
+  if (document.getElementById('maplibre-css')) return;
+  const st = document.createElement('style'); st.id = 'maplibre-css'; st.textContent = mapCss;
+  document.head.prepend(st);
+}
 import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
 const IMG = '/images/reviews/';
 
 export function mountReviewGlobe(root: HTMLElement) {
+  addMapCss();
   const stage = root.querySelector<HTMLElement>('.rg-map')!;
   const card = root.querySelector<HTMLElement>('.rg-card')!;
   const story = root.querySelector<HTMLDialogElement>('.rg-story')!;

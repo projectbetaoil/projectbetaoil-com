@@ -80,8 +80,13 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   const img = (name: string) => new Promise<HTMLImageElement>((ok, bad) => {
     const i = new Image(); i.decoding = 'async'; i.onload = () => i.decode().catch(() => {}).then(() => ok(i)); i.onerror = bad; i.src = `${DIR}/${name}`;
   });
-  const imgs = Promise.all([`front-${sz}.webp`, 'left.webp', 'right.webp', 'top.webp', 'bottom.webp', 'front-n.webp', 'front-r.webp', `../unbox/blister-y${phone ? '' : '@3x'}.webp`].map(img));
-  const backImg = img(`back-${sz}.webp`);   // ด้านหลังเห็นตอนลากหมุนเท่านั้น โหลดตามมาทีหลังได้ ไม่ต้องรอ
+  // แผงยา: ใช้ไฟล์ @3x ทุกจอ = ไฟล์เดียวกับเงาแวววาวของแผงในฉาก (UnboxScene) โหลดครั้งเดียวใช้ร่วมกัน (มือถือเดิมโหลด 2 ไฟล์ เปลือง ~70 KB)
+  const imgs = Promise.all([`front-${sz}.webp`, 'left.webp', 'right.webp', 'top.webp', 'bottom.webp', 'front-n.webp', 'front-r.webp', '../unbox/blister-y@3x.webp'].map(img));
+  // ด้านหลังเห็นตอนลากหมุนเท่านั้น: เริ่มโหลดหลังหน้าเว็บโหลดเสร็จ ไม่แย่งเน็ตกับรูปที่เห็นตอนเปิดหน้า (มือถือ ~116 KB)
+  const backImg = new Promise<HTMLImageElement>((ok, bad) => {
+    const go = () => img(`back-${sz}.webp`).then(ok, bad);
+    document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true });
+  });
   backImg.catch(() => {});
   await quiet(400);
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });

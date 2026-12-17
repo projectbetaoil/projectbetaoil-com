@@ -133,7 +133,9 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       for (const [sel, w] of want) sec.querySelectorAll(`${sel} picture`).forEach((p) => {
         p.querySelectorAll<HTMLSourceElement | HTMLImageElement>('source, img').forEach((e) => (e.sizes = `${Math.ceil(w)}px`));
       });
-      stage.style.setProperty('--mask', `url(${img('blister-y@3x')}.webp)`);
+      // เงาแวววาวของแผง (เห็นช่วงกลางฉาก): ตั้งหลังหน้าโหลดเสร็จ ตอนนั้นกล่อง 3D โหลดไฟล์เดียวกันไว้แล้ว จึงไม่โหลดซ้ำ/ไม่แย่งเน็ตตอนเปิดหน้า
+      const setMask = () => stage.style.setProperty('--mask', `url(${img('blister-y@3x')}.webp)`);
+      document.readyState === 'complete' ? setMask() : addEventListener('load', setMask, { once: true });
     };
 
     const put = (el: HTMLElement, w: number, x: number, y: number, s: number, r: number, o: number) => {
