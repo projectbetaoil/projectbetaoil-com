@@ -109,10 +109,11 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const ring = band.querySelector<HTMLElement>('.ring')!, rl = ring.querySelector<HTMLElement>('.rl')!;
     const names: Record<string, string> = Object.fromEntries(tabs.map((t) => [t.dataset.k, t.textContent!.trim()]));
     let scene: { setMode(m: Mode, idx?: number): void; pick(x: number, y: number): { mode: Mode; idx: number } | null; kick(): void; start(): void; stop(): void; points(): { mode: Mode; idx: number; x: number; y: number; r: number }[] } | null = null;
-    // สลับให้ดูอัตโนมัติ: เปิดเป็นค่าเริ่มต้น · ปุ่มเล่น/หยุดข้างแถบเลือก (จำค่าที่ผู้ใช้กดไว้ในเครื่อง) · แตะเลือกเองแล้วหยุดพัก กดเล่นต่อได้
+    // สลับให้ดูอัตโนมัติ: เปิดทุกครั้งที่เปิดหน้า (เป็นคำใบ้ให้ลูกค้ารู้ว่าแตะดูได้) · ไม่จำค่าหยุดข้ามการเปิดหน้า
+    // หยุดพักเฉพาะตอนผู้ใช้แตะปุ่มชนิด / แตะโดนอนุภาค / กดปุ่มหยุด · แตะที่ว่างในภาพ (เลือดไหลเร็ว) ไม่หยุด
     const autoBtn = sec.querySelector<HTMLButtonElement>('button.auto')!;
-    let saved: string | null = null; try { saved = localStorage.getItem('bf-auto'); } catch { /* โหมดส่วนตัว */ }
-    let auto = !still && saved !== '0';
+    try { localStorage.removeItem('bf-auto'); } catch { /* โหมดส่วนตัว */ }
+    let auto = !still;
     let mode: Mode = 'none';
 
     const set = (m: Mode, idx = -1) => {
@@ -164,6 +165,8 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
         // ทำให้จอค้างกลางการเลื่อน · ระหว่างรอ ฉากสำรอง (รูปจากฉาก 3D) แสดงอยู่แล้ว หน้าตาเหมือนกัน
         const [{ createBloodScene }] = await Promise.all([import('@/components/three/bloodScene'), scrollIdle()]);
         const s3 = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, still, onFocus: focusRing });
+        // รอ shader เตรียมเสร็จ (ไม่บล็อกจอ) ก่อนสลับ · กันค้างไว้ไม่เกิน 4 วิ
+        await Promise.race([s3.ready, new Promise((r) => setTimeout(r, 4000))]);
         s3.setMode(mode);
         flat.stop(); scene = s3; (band as HTMLElement & { _blood?: unknown })._blood = s3; anim = s3; band.classList.add('gl');
         if (visible) s3.start();
@@ -191,34 +194,39 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     };
     const tourStep = () => {
       clearTimeout(tourT);
-      if (!auto || !inView || hovering || reading) return;
+      if (!auto || !inView || hovering) return;
       const m = TOUR[(tourAt + 1) % TOUR.length], q = pickCenter(m);
       if (!q) { tourT = window.setTimeout(tourStep, 400); return; } // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ ลองใหม่
       tourAt++; set(m, q.idx);
-      const ms = m === 'ldl' ? 3600 : 2400;
+      const ms = (m === 'ldl' ? 3600 : 2400) * (reading ? 2.6 : 1); // กำลังอ่าน (มือถือ ภาพค้างบนจอ): ยังสลับต่อแต่ช้าลง ให้อ่านทัน
       tick(ms);
       tourT = window.setTimeout(tourStep, ms);
     };
     // หยุดสลับเฉพาะตอนแตะจริง (click) · ไม่ใช้ pointerdown/touchstart เพราะนิ้วที่ปัดเลื่อนจอผ่านภาพก็นับด้วย ทำให้มือถือไม่สลับเลย
     // แถบเวลาใต้ปุ่มที่เลือกอยู่ บอกว่าอีกนานแค่ไหนจะสลับ (CSS animation เริ่มใหม่ทุกครั้ง)
-    const tick = (ms = 0) => { sec.classList.remove('tick'); if (!ms) return; sec.style.setProperty('--dur', `${ms}ms`); void sec.offsetWidth; sec.classList.add('tick'); };
-    const setAuto = (on: boolean, save = false) => {
+    // เริ่มแอนิเมชันใหม่ด้วยการรอ 2 เฟรม แทนการอ่าน offsetWidth (บังคับคำนวณเลย์เอาต์ทั้งส่วนทุกครั้งที่สลับ ทำให้ภาพสะดุด)
+    let tickRaf = 0;
+    const tick = (ms = 0) => {
+      sec.classList.remove('tick'); cancelAnimationFrame(tickRaf); if (!ms) return;
+      sec.style.setProperty('--dur', `${ms}ms`);
+      tickRaf = requestAnimationFrame(() => { tickRaf = requestAnimationFrame(() => sec.classList.add('tick')); });
+    };
+    const setAuto = (on: boolean) => {
       auto = on; autoBtn.setAttribute('aria-pressed', String(on)); sec.classList.toggle('paused', !on);
-      if (save) try { localStorage.setItem('bf-auto', on ? '1' : '0'); } catch { /* โหมดส่วนตัว */ }
       clearTimeout(tourT); tick();
       if (on && inView) tourT = window.setTimeout(tourStep, 700);
     };
-    autoBtn.addEventListener('click', () => { reading = false; setAuto(!auto, true); });
+    autoBtn.addEventListener('click', () => { reading = false; setAuto(!auto); });
     setAuto(auto);
     // แตะเลือกเอง = หยุดพัก (ให้อ่านได้นานเท่าที่อยาก) กดเล่นแล้วสลับต่อจากตัวที่ดูอยู่
     const stopTour = () => { if (auto) setAuto(false); const k = TOUR.indexOf(mode); if (k >= 0) tourAt = k; };
-    band.addEventListener('click', stopTour);
+    band.addEventListener('click', (e) => { if (scene?.pick(e.clientX, e.clientY)) stopTour(); });
     tabs.forEach((t) => t.addEventListener('click', stopTour));
     // คอม (เมาส์): ชี้ที่อนุภาคตัวไหน = ไฮไลต์ + วงแหวนป้ายชื่อ + การ์ดข้อมูลของตัวนั้น และพักการสลับอัตโนมัติไว้ระหว่างชี้
     // คลิกยังเลือกค้างไว้เหมือนเดิม · ตรวจตำแหน่งเมาส์อย่างมากเฟรมละครั้ง (เบา) · มือถือไม่มีผล
     let hovering = false, reading = false;
-    // มือถือ: ภาพเส้นเลือดค้างอยู่บนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → พักการสลับเอง ข้อความจะได้ไม่เปลี่ยนกลางคันขณะอ่าน
-    // (ภาพยังไหลต่อ · นับว่า "อ่าน" เมื่อเลื่อนเลยหัวฉากไป ~60px) เลื่อนกลับขึ้นไปแล้วสลับต่อ · กดปุ่มเล่นระหว่างอ่าน = สลับต่อได้เลย
+    // มือถือ: ภาพเส้นเลือดค้างอยู่บนจอ (sticky) ตอนเลื่อนลงอ่านการ์ด → ยังสลับเองต่อ (เป็นคำใบ้) แต่ช้าลง ให้อ่านทัน
+    // (นับว่า "อ่าน" เมื่อเลื่อนเลยหัวฉากไป ~60px)
     // ปุ่ม "ปรึกษาผู้เชี่ยวชาญ" ที่ลอยมุมขวาล่างหลบไปตอนการ์ดอยู่บนจอ ไม่ให้บังข้อความ
     const stickMq = matchMedia('(max-width: 899px) and (min-height: 560px)');
     const hdr = document.querySelector<HTMLElement>('header.site');
@@ -231,9 +239,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       readIO = new IntersectionObserver(([e]) => {
         const r = !e.isIntersecting && e.boundingClientRect.top < e.rootBounds!.top;
         if (r === reading) return;
-        reading = r;
-        if (r) { clearTimeout(tourT); tick(); }
-        else if (auto && inView) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, 700); }
+        reading = r; // มีผลกับจังหวะสลับครั้งถัดไป (ช้าลงตอนอ่าน) ไม่หยุด
       }, { rootMargin: `-${Math.max(0, (hdr?.offsetHeight ?? 0) - 60)}px 0px 0px 0px` });
       readIO.observe(sec.querySelector('.stk')!);
     };
@@ -352,6 +358,9 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     .ui { position: absolute; z-index: 3; left: max(24px, 4vw); bottom: 28px; width: min(560px, 46vw); padding: 0; margin: 0; }
     .bar { justify-self: start; max-width: 100%; }
     .info > .pane { align-self: end; }
+    /* กล่องแถบ+การ์ดลอยทับภาพ: ส่วนที่ว่าง (การ์ดซ่อนที่ซ้อนอยู่) ไม่บังการชี้/คลิกอนุภาคด้านหลัง */
+    .ui, .info { pointer-events: none; }
+    .bar, .pane:not([hidden]) { pointer-events: auto; }
   }
   @media (max-width: 460px) {
     .pane { grid-template-columns: 84px 1fr; gap: 10px; padding: 12px; }

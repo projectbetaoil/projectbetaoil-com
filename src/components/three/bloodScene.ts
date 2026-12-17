@@ -385,18 +385,17 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     return out;
   };
 
-  // วาดภาพแรกทันที
-  draw(0);
-  // เตรียม shader ของคราบไขมัน (โหมด LDL) ไว้ล่วงหน้าตอนเครื่องว่าง ไม่ให้ภาพสะดุดตอนกด/สลับไป LDL ครั้งแรก
-  // compile ดูเฉพาะของที่ visible จึงเปิดไว้ชั่วครู่ระหว่างสั่ง แล้วปิดกลับทันที (ยังไม่ได้วาดจริง)
-  const warm = () => {
-    const ms = [fat, beadMesh, capMesh, haloMesh], v = ms.map((m) => m.visible);
-    ms.forEach((m) => (m.visible = true));
-    renderer.compileAsync(scene, camera).catch(() => {});
-    ms.forEach((m, i) => (m.visible = v[i]));
-  };
-  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 }); else setTimeout(warm, 1500);
+  // เตรียม shader ทุกตัว (รวมคราบไขมันโหมด LDL) แบบไม่บล็อกจอก่อน แล้วค่อยวาดภาพแรก
+  // เดิมวาดภาพแรกทันที = compile shader ทั้งหมดรวดเดียวบนเธรดหลัก ภาพค้างครู่หนึ่งตรงกลางการสลับอัตโนมัติ
+  // compile ดูเฉพาะของที่ visible จึงเปิดคราบไว้ชั่วครู่ระหว่างสั่ง แล้วปิดกลับทันที (ยังไม่ได้วาดจริง)
+  // ฝั่ง BloodFlow รอ ready ก่อนสลับจากฉากสำรองมาเป็น 3D (ฉากสำรองไหลต่อระหว่างรอ)
+  const warmed = [fat, beadMesh, capMesh, haloMesh], wasVis = warmed.map((m) => m.visible);
+  warmed.forEach((m) => (m.visible = true));
+  const compiling = renderer.compileAsync(scene, camera).catch(() => {});
+  warmed.forEach((m, i) => (m.visible = wasVis[i]));
+  const ready = compiling.then(() => { draw(0); });
   return {
+    ready,
     setMode,
     pick,
     points,
