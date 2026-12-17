@@ -1,0 +1,32 @@
+---
+// การ์ดบทความ: ทั้งการ์ดกดได้ (ลิงก์อยู่ที่หัวข้อ แล้วขยายพื้นที่กดด้วย ::after) ไม่มีเส้นใต้ทั้งก้อน
+import { type Article, readingMinutes, fmtDate, lastUpdated } from '@/lib/articles';
+interface Props { a: Article; level?: 'h2' | 'h3'; showTopic?: boolean }
+const { a, level = 'h3', showTopic = false } = Astro.props;
+const H = level;
+const d = lastUpdated(a);
+---
+<article class="acard">
+  {showTopic && <p class="topic">{a.data.topic}</p>}
+  <H class="t"><a href={`/articles/${a.id}/`}>{a.data.title}</a></H>
+  <p class="desc">{a.data.answer}</p>
+  <p class="meta">
+    <span>อ่าน {readingMinutes(a)} นาที</span>
+    <span>อัปเดต <time datetime={d.toISOString()}>{fmtDate(d)}</time></span>
+  </p>
+</article>
+<style>
+  .acard { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; transition: border-color .15s, box-shadow .15s; }
+  .acard:hover { border-color: #d9c4a3; box-shadow: 0 6px 18px rgb(59 35 20 / .08); }
+  .acard:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .topic { margin: 0; font-size: 13px; font-weight: 600; color: var(--oil); }
+  .t { margin: 0; font-size: 19px; line-height: 1.4; }
+  .t a { color: var(--ink); text-decoration: none; }
+  .t a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .t a:focus-visible { outline: none; }
+  .acard:hover .t a { text-decoration: underline; text-decoration-thickness: 1px; }
+  .desc { margin: 0; font-size: 15.5px; line-height: 1.65; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { margin: auto 0 0; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--muted); }
+  .meta span + span::before { content: '·'; margin-right: 8px; }
+  @media (prefers-reduced-motion: reduce) { .acard { transition: none; } }
+</style>
