@@ -8,12 +8,16 @@
 //      - scrub = true: ฉากค้างจอ เลื่อนลงวิดีโอเดินหน้า เลื่อนขึ้นถอยหลัง · มีปุ่ม "ข้าม" และจุดบอกขั้นด้านขวา
 //      - ท้ายวิดีโอจางเป็นสีครีม ต่อเข้าฉาก "3 น้ำมันพืช" พอดี
 import Pic from '@/components/ui/Pic.astro';
-import { product } from '@/data/site';
+import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 import { unbox, type HeroVideo } from '@/data/home';
 import { heroScrubScript } from '@/lib/inline-scripts.mjs';
 interface Props { video?: HeroVideo | null }
-const { t } = useLang(Astro);
+const { t, lang, locale } = useLang(Astro);
+const { product, store } = siteFor(lang);
+// ราคาเริ่มต้น = ราคาชุดที่ถูกที่สุดใน product.packs (ไม่พิมพ์ราคาซ้ำ)
+const prices = product.packs.map((p) => p.price).filter((n): n is number => n != null);
+const from = prices.length ? Math.min(...prices) : null;
 const video = Astro.props.video === undefined ? unbox.video : Astro.props.video;
 // เฟรมแรกของวิดีโอ (สร้างตอนแปลงไฟล์): /videos/xxx-d.mp4 → /videos/xxx-d-poster.webp
 const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
@@ -32,7 +36,12 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
       <div class="fade" aria-hidden="true"></div>
       <div class="strip">
         <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
-        <p>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · <a class="gen" href="#real">{t('วิธีดูของแท้ ↓', 'How to spot a genuine box ↓')}</a></p>
+        {from != null && <p class="from">{t('ราคาเริ่มต้น', 'From')} <b>฿{from.toLocaleString(locale)}</b></p>}
+        <div class="ctas">
+          <a class="btn buy" href="#order" data-hero-cta="order">{t('ดูราคาและเลือกชุด', 'See prices and sets')}</a>
+          <a class="btn ghost" href="#real" data-hero-cta="genuine">{t('ตรวจสอบสินค้าแท้', 'Check it is genuine')}</a>
+        </div>
+        <p class="meta">{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · {t(`จำหน่ายโดย ${store.legalName} · ตัวแทน ${store.dealerId}`, `Sold by ${store.legalName} · dealer ${store.dealerId}`)}</p>
       </div>
       {video.scrub && <>
         <a class="skip" href={unbox.skipTo}>{t('ข้าม ↓', 'Skip ↓')}</a>
@@ -46,7 +55,12 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
     <Pic name="hero" w={780} h={376} priority sizes="(max-width: 1170px) 100vw, 1170px" alt={t('พรีเซนเตอร์ถือกล่อง BetaOil เบต้าออยล์', 'Presenter holding a box of BetaOil')} />
     <div class="strip">
       <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
-      <p>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · <a class="gen" href="#real">{t('วิธีดูของแท้ ↓', 'How to spot a genuine box ↓')}</a></p>
+      {from != null && <p class="from">{t('ราคาเริ่มต้น', 'From')} <b>฿{from.toLocaleString(locale)}</b></p>}
+      <div class="ctas">
+        <a class="btn buy" href="#order" data-hero-cta="order">{t('ดูราคาและเลือกชุด', 'See prices and sets')}</a>
+        <a class="btn ghost" href="#real" data-hero-cta="genuine">{t('ตรวจสอบสินค้าแท้', 'Check it is genuine')}</a>
+      </div>
+      <p class="meta">{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · {t(`จำหน่ายโดย ${store.legalName} · ตัวแทน ${store.dealerId}`, `Sold by ${store.legalName} · dealer ${store.dealerId}`)}</p>
     </div>
   </section>
 )}
@@ -103,6 +117,10 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
     }
   }
 </script>
+<script>
+  import { track } from '@/lib/track';
+  document.querySelectorAll<HTMLAnchorElement>('[data-hero-cta]').forEach((a) => a.addEventListener('click', () => track('click_hero_cta', { location: a.dataset.heroCta })));
+</script>
 <style>
   .hero { background: linear-gradient(90deg, #f6e6c9, #e9cf9f); }
   .hero > :global(picture img) { display: block; width: 100%; height: auto; }
@@ -110,14 +128,22 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
   h1 { font-size: 18px; margin: 0; color: var(--color-brand); }
   h1 span { display: block; font-size: 14px; font-weight: 400; color: var(--color-muted); }
   .strip p { margin: 2px 0 0; font-size: 12px; color: var(--color-muted); }
-  /* ทางลัดไปส่วน "ระวังสินค้าปลอม" (ทีมดีไซน์บอกว่าเลื่อนกว่าจะถึงนานเกินไป) */
-  .gen { color: #b3261e; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .strip .from { margin-top: 8px; font-size: 14px; color: #3a372f; }
+  .strip .from b { font-size: 22px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
+  /* ปุ่มหลัก = ไปส่วนเลือกชุด · ปุ่มรอง = ทางลัดไปส่วน "ระวังสินค้าปลอม" (ทีมดีไซน์บอกว่าเลื่อนกว่าจะถึงนานเกินไป) */
+  .ctas { display: flex; gap: 10px; justify-content: center; margin: 10px auto 8px; max-width: 520px; }
+  .ctas .btn { flex: 1; min-height: 48px; padding: 0 14px; font-size: 15px; }
+  .ctas .ghost { color: #1d1d1d; border-color: #c5a059; background: #fff; }
+  .strip .meta { font-size: 12px; line-height: 1.5; color: #5f5a52; }
+  @media (max-width: 359px) { .ctas { flex-direction: column; } }
   @media (min-width: 720px) {
     .hero > :global(picture) { display: block; max-width: 1170px; margin-inline: auto; }
     .strip { padding: 18px 24px 20px; }
     h1 { font-size: 28px; }
     h1 span { font-size: 18px; }
     .strip p { font-size: 14px; }
+    .strip .from b { font-size: 26px; }
+    .ctas .btn { flex: 0 1 240px; font-size: 16px; }
   }
 
   /* ===== แบบมีวิดีโอ ===== */

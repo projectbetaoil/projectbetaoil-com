@@ -1,118 +1,169 @@
 ---
-// ดีไซน์ส่วนที่ 8: โปรชุดทดลอง 1 กล่อง + ชุด 4/8/15/24 กล่อง (ใส่ตะกร้าได้จริง)
-// ⚠ หัวข้อในดีไซน์ "ดูแลไขมัน ความดัน" ใช้ไม่ได้ตามกฎ อย. เหลือแค่ "ในราคาพิเศษ"
+// ส่วนเลือกชุดและใส่ตะกร้า (หน้าแรก ลำดับที่ 3)
+// - ราคา ราคาเฉลี่ยต่อกล่อง และส่วนต่าง คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
+// - ไม่มีป้าย "ขายดี" "คุ้มที่สุด" หรือนับถอยหลัง: ข้อมูลยอดขายยังไม่ได้ยืนยัน และไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
+// - ⚠ หัวข้อในดีไซน์เดิม "ดูแลไขมัน ความดัน" ใช้ไม่ได้ตามกฎ อย.
+// - รูปพรีเซนเตอร์ (promo) เอาออกจากส่วนนี้ระหว่างรอยืนยันสิทธิ์ใช้ภาพ ไฟล์ยังอยู่ที่ public/images/d/promo.*
 import Pic from '@/components/ui/Pic.astro';
 import { skuOf } from '@/data/catalog';
 import { siteFor } from '@/i18n/data';
-import { useLang } from '@/i18n';
-const { lang, t, locale } = useLang(Astro);
-const { product } = siteFor(lang);
-const [one, ...sets] = product.packs;
-const baht = (n: number) => n.toLocaleString(locale);
+import { useLang, packLabelEn } from '@/i18n';
+const { lang, t, en, locale } = useLang(Astro);
+const { product, shop, store } = siteFor(lang);
+const packs = product.packs.filter((p) => p.price != null);
+const base = packs.find((p) => p.boxes === 1)?.price ?? null;
+const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 แคปซูล
+const money = (n: number) => `฿${n.toLocaleString(locale, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const perBox = (p: (typeof packs)[number]) => Math.round((p.price! / p.boxes) * 100) / 100;
+const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - p.price! : 0);
+const nameOf = (boxes: number) => t(`${boxes} กล่อง`, `${boxes} ${boxes === 1 ? 'box' : 'boxes'}`);
+const first = packs[0];
 ---
 <section id="order" class="shop" aria-labelledby="shop-h">
-  <div class="promo">
-    <Pic name="promo" w={780} h={490} sizes="(max-width: 959px) 100vw, 960px" alt={t('พรีเซนเตอร์ถือกล่อง BetaOil', 'Presenter holding a box of BetaOil')} />
-    <form class="deal" data-cart-form>
-      <h2 id="shop-h" class="gold-h">{t('ในราคาพิเศษ', 'Special price')}</h2>
-      <p class="set">{one.label}</p>
-      <p class="price">{one.price ? <>{baht(one.price)}<small>.-</small></> : <span class="todo">{t('[ราคา]', '[price]')}</span>}</p>
-      {one.compareAt && <p class="was">{t('จากราคาปกติ', 'Regular price')} <s>{baht(one.compareAt)}.-</s></p>}
-      <input type="hidden" name="sku" value={skuOf(product.slug, one.boxes)} />
-      <div class="buy"><div class="qty"><button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')}>−</button><output>1</output><button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}>+</button></div><button class="cart" type="submit" aria-label={t(`ใส่ตะกร้า ${one.label}`, `Add ${one.label} to cart`)}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg></button></div>
-    </form>
+  <div class="in">
+    <header class="sh">
+      <p class="eyebrow">{t('ราคาและชุดสินค้า', 'Prices and sets')}</p>
+      <h2 id="shop-h">{t('เลือกจำนวนกล่องที่ต้องการ', 'Choose how many boxes')}</h2>
+      <p class="sub">{t(`1 กล่องมี ${CAPS_PER_BOX} แคปซูล · ฉลากแนะนำวันละ 1 แคปซูล`, `1 box holds ${CAPS_PER_BOX} capsules · the label suggests 1 capsule a day`)}</p>
+    </header>
+    {first ? (
+      <form class="pf" data-pack-form data-max={shop.maxQty}>
+        <fieldset class="packs">
+          <legend class="sr">{t('เลือกชุด', 'Choose a set')}</legend>
+          {packs.map((p, i) => (
+            <label class="pk">
+              <input type="radio" name="sku" value={skuOf(product.slug, p.boxes)} checked={i === 0} data-price={p.price} data-boxes={p.boxes} data-name={en ? packLabelEn(p.boxes) : p.label} />
+              <span class="rd" aria-hidden="true"></span>
+              <span class="th" aria-hidden="true">
+                {p.image
+                  ? <Pic name={p.image} w={230} h={230} sizes="64px" alt="" />
+                  : <picture><source type="image/avif" srcset="/images/product/box-1-480.avif" /><img src="/images/product/box-1-480.webp" width="480" height="480" alt="" loading="lazy" decoding="async" /></picture>}
+              </span>
+              <span class="nm"><b>{nameOf(p.boxes)}</b><small>{t(`${p.boxes * CAPS_PER_BOX} แคปซูล`, `${p.boxes * CAPS_PER_BOX} capsules`)}</small></span>
+              <span class="pr">
+                <b>{money(p.price!)}</b>
+                {p.boxes > 1
+                  ? <small>{t('เฉลี่ยกล่องละ', 'Avg. per box')} {money(perBox(p))}</small>
+                  : p.compareAt ? <small>{t('ราคาพิมพ์บนกล่อง', 'Printed box price')} <s>{money(p.compareAt)}</s></small> : null}
+                {save(p) > 0 && <em>{t(`ต่างจากซื้อทีละกล่อง ${money(save(p))}`, `${money(save(p))} less than single boxes`)}</em>}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <div class="buy">
+          <div class="qty" role="group" aria-label={t('จำนวนชุด', 'Number of sets')}>
+            <button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')}>−</button>
+            <output aria-live="polite">1</output>
+            <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}>+</button>
+          </div>
+          <button type="submit" class="btn buy add" data-add>
+            <span data-add-label>{t('ใส่ตะกร้า', 'Add to cart')}</span>
+            <span class="tot" data-total>{money(first.price!)}</span>
+          </button>
+        </div>
+        <ul class="notes">
+          <li>{t('ค่าจัดส่ง: ', 'Shipping: ')}{shop.shippingFee == null ? t('ร้านแจ้งยอดให้ยืนยันก่อนชำระเงิน', 'the store confirms the fee before you pay') : shop.shippingFee === 0 ? t('ส่งฟรี', 'free') : money(shop.shippingFee)}</li>
+          {!shop.ordersLive && <li>{t('ยืนยันคำสั่งซื้อและชำระเงินกับร้านทาง LINE หน้าเว็บยังไม่ตัดเงิน', 'You confirm the order and pay the store on LINE. The website does not charge you.')}</li>}
+          <li>{t(`จำหน่ายโดย ${store.legalName} · ตัวแทนรหัส ${store.dealerId}`, `Sold by ${store.legalName} · dealer code ${store.dealerId}`)}</li>
+        </ul>
+      </form>
+    ) : (
+      <p class="todo">{t('[รอราคา]', '[price pending]')}</p>
+    )}
   </div>
-  <ul class="grid4">
-    {sets.map((p) => (
-      <li>
-        <form class="pc" data-cart-form>
-          {p.image && <Pic name={p.image} class="ph" w={230} h={230} sizes="(max-width: 719px) 45vw, 260px" alt={t(`BetaOil ${p.boxes} กล่อง`, `BetaOil, ${p.boxes} boxes`)} />}
-          <div class="ttl"><h3>{t('เบต้า ออยล์', 'Beta Oil')}<br />{p.label}</h3>{p.sold && <p class="sold">{t('ขายแล้ว', 'Sold')} {baht(p.sold)}</p>}</div>
-          <p class="pr">{p.compareAt && <s>฿{baht(p.compareAt)}</s>} <b>{p.price ? `฿${baht(p.price)}` : <span class="todo">{t('[ราคา]', '[price]')}</span>}</b></p>
-          <input type="hidden" name="sku" value={skuOf(product.slug, p.boxes)} />
-          <div class="buy"><div class="qty"><button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')}>−</button><output>1</output><button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}>+</button></div><button class="cart" type="submit" aria-label={t(`ใส่ตะกร้า ${p.label}`, `Add ${p.label} to cart`)}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg></button></div>
-        </form>
-      </li>
-    ))}
-  </ul>
 </section>
 <script>
   import { add } from '@/lib/cart';
-  // ปุ่ม +/− เลือกจำนวน แล้วกดตะกร้า: ใส่ตะกร้า + เปิดลิ้นชักตะกร้า (ไม่ต้องเปลี่ยนหน้า)
-  document.querySelectorAll<HTMLFormElement>('.shop [data-cart-form]').forEach((f) => {
+  import { track, itemOf } from '@/lib/track';
+  const f = document.querySelector<HTMLFormElement>('.shop [data-pack-form]');
+  if (f) {
+    const max = Number(f.dataset.max) || 20;
     const out = f.querySelector('output')!;
-    const btns = f.querySelectorAll<HTMLButtonElement>('[data-q]');
-    const paint = () => { const n = Number(out.value); btns[0].disabled = n <= 1; btns[1].disabled = n >= 20; };
-    btns.forEach((b) => b.addEventListener('click', () => {
-      out.value = String(Math.max(1, Math.min(20, Number(out.value) + Number(b.dataset.q)))); paint();
+    const [minus, plus] = f.querySelectorAll<HTMLButtonElement>('[data-q]');
+    const total = f.querySelector<HTMLElement>('[data-total]')!;
+    const addBtn = f.querySelector<HTMLButtonElement>('[data-add]')!;
+    const label = f.querySelector<HTMLElement>('[data-add-label]')!;
+    const idle = label.textContent;
+    const fmt = new Intl.NumberFormat(document.documentElement.lang || 'th-TH', { maximumFractionDigits: 2 });
+    const sel = () => f.querySelector<HTMLInputElement>('input[name=sku]:checked')!;
+    const paint = () => {
+      const n = Number(out.value);
+      minus.disabled = n <= 1; plus.disabled = n >= max;
+      total.textContent = `฿${fmt.format(Number(sel().dataset.price) * n)}`;
+    };
+    [minus, plus].forEach((b) => b.addEventListener('click', () => {
+      out.value = String(Math.max(1, Math.min(max, Number(out.value) + Number(b.dataset.q)))); paint();
     }));
+    f.addEventListener('change', () => {
+      paint();
+      const r = sel();
+      track('select_item', { pack_boxes: Number(r.dataset.boxes), items: [itemOf(r.value, Number(r.dataset.price))] });
+    });
     paint();
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      const sku = f.querySelector<HTMLInputElement>('input[name=sku]')!.value;
-      add(sku, Number(out.value));
+      const r = sel(), qty = Number(out.value), price = Number(r.dataset.price);
+      add(r.value, qty);
+      track('add_to_cart', { currency: 'THB', value: price * qty, location: 'home_shop', items: [itemOf(r.value, price, qty)] });
+      label.textContent = document.documentElement.lang.startsWith('en') ? 'Added ✓' : 'ใส่แล้ว ✓';
+      addBtn.classList.add('ok');
+      setTimeout(() => { label.textContent = idle; addBtn.classList.remove('ok'); }, 1400);
       out.value = '1'; paint();
-      const cart = f.querySelector<HTMLButtonElement>('.cart')!;
-      cart.classList.add('ok'); setTimeout(() => cart.classList.remove('ok'), 900);
-      dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: sku } }));
+      dispatchEvent(new CustomEvent('cart:open', { detail: { highlight: r.value } }));
     });
-  });
+    // เห็นส่วนเลือกชุดครั้งแรก (ครั้งเดียวต่อการเปิดหน้า)
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { track('view_package_options', { location: 'home_shop' }); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(f);
+  }
 </script>
 <style>
-  .shop { background: #fff; padding-bottom: 24px; }
-  .promo { position: relative; container-type: inline-size; }
-  .promo > :global(picture img) { display: block; width: 100%; height: auto; }
-  .deal { position: absolute; right: 3%; top: 8%; width: 44%; text-align: center; }
-  .deal h2 { margin: 0; font-size: clamp(20px, 6.5cqw, 44px); }
-  .set { margin: 4px 0 0; font-weight: 600; font-size: clamp(12px, 3.6cqw, 22px); color: #222; }
-  .price { margin: 0; font-size: clamp(40px, 15cqw, 120px); font-weight: 700; line-height: 1; color: var(--color-price); }
-  .price small { font-size: .5em; }
-  .was { margin: 0 0 6px; font-size: clamp(11px, 2.6cqw, 16px); color: #444; }
-  .buy { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px; border-radius: 999px; background: #eee; }
-  .qty { display: flex; align-items: center; gap: 4px; }
-  .qty button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #bdbdbd; color: #fff; font-size: 18px; line-height: 1; cursor: pointer; transition: background .15s ease, opacity .15s ease; }
-  .qty button:disabled { opacity: .45; cursor: default; }
-  .qty button:not(:disabled):active { background: #9e9e9e; }
-  .qty output { min-width: 1.6ch; text-align: center; font-weight: 700; font-size: 18px; }
-  .cart { min-width: 56px; min-height: 40px; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); display: grid; place-items: center; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
-  .cart:active { transform: scale(.94); }
-  .cart.ok { animation: cart-ok .9s ease; }
-  @keyframes cart-ok { 0% { transform: scale(.9); } 30% { transform: scale(1.08); filter: brightness(1.1); } 100% { transform: scale(1); } }
-  @media (prefers-reduced-motion: reduce) { .cart.ok { animation: none; } }
-  /* ชุดกล่อง: ทุกการ์ดสูงเท่ากัน แถวรูป/ชื่อ/ราคา/ตะกร้าตรงกันทุกใบ (flex) */
-  .grid4 { list-style: none; margin: 16px 0 0; padding: 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .grid4 > li { display: grid; }
-  .pc { container-type: inline-size; display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 12px; background: #fff; border: 1px solid #f0ebe3; border-radius: 22px; box-shadow: 0 1px 2px rgb(60 40 10 / .04), 0 8px 24px rgb(60 40 10 / .07); text-align: center; transition: transform .25s ease, box-shadow .25s ease; }
-  .pc .buy { margin-top: auto; }
-  .pc :global(.ph) { display: block; flex: none; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, #faf6f1, #efdac0); }
-  .pc :global(.ph img) { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-  .ttl { display: grid; align-content: start; min-height: calc(2 * 1.35em + 8px); gap: 2px; padding-bottom: 8px; border-bottom: 1px solid #eee5d9; }
-  .sold { margin: 0; color: var(--color-price); font-size: 12px; }
-  .pc h3 { margin: 0; font-size: 15px; line-height: 1.35; text-wrap: balance; }
-  .pr { margin: 0; display: flex; justify-content: center; align-items: baseline; gap: 6px; }
-  .pr s { color: #999; font-size: 12px; }
-  .pr b { color: var(--color-price); font-size: 22px; line-height: 1.2; }
-  /* การ์ดแคบ (มือถือเล็ก): ปุ่มจำนวนกับปุ่มตะกร้าวางซ้อนกัน ไม่ให้ทับกัน */
-  @container (max-width: 150px) {
-    .buy { flex-direction: column; border-radius: 18px; }
-    .cart { width: 100%; }
+  .shop { background: #fff; padding: 40px 16px 44px; scroll-margin-top: 64px; }
+  .in { max-width: 720px; margin-inline: auto; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sh { text-align: center; margin-bottom: 20px; }
+  .eyebrow { margin: 0; color: #8a6a2c; font-size: 13px; font-weight: 600; letter-spacing: .04em; }
+  .sh h2 { margin: 4px 0 6px; font-size: clamp(24px, 6vw, 34px); color: #1d1d1d; }
+  .sub { margin: 0; color: #5f5a52; font-size: 14px; }
+  .packs { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
+  .pk { position: relative; display: grid; grid-template-columns: 20px 56px 1fr auto; align-items: center; gap: 10px; min-height: 76px; padding: 10px 14px 10px 12px; border: 1.5px solid #e6dfd1; border-radius: 16px; background: #fff; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+  .pk input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .pk:has(input:checked) { border-color: #c5a059; background: #fbf8f1; box-shadow: 0 0 0 1px #c5a059; }
+  .pk:has(input:focus-visible) { outline: 3px solid #c5a059; outline-offset: 2px; }
+  .rd { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #b9b09d; background: #fff; transition: border-width .12s ease; }
+  .pk:has(input:checked) .rd { border: 6px solid #c5a059; }
+  .th { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: #f8f5ed; }
+  .th :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .nm { display: grid; line-height: 1.3; white-space: nowrap; }
+  .nm b { font-size: 17px; color: #1d1d1d; }
+  .nm small { font-size: 13px; color: #6b665c; }
+  .pr { display: grid; justify-items: end; text-align: right; line-height: 1.3; }
+  .pr b { font-size: 20px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
+  .pr small { font-size: 12px; color: #6b665c; }
+  .pr s { color: #6b665c; }
+  .pr em { font-style: normal; font-size: 12px; color: #7a5a1e; }
+  .buy { display: flex; gap: 10px; margin-top: 16px; align-items: stretch; }
+  .qty { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1.5px solid #e6dfd1; border-radius: 999px; background: #fff; flex: none; }
+  .qty button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #f3eee3; color: #1d1d1d; font-size: 20px; line-height: 1; cursor: pointer; }
+  .qty button:disabled { opacity: .4; cursor: default; }
+  .qty output { min-width: 2.2ch; text-align: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .add { flex: 1; gap: 10px; min-height: 52px; font-size: 17px; }
+  .add .tot { font-variant-numeric: tabular-nums; opacity: .95; }
+  .add.ok { filter: brightness(1.05); }
+  .notes { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: #5f5a52; }
+  .notes li { padding-left: 18px; position: relative; }
+  .notes li::before { content: ''; position: absolute; left: 4px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: #c5a059; }
+  @media (max-width: 359px) {
+    .pk { grid-template-columns: 20px 44px 1fr; padding-right: 10px; }
+    .th { width: 44px; height: 44px; }
+    .pr { grid-column: 3; justify-items: start; text-align: left; }
+    .buy { flex-direction: column; }
+    .qty { justify-content: space-between; }
   }
-  @container (max-width: 359px) {
-    .deal .buy { flex-direction: column; border-radius: 18px; }
-    .deal .cart { width: 100%; }
-  }
-  /* แท็บเล็ต/คอม: โปรกว้างสุด 960px, ชุดกล่อง 4 คอลัมน์ */
   @media (min-width: 720px) {
-    .shop { padding: 32px 24px 48px; }
-    .promo { max-width: 960px; margin-inline: auto; border-radius: 20px; overflow: hidden; }
-    .grid4 { grid-template-columns: repeat(4, 1fr); max-width: 1120px; margin: 24px auto 0; padding: 0; gap: 16px; }
-    .pc { padding: 12px 12px 14px; gap: 12px; }
-    .pc h3 { font-size: 17px; }
-    .pr b { font-size: 26px; }
-    .qty button { width: 36px; height: 36px; }
-    .deal .buy { max-width: 300px; margin-inline: auto; }
+    .shop { padding: 64px 24px 72px; }
+    .pk { grid-template-columns: 20px 64px 1fr auto; gap: 14px; padding: 12px 18px 12px 16px; }
+    .th { width: 64px; height: 64px; }
+    .pr b { font-size: 22px; }
   }
-  @media (hover: hover) and (min-width: 720px) {
-    .pc:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(60 40 10 / .05), 0 14px 32px rgb(60 40 10 / .12); }
-  }
+  @media (hover: hover) { .pk:hover { border-color: #d6bf8e; } }
 </style>

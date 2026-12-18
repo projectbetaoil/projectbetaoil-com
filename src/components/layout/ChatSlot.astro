@@ -29,5 +29,9 @@ const { chat, brand } = siteFor(useLang(Astro).lang);
 </script>
 <style>
   .chat-btn { position: fixed; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 21; display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 18px; border-radius: var(--radius-pill); border: 0; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px rgb(120 80 20 / .35); cursor: pointer; }
-  :global(.page-home) .chat-btn { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  :global(.page-home) .chat-btn { bottom: calc(16px + env(safe-area-inset-bottom)); transition: bottom .25s ease; }
+  /* หน้าแรก: ตอนแถบซื้อล่างจอโผล่ ยกปุ่มแชตขึ้นไม่ให้ทับ */
+  :global(.page-home.bar-on) .chat-btn { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* มือถือ: ระหว่างอยู่ส่วนเลือกชุด ซ่อนปุ่มแชตชั่วคราว ไม่ให้บังปุ่มใส่ตะกร้า (เลื่อนพ้นแล้วกลับมาเอง) */
+  @media (max-width: 899px) { :global(.page-home.order-on) .chat-btn { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; } }
 </style>

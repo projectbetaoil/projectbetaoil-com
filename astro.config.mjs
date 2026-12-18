@@ -4,6 +4,11 @@ import sitemap from '@astrojs/sitemap';
 import { SITE_URL } from './src/data/site.ts';
 import { inlineScriptHashes } from './src/lib/inline-scripts.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
+import { loadEnv } from 'vite';
+
+// ระบบวัดผล GA4: เปิดเมื่อตั้ง PUBLIC_GA_ID เท่านั้น (ดู src/lib/track.ts) ถ้าไม่ตั้ง CSP จะไม่อนุญาตโดเมนของ Google เลย
+const GA_ID = process.env.PUBLIC_GA_ID || loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'PUBLIC_').PUBLIC_GA_ID;
+const ga = GA_ID ? ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com'] : [];
 
 // บทความที่ยัง draft: true (รอผู้ตรวจทาน) จะไม่อยู่ใน sitemap และหน้าเป็น noindex
 const drafts = readdirSync('./src/content/articles').filter((f) => /^draft:\s*true/m.test(readFileSync(`./src/content/articles/${f}`, 'utf8'))).map((f) => `/articles/${f.replace(/\.md$/, '')}/`);
@@ -24,11 +29,11 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
-        "img-src 'self' data: blob:",
+        ["img-src 'self' data: blob:", ...ga].join(' '),
         "media-src 'self' blob:",
         "font-src 'self'",
         // gstatic = ตัวถอดรหัสโมเดล 3D แบบบีบอัด (Draco/KTX2) ของ model-viewer ถ้าวันหน้าใช้โมเดลแบบนั้น
-        "connect-src 'self' blob: data: https://www.gstatic.com",
+        ["connect-src 'self' blob: data: https://www.gstatic.com", ...ga].join(' '),
         "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",
@@ -38,7 +43,7 @@ export default defineConfig({
         // เว็บจริงใส่ไว้ใน header ของ vercel.json / public/_headers แทน
       ],
       // wasm-unsafe-eval = ให้ตัวถอดรหัสโมเดล 3D (WebAssembly) ทำงานได้ ไม่ได้เปิดให้รันโค้ด JavaScript แปลกปลอม
-      scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'"], hashes: inlineScriptHashes }, // + hash ของสคริปต์ใน src/lib/inline-scripts.mjs
+      scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'", ...(GA_ID ? ['https://www.googletagmanager.com'] : [])], hashes: inlineScriptHashes }, // + hash ของสคริปต์ใน src/lib/inline-scripts.mjs
       // สไตล์: ฉาก 3D/แอนิเมชันตั้งค่า style ในหน้าเยอะ (รวมถึง model-viewer) จึงอนุญาต inline style
       // (ความเสี่ยงต่ำ: สไตล์รันโค้ดไม่ได้ จุดสำคัญคือสคริปต์ ซึ่งล็อกด้วย hash แล้ว)
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },

@@ -126,6 +126,11 @@ footer.site.mini .copy { margin: 4px 0 0; }
 .page-home main { background: #fff; }
 body.page-home { padding-bottom: 0; }
 .page-home footer.site { padding-bottom: 32px; }
+/* หน้าแรก: แถบซื้อล่างจอโผล่หลังพ้นภาพหลัก (สคริปต์ใน Base.astro) ท้ายเว็บเผื่อที่ให้แถบ */
+.page-home:has(.buybar.auto) footer.site { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.buybar.auto { transform: translateY(110%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; box-shadow: 0 -4px 16px rgb(29 29 29 / .08); }
+.buybar.auto.on { transform: none; visibility: visible; transition: transform .25s ease; }
+@media (prefers-reduced-motion: reduce) { .buybar.auto, .buybar.auto.on { transition: none; } }
 
 /* ===== ขนาดจอ (responsive) =====
    มือถือเล็ก < 375px · มือถือ 375–719px · แท็บเล็ต 720–1023px · คอม ≥ 1024px
