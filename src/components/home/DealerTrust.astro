@@ -70,7 +70,11 @@ const ext = { target: '_blank', rel: 'noopener' };
       <h2 class="fda-h" id="fda-h2">{t(<>สินค้ามี อย<i>.</i></>, <>Thai FDA registered<i>.</i></>)}</h2>
       <a class="pill gold-pill" href={checkUrl} {...ext}>{t('เช็คผ่านเว็บไซต์ด้วยตัวเอง ↗', 'Check on the Thai FDA website ↗')}</a>
       <div class="fda-card">
-        <Pic name="fda" w={680} h={224} class="fda-art" sizes="(max-width: 719px) 100vw, 760px" alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย. กับแผงซอฟต์เจล BetaOil`, `The Thai FDA product page for ${product.fdaNumber}, with a BetaOil softgel blister`)} />
+        <div class="fda-art">
+          <Pic name="fda-page" w={800} h={283} class="fda-page" sizes="(max-width: 719px) 100vw, 760px" alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย.`, `The Thai FDA product page for ${product.fdaNumber}`)} />
+          {/* มือถือแผงซอฟต์เจล: เป็นภาพแยกชั้น ลอยทับมุมขวาบนของหน้า อย. เห็นแผงครบทั้งแผง ไม่โดนขอบภาพตัด */}
+          <Pic name="fda-hand" w={360} h={383} class="fda-hand" sizes="(max-width: 719px) 40vw, 300px" alt={t('แผงซอฟต์เจล BetaOil', 'A BetaOil softgel blister')} />
+        </div>
         <table class="fda">
           <thead><tr><th scope="col">{t('ประเภทผลิตภัณฑ์', 'Product type')}</th><th scope="col">{t('ใบสำคัญ/ใบอนุญาต', 'Registration no.')}</th><th scope="col">{t('ชื่อผลิตภัณฑ์ ไทย-อังกฤษ', 'Product name (TH / EN)')}</th></tr></thead>
           <tbody><tr><td>{t('อาหาร (สบ.5/สบ.7)', 'Food (Sor.Bor.5/7)')}</td><td class="no">{product.fdaNumber}</td><td>{fdaRecord.nameTh} / {fdaRecord.nameEn}</td></tr></tbody>
@@ -103,6 +107,22 @@ const ext = { target: '_blank', rel: 'noopener' };
   .co { position: relative; container-type: inline-size; }
   .co-txt { padding: 4px 18px 18px; text-align: center; }
   .co-txt p { margin: 0 auto; max-width: 36ch; font-size: 14px; line-height: 1.6; color: #3a3530; }
+
+  /* ลูกเล่นตอนเลื่อนจอ (เบราว์เซอร์ที่รองรับ scroll-driven animation): ภาพบริษัทค่อยๆ ซูมออก ข้อความเลื่อนเข้า
+     กล่องสินค้าลอยขึ้นมาหมุนเข้าที่ · ไม่ใช้ JS · ปิดเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .co-art { overflow: hidden; }
+      .co-art :global(img) { animation: co-zoom linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+      .co-txt { animation: co-in linear both; animation-timeline: view(); animation-range: entry 15% cover 40%; }
+      .boxes { animation: box-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+      .head > * { animation: co-up linear both; animation-timeline: view(); animation-range: entry 5% cover 35%; }
+    }
+  }
+  @keyframes co-zoom { from { scale: 1.14; translate: 0 4%; } to { scale: 1; translate: 0 0; } }
+  @keyframes co-in { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+  @keyframes box-in { from { opacity: 0; transform: translateY(80px) rotate(-10deg) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes co-up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 
   /* ---------- ก่อนสั่งกับเรา (พื้นทอง) ---------- */
   .gold { background: linear-gradient(180deg, #e8c78c 0%, #eed3a2 40%, #f3dfba 75%, #f6e7cc 100%); padding: 26px 14px 30px; }
@@ -143,7 +163,12 @@ const ext = { target: '_blank', rel: 'noopener' };
   .fda-h i { font-style: normal; color: var(--red); }
   .gold-pill { margin-top: 6px; min-height: 34px; padding: 0 14px; font-size: 12.5px; border-radius: 8px; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; box-shadow: 0 3px 8px rgb(120 80 20 / .3); }
   .fda-card { width: 100%; margin-top: 12px; }
-  .fda-art { display: block; margin-inline: -14px; width: calc(100% + 28px); }
+  .fda-card { position: relative; }
+  .fda-art { position: relative; padding-top: 14%; }
+  .fda-page { display: block; border-radius: 12px 12px 0 0; overflow: hidden; box-shadow: 0 10px 30px -14px rgb(40 60 140 / .35); }
+  .fda-hand { position: absolute; z-index: 2; right: -2%; top: 0; width: 36%; filter: drop-shadow(0 16px 22px rgb(70 40 10 / .28)); -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); animation: fda-float 5s ease-in-out infinite; transform-origin: 60% 100%; }
+  @keyframes fda-float { 50% { translate: 0 -8px; rotate: -2deg; } }
+  @media (prefers-reduced-motion: reduce) { .fda-hand { animation: none; } }
   .fda { position: relative; width: 100%; margin-top: -10px; border-collapse: separate; border-spacing: 0; font-size: 11.5px; line-height: 1.45; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgb(40 60 140 / .16); }
   .fda th { background: var(--blue); color: #fff; font-weight: 600; text-align: left; padding: 9px 8px; vertical-align: bottom; }
   .fda td { padding: 9px 8px; vertical-align: top; color: #2b2622; }
@@ -178,7 +203,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     .letter b { font-size: 15px; }
     .note { font-size: 12px; }
     .fda-wrap { justify-items: center; text-align: center; }
-    .fda-art { margin-inline: 0; width: 100%; }
+    .fda-hand { width: 30%; right: 1%; }
     .fda { font-size: 14px; }
     .fda th, .fda td { padding: 12px 14px; text-align: left; }
     .src { font-size: 13px; }
