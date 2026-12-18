@@ -33,7 +33,9 @@ export default defineConfig({
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        'upgrade-insecure-requests',
+        // ไม่ใส่ upgrade-insecure-requests ใน <meta> นี้: ตอนเปิดจากมือถือผ่าน http://192.168.x.x:4321 (npm run dev / preview)
+        // มือถือจะไปโหลดรูป/สคริปต์ทาง https ซึ่งเครื่องเราไม่มี ทำให้รูปไม่ขึ้นทั้งหน้า (บนคอมขึ้นเพราะเบราว์เซอร์ยกเว้น localhost)
+        // เว็บจริงใส่ไว้ใน header ของ vercel.json / public/_headers แทน
       ],
       // wasm-unsafe-eval = ให้ตัวถอดรหัสโมเดล 3D (WebAssembly) ทำงานได้ ไม่ได้เปิดให้รันโค้ด JavaScript แปลกปลอม
       scriptDirective: { resources: ["'self'", "'wasm-unsafe-eval'"], hashes: inlineScriptHashes }, // + hash ของสคริปต์ใน src/lib/inline-scripts.mjs
