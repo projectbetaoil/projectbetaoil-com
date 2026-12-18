@@ -87,17 +87,17 @@ export const flow = {
 const MSD_LIPID = { name: 'MSD Manual', url: 'https://www.msdmanuals.com/home/multimedia/table/desirable-lipid-levels-in-adults' };
 const CDC_LIPID = { name: 'CDC', url: 'https://www.cdc.gov/cholesterol/about/ldl-and-hdl-cholesterol-and-triglycerides.html' };
 export const bloodInfo = [
-  { key: 'rbc', tab: 'เม็ดเลือดแดง', title: 'เม็ดเลือดแดง', color: '#c4161c',
-    text: 'ขนออกซิเจนจากปอดไปส่งทั่วร่างกาย แล้วพาคาร์บอนไดออกไซด์กลับมาที่ปอด สีแดงของเลือดมาจากโปรตีนชื่อฮีโมโกลบิน',
-    goal: 'เม็ดเลือดแดงมีประมาณ 40% ของปริมาณเลือดทั้งหมด',
-    legend: 'ซ้าย: มองด้านหน้า · ขวา: มองด้านข้าง ตรงกลางบางกว่าขอบ จึงบิดตัวผ่านเส้นเลือดเล็กๆ ได้',
-    src: [{ name: 'MSD Manual', url: 'https://www.msdmanuals.com/home/blood-disorders/biology-of-blood/components-of-blood' }, { name: 'OpenStax', url: 'https://openstax.org/books/biology/pages/40-2-components-of-the-blood' }] },
   { key: 'ldl', tab: 'LDL', title: 'LDL “ไขมันเลว”', color: '#e39a2d',
     text: 'ตัวขนคอเลสเตอรอลไปส่งให้เซลล์ต่างๆ ถ้าในเลือดมี LDL มากเกินไป คอเลสเตอรอลจะไปสะสมเป็นคราบที่ผนังเส้นเลือด ทางเดินเลือดจึงแคบลง',
     goal: 'ค่าที่ดี: ต่ำกว่า 100 มก./ดล.',
     legend: 'ตรงกลาง = คอเลสเตอรอล · แถบสีฟ้า = โปรตีนที่ช่วยพาไปส่ง · ในภาพ: คราบไขมันพอกที่ผนัง ช่องเลือดแคบลง',
     href: '/articles/ldl-vs-hdl/', link: 'LDL กับ HDL ต่างกันยังไง',
     src: [CDC_LIPID, MSD_LIPID] },
+  { key: 'rbc', tab: 'เม็ดเลือดแดง', title: 'เม็ดเลือดแดง', color: '#c4161c',
+    text: 'ขนออกซิเจนจากปอดไปส่งทั่วร่างกาย แล้วพาคาร์บอนไดออกไซด์กลับมาที่ปอด สีแดงของเลือดมาจากโปรตีนชื่อฮีโมโกลบิน',
+    goal: 'เม็ดเลือดแดงมีประมาณ 40% ของปริมาณเลือดทั้งหมด',
+    legend: 'ซ้าย: มองด้านหน้า · ขวา: มองด้านข้าง ตรงกลางบางกว่าขอบ จึงบิดตัวผ่านเส้นเลือดเล็กๆ ได้',
+    src: [{ name: 'MSD Manual', url: 'https://www.msdmanuals.com/home/blood-disorders/biology-of-blood/components-of-blood' }, { name: 'OpenStax', url: 'https://openstax.org/books/biology/pages/40-2-components-of-the-blood' }] },
   { key: 'tg', tab: 'ไตรกลีเซอไรด์', title: 'ไตรกลีเซอไรด์', color: '#f5c542',
     text: 'ไขมันในเลือดที่ร่างกายใช้เป็นพลังงาน เวลากินเกินกว่าที่ใช้ ร่างกายจะเปลี่ยนส่วนที่เกินเป็นไตรกลีเซอไรด์ แล้วเก็บไว้ในเซลล์ไขมัน',
     goal: 'ค่าที่ดี: ต่ำกว่า 150 มก./ดล. (ตรวจตอนงดอาหาร)',
