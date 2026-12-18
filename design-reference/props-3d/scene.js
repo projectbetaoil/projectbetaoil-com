@@ -378,3 +378,96 @@ function woodDish() { const prof = [[0, -.32], [1.5, -.32], [2.05, -.05], [2.15,
 comp.powder = () => { const g = new THREE.Group(); const d = woodDish(); g.add(d); const h = powderHeap(); h.position.y = -.2; g.add(h); g.rotation.x = .42; return g; };
 comp.vcmol = () => { const g = ascorbicMolecule(); g.rotation.set(.3, .5, .15); return g; };
 window.names = Object.keys(comp);
+
+// ================= v6: full-scene wheel photo for vitamin C (glass bowl of powder) =================
+function bgTex() { return tex(1024, 1024, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff6dc'); gr.addColorStop(.45, '#f6d98a'); gr.addColorStop(1, '#d9a53c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const sun = g.createRadialGradient(w * .78, h * .12, 0, w * .78, h * .12, w * .6); sun.addColorStop(0, 'rgba(255,255,240,1)'); sun.addColorStop(.3, 'rgba(255,240,190,.6)'); sun.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = sun; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) { const x = rnd() * w, y = rnd() * h * .7, r = 12 + rnd() * 46; const b = g.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, 'rgba(255,252,230,.55)'); b.addColorStop(.7, 'rgba(255,245,200,.25)'); b.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+}); }
+function glassBowl() { const prof = []; for (let i = 0; i <= 24; i++) { const t = i / 24; const a = t * Math.PI / 2; prof.push(new THREE.Vector2(.3 + 1.9 * Math.sin(a), -1.1 * Math.cos(a) + 1.1)); }
+  const inner = prof.map(p => new THREE.Vector2(Math.max(0, p.x - .09), p.y + .09)).reverse(); const all = [new THREE.Vector2(0, 0), ...prof, new THREE.Vector2(2.2, 1.12), ...inner, new THREE.Vector2(0, .09)];
+  return new THREE.Mesh(new THREE.LatheGeometry(all, 128), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: .25, ior: 1.5, roughness: .04, clearcoat: 1, specularIntensity: 1, envMapIntensity: 1.4 })); }
+function woodSpoon() { const g = new THREE.Group(); const mat = new THREE.MeshPhysicalMaterial({ color: '#b98048', roughness: .5, clearcoat: .3 });
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(.5, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat); bowl.scale.set(1, .45, .78); bowl.material.side = THREE.DoubleSide; g.add(bowl);
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(.07, 2.4, 8, 16), mat); handle.rotation.z = Math.PI / 2 - .12; handle.scale.set(1, 1, .6); handle.position.set(1.6, .12, 0); g.add(handle);
+  const h = powderHeap(); h.scale.set(.27, .22, .22); h.position.y = -.12; g.add(h); return g; }
+comp.vcscene = () => { const g = new THREE.Group();
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshPhysicalMaterial({ map: tex(512, 512, (gg, w, h) => { gg.fillStyle = '#e9cf9a'; gg.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { gg.strokeStyle = rnd() > .5 ? 'rgba(160,110,50,.18)' : 'rgba(255,240,210,.25)'; gg.lineWidth = 1 + rnd() * 3; gg.beginPath(); const y = rnd() * h; gg.moveTo(0, y); for (let x = 0; x < w; x += 16) gg.lineTo(x, y + Math.sin(x * .015 + i) * 5); gg.stroke(); } }), roughness: .55, clearcoat: .2 }));
+  table.rotation.x = -Math.PI / 2; table.userData.noFit = true; g.add(table);
+  const b = glassBowl(); g.add(b); const h = powderHeap(); h.scale.set(1.12, 1.05, 1.12); h.position.y = .1; g.add(h);
+  const sp = woodSpoon(); sp.position.set(1.5, .12, 2.1); sp.rotation.y = -.5; sp.scale.setScalar(1.15); g.add(sp);
+  // scattered crystals on table
+  const cg = new THREE.OctahedronGeometry(.05, 0); cg.scale(1, 1.8, .7); const cm = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .12, clearcoat: 1 });
+  const N = 160, inst = new THREE.InstancedMesh(cg, cm, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) { const a = rnd() * Math.PI * 2, r = 2.3 + Math.pow(rnd(), 2) * 1.8; e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = .6 + rnd(); m4.compose(V(Math.cos(a) * r + .6, .03, Math.sin(a) * r * .8 + .9), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
+  g.add(inst); return g; };
+window.renderScene = (name) => {
+  const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = .6; scene.background = bgTex();
+  const key = new THREE.DirectionalLight('#fff1d0', 3.0); key.position.set(4, 7, -3); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -.0005; key.shadow.normalBias = .02;
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: .1, far: 30 }); scene.add(key);
+  const fill = new THREE.DirectionalLight('#ffffff', 1.0); fill.position.set(-4, 3, 5); scene.add(fill); scene.add(new THREE.HemisphereLight('#fff8e8', '#b08840', .6));
+  const obj = comp[name](); obj.traverse(o => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; o.receiveShadow = true; } }); scene.add(obj);
+  const cam = new THREE.PerspectiveCamera(34, 1, .1, 200); cam.position.set(0, 3.6, 10.8); cam.lookAt(.45, .75, .7);
+  renderer.setClearColor(0, 1); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png');
+};
+window.names = Object.keys(comp);
+
+// v6b: finer powder, smaller crystals
+function finePowder(R = 1.6, H = 1.0, N = 3500, cs = .022) { const g = new THREE.Group();
+  const prof = []; for (let i = 0; i <= 40; i++) { const t = i / 40; const r = R * (1 - t) + .001; prof.push(new THREE.Vector2(r, H * (1 - Math.pow(r / R, 2.2)))); }
+  const geo = new THREE.LatheGeometry(prof, 128); const p = geo.attributes.position; const v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vnoise(v.x * 6, v.y * 6, v.z * 6); p.setY(i, v.y + (n - .5) * .05 * Math.min(1, v.y * 3)); } geo.computeVertexNormals();
+  const hb = canvasTex(512, 512, (gg, w, h) => { gg.fillStyle = '#808080'; gg.fillRect(0, 0, w, h); for (let i = 0; i < 40000; i++) { gg.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.6)'; gg.fillRect(rnd() * w, rnd() * h, 1, 1); } }, false);
+  const hn = normalFromHeight(hb.c, 4); hn.wrapS = hn.wrapT = THREE.RepeatWrapping; hn.repeat.set(6, 3);
+  g.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#fbfaf7', normalMap: hn, roughness: .62, sheen: 1, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: .4 })));
+  const cg = new THREE.OctahedronGeometry(cs, 0); cg.scale(1, 1.5, .8); const cm = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .08, clearcoat: 1, specularIntensity: 1 });
+  const inst = new THREE.InstancedMesh(cg, cm, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * .98, y = H * (1 - Math.pow(r / R, 2.2)) + .005; e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = .5 + rnd(); m4.compose(V(Math.cos(a) * r, y, Math.sin(a) * r), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
+  g.add(inst); return g; }
+comp.vcscene2 = () => { const g = new THREE.Group();
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshPhysicalMaterial({ color: '#f3e3c0', roughness: .5, clearcoat: .3 })); table.rotation.x = -Math.PI / 2; g.add(table);
+  const b = glassBowl(); g.add(b); const h = finePowder(1.95, 1.15); h.position.y = .1; g.add(h);
+  const sp = new THREE.Group(); const mat = new THREE.MeshPhysicalMaterial({ color: '#b98048', roughness: .5, clearcoat: .3 });
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(.5, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat); bowl.material.side = THREE.DoubleSide; bowl.scale.set(1, .45, .78); bowl.position.y = .23; sp.add(bowl);
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(.07, 2.4, 8, 16), mat); handle.rotation.z = Math.PI / 2 - .12; handle.position.set(1.6, .35, 0); sp.add(handle);
+  const sh = finePowder(.42, .2, 500, .016); sh.position.y = .12; sp.add(sh);
+  sp.position.set(2.0, 0, 2.0); sp.rotation.y = -.45; g.add(sp);
+  const cg = new THREE.OctahedronGeometry(.02, 0); const cm = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .1, clearcoat: 1 });
+  const N = 260, inst = new THREE.InstancedMesh(cg, cm, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) { const a = rnd() * Math.PI * 2, r = 2.3 + Math.pow(rnd(), 3) * 1.5; e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = .6 + rnd(); m4.compose(V(Math.cos(a) * r, .02, Math.sin(a) * r), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
+  g.add(inst); return g; };
+window.names = Object.keys(comp);
+
+// v6c: powder filling bowl interior, deeper bowl, wood table, lower camera
+function bowlProf(t) { const a = t * Math.PI / 2; return [.95 + 1.25 * Math.sin(a), 1.35 - 1.35 * Math.cos(a)]; }
+function glassBowl2() { const out = []; for (let i = 0; i <= 32; i++) { const [r, y] = bowlProf(i / 32); out.push(new THREE.Vector2(r, y)); }
+  const inn = out.map(p => new THREE.Vector2(Math.max(0, p.x - .1), p.y + .12)).reverse();
+  const all = [new THREE.Vector2(0, 0), ...out, new THREE.Vector2(2.22, 1.37), new THREE.Vector2(2.12, 1.4), ...inn.slice(1), new THREE.Vector2(0, .12)];
+  return new THREE.Mesh(new THREE.LatheGeometry(all, 128), new THREE.MeshPhysicalMaterial({ color: '#f4fbff', transmission: 1, thickness: .35, ior: 1.5, roughness: .03, clearcoat: 1, specularIntensity: 1, envMapIntensity: 1.6 })); }
+function bowlPowder(fill = 1.05, dome = .5, N = 3000) { const g = new THREE.Group(); const prof = [new THREE.Vector2(0, .13)];
+  for (let i = 0; i <= 24; i++) { const [r, y] = bowlProf(i / 24); const yy = y + .12; if (yy > fill) break; prof.push(new THREE.Vector2(r - .11, yy)); }
+  const R = prof[prof.length - 1].x; for (let i = 0; i <= 30; i++) { const r = R * (1 - i / 30) + .0005; prof.push(new THREE.Vector2(r, fill + dome * (1 - Math.pow(r / R, 2)))); }
+  const geo = new THREE.LatheGeometry(prof, 128); const p = geo.attributes.position; const v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y > fill - .02) { const n = vnoise(v.x * 5, v.y * 5, v.z * 5); p.setY(i, v.y + (n - .5) * .07); } } geo.computeVertexNormals();
+  const hb = canvasTex(512, 512, (gg, w, h) => { gg.fillStyle = '#808080'; gg.fillRect(0, 0, w, h); for (let i = 0; i < 40000; i++) { gg.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.6)'; gg.fillRect(rnd() * w, rnd() * h, 1, 1); } }, false);
+  const hn = normalFromHeight(hb.c, 4); hn.wrapS = hn.wrapT = THREE.RepeatWrapping; hn.repeat.set(6, 3);
+  g.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#fbfaf7', normalMap: hn, roughness: .62, sheen: 1, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: .4 })));
+  const cg = new THREE.OctahedronGeometry(.022, 0); cg.scale(1, 1.5, .8); const cm = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .08, clearcoat: 1 });
+  const inst = new THREE.InstancedMesh(cg, cm, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * R * .97, y = fill + dome * (1 - Math.pow(r / R, 2)) + .01; e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = .5 + rnd(); m4.compose(V(Math.cos(a) * r, y, Math.sin(a) * r), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
+  g.add(inst); return g; }
+comp.vcscene3 = () => { const g = new THREE.Group();
+  const wood = tex(1024, 1024, (gg, w, h) => { gg.fillStyle = '#c99a5e'; gg.fillRect(0, 0, w, h); for (let i = 0; i < 220; i++) { gg.strokeStyle = rnd() > .5 ? 'rgba(120,70,30,.22)' : 'rgba(255,225,170,.22)'; gg.lineWidth = 1 + rnd() * 4; gg.beginPath(); const y = rnd() * h; gg.moveTo(0, y); for (let x = 0; x < w; x += 16) gg.lineTo(x, y + Math.sin(x * .01 + i) * 6); gg.stroke(); } });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(1, 1);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), new THREE.MeshPhysicalMaterial({ map: wood, roughness: .6, clearcoat: 0 })); table.rotation.x = -Math.PI / 2; table.position.z = 1.2; g.add(table);
+  g.add(glassBowl2()); g.add(bowlPowder());
+  const cs = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(256, 256, (gg, w, h) => { const r = gg.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(60,32,8,.75)'); r.addColorStop(.33, 'rgba(60,32,8,.6)'); r.addColorStop(.4, 'rgba(60,32,8,.22)'); r.addColorStop(.55, 'rgba(60,32,8,0)'); gg.fillStyle = r; gg.fillRect(0, 0, w, h); }) }));
+  cs.rotation.x = -Math.PI / 2; cs.position.y = .005; cs.castShadow = false; cs.userData.noShadow = true; g.add(cs);
+  const sp = new THREE.Group(); const mat = new THREE.MeshPhysicalMaterial({ color: '#8a5630', roughness: .5, clearcoat: .3 });
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(.5, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat); bowl.material.side = THREE.DoubleSide; bowl.scale.set(1, .45, .78); bowl.position.y = .23; sp.add(bowl);
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(.07, 2.4, 8, 16), mat); handle.rotation.z = Math.PI / 2 - .12; handle.position.set(1.6, .35, 0); sp.add(handle);
+  const sh = finePowder(.42, .2, 500, .016); sh.position.y = .12; sp.add(sh); sp.position.set(2.0, 0, 2.4); sp.rotation.y = -.35; g.add(sp);
+  const cg = new THREE.OctahedronGeometry(.02, 0); const cm = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .1, clearcoat: 1 });
+  const N = 220, inst = new THREE.InstancedMesh(cg, cm, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) { const a = rnd() * Math.PI * 2, r = 2.35 + Math.pow(rnd(), 3) * 1.4; e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = .6 + rnd(); m4.compose(V(Math.cos(a) * r, .02, Math.sin(a) * r), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
+  g.add(inst); return g; };
+window.names = Object.keys(comp);
