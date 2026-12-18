@@ -16,7 +16,7 @@ const provOptions = en
   ? [...provinces].map(([p]) => ({ value: p, label: `${provinceNameEn[p] ?? p} (${p})`, key: provinceNameEn[p] ?? p })).sort((a, b) => a.key.localeCompare(b.key, 'en'))
   : [...provinces].sort((a, b) => a[0].localeCompare(b[0], 'th')).map(([p]) => ({ value: p, label: p, key: p }));
 ---
-<Base title={t('ชำระเงิน', 'Checkout')} description={t('ชำระเงินสำหรับคำสั่งซื้อ BetaOil', 'Checkout for your BetaOil order')} noindex hideBuyBar bodyClass="page-co">
+<Base title={t('ชำระเงิน', 'Checkout')} description={t('ชำระเงินสำหรับคำสั่งซื้อ BetaOil', 'Checkout for your BetaOil order')} noindex hideBuyBar bodyClass="page-co" footer="minimal">
   <div class="co-wrap">
     <nav class="co-steps" aria-label={t('ขั้นตอนการสั่งซื้อ', 'Checkout steps')}>
       <ol>

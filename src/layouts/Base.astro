@@ -26,10 +26,16 @@ interface Props {
   hideBuyBar?: boolean;
   hideChat?: boolean;      // ซ่อนปุ่มแชตลอย (หน้าที่มีปุ่มซื้อ/ปรึกษาของตัวเองอยู่แล้ว)
   bodyClass?: string;
+  footer?: 'full' | 'minimal'; // minimal = หน้าชำระเงิน: ท้ายเว็บสั้น ไม่ดึงความสนใจออกจากการสั่งซื้อ
 }
-const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, hideChat = false, bodyClass } = Astro.props;
+const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, hideChat = false, bodyClass, footer = 'full' } = Astro.props;
 const { lang, t, u } = useLang(Astro);
-const { brand, store, nav, footerLinks } = siteFor(lang);
+const { brand, store, nav, footerGroups, fdaRecord } = siteFor(lang);
+// ข้อมูลบริษัทที่ยังเป็น "รอข้อมูล" ไม่ทำเป็นปุ่มโทร/อีเมล
+const pending = (v: string) => /รอข้อมูล|pending/i.test(v);
+const phone = pending(brand.company.phone) ? null : brand.company.phone;
+const email = pending(brand.company.email) ? null : brand.company.email;
+const policyLinks = footerGroups.flatMap((g) => g.links).filter((l) => /shipping|returns|privacy|contact/.test(l.href));
 const [bodyFont, headFont] = lang === 'en' ? [bodyFontEn, headFontEn] : [bodyFontTh, headFontTh];
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const path = Astro.url.pathname;
@@ -103,22 +109,61 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <main>
     <slot />
   </main>
-  <footer class="site">
-    <div class="wrap">
-      <p class="fname">{brand.company.legalName}</p>
-      <div class="fcols">
-        <div>
-          <p>{brand.company.address}</p>
-          <p>{t('เลขประจำตัวผู้เสียภาษี', 'Tax ID')} {brand.company.taxId}</p>
-        </div>
-        <div>
-          <p>{t('โทร', 'Tel.')} {brand.company.phone}<br />{brand.company.email}</p>
-        </div>
-        <nav aria-label={t('ลิงก์ท้ายเว็บ', 'Footer links')} class="links">{footerLinks.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+  {footer === 'minimal' ? (
+    <footer class="site mini">
+      <div class="wrap">
+        <nav aria-label={t('ลิงก์ท้ายเว็บ', 'Footer links')} class="mlinks">{policyLinks.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+        <p class="copy">© {new Date().getFullYear()} {store.name} · {t(store.role, `an ${store.role}`)}</p>
       </div>
-      <p class="small">{t(<>{store.name} เป็น{store.role} BetaOil เป็นชื่อผลิตภัณฑ์ของเจ้าของแบรนด์</>, <>{store.name} is an {store.role}. BetaOil is a product name owned by the brand owner.</>)} · © {new Date().getFullYear()} {store.name} · <a class="lang-f" href={switchHref} hreflang={other} lang={other}>{t('English', 'ภาษาไทย')}</a> · <a href="#top">{t('กลับขึ้นด้านบน', 'Back to top')}</a></p>
-    </div>
-  </footer>
+    </footer>
+  ) : (
+    <footer class="site">
+      <div class="wrap fgrid">
+        <div class="fbrand">
+          <img src={store.logo} alt={store.name} width="120" height="31" loading="lazy" decoding="async" />
+          <p class="frole"><Icon name="badge-check" size={16} />{t(<>{store.role} ที่ถูกต้อง</>, <>{store.role[0].toUpperCase() + store.role.slice(1)}</>)}</p>
+          <div class="fcontact">
+            <a class="fline" href={brand.line.url} rel="noopener"><Icon name="message-circle" size={18} />{t('ทัก LINE', 'Chat on LINE')} <b>{brand.line.id}</b></a>
+            {phone && <a class="fbtn" href={`tel:${phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" size={18} />{phone}</a>}
+            {email && <a class="fbtn" href={`mailto:${email}`}><Icon name="mail" size={18} />{t('อีเมล', 'Email')}</a>}
+          </div>
+        </div>
+        {footerGroups.map((g) => (
+          <details class="fgroup" data-fgroup>
+            <summary>{g.title}<Icon name="chevron-down" size={18} /></summary>
+            <nav aria-label={g.title}><ul>{g.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul></nav>
+          </details>
+        ))}
+        <details class="fgroup" data-fgroup>
+          <summary>{t('ข้อมูลบริษัท', 'Company details')}<Icon name="chevron-down" size={18} /></summary>
+          <div class="fco">
+            <p><b>{brand.company.legalName}</b></p>
+            <p>{brand.company.address}</p>
+            <p>{t('เลขประจำตัวผู้เสียภาษี', 'Tax ID')} {brand.company.taxId}</p>
+            <p>{t('โทร', 'Tel.')} {brand.company.phone} · {brand.company.email}</p>
+          </div>
+        </details>
+      </div>
+      <div class="wrap ftrust">
+        <span><Icon name="shield-check" size={16} />{t('อย.', 'Thai FDA')} {fdaRecord.number}</span>
+        <span><Icon name="qr-code" size={16} />{t('พร้อมเพย์ / โอนเงิน', 'PromptPay / transfer')}</span>
+        <span><Icon name="truck" size={16} />{t('เก็บเงินปลายทาง', 'Cash on delivery')}</span>
+      </div>
+      <div class="wrap fbottom">
+        <p class="copy">© {new Date().getFullYear()} {store.name}</p>
+        <a class="lang-f" href={switchHref} hreflang={other} lang={other}><Icon name="languages" size={16} />{t('English', 'ภาษาไทย')}</a>
+        <a class="totop" href="#top"><Icon name="arrow-up" size={16} />{t('บนสุด', 'Top')}</a>
+        <p class="disc">{t(<>{store.name} เป็น{store.role} BetaOil เป็นชื่อผลิตภัณฑ์ของเจ้าของแบรนด์</>, <>{store.name} is an {store.role}. BetaOil is a product name owned by the brand owner.</>)}</p>
+      </div>
+    </footer>
+  )}
+  <script>
+    // ท้ายเว็บ: มือถือพับหัวข้อลิงก์ไว้ (แตะเปิด) · จอ ≥ 720px กางทุกกลุ่มเป็นคอลัมน์
+    const mq = matchMedia('(min-width: 720px)');
+    const sync = () => document.querySelectorAll<HTMLDetailsElement>('[data-fgroup]').forEach((d) => { d.open = mq.matches; });
+    sync();
+    mq.addEventListener('change', sync);
+  </script>
   {!hideBuyBar && (
     <div class="buybar">
       <a class="btn line" href={brand.line.url} rel="noopener">{t('ทัก LINE', 'Chat on LINE')}</a>

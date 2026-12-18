@@ -70,14 +70,51 @@ table.facts td:first-child { padding-right: 12px; }
 details { border-bottom: 1px solid var(--line); padding: 14px 0; }
 summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 
-footer.site { margin-top: 0; background: linear-gradient(180deg, #f6e3c6, #f2d9b5); color: #2b1a0f; font-size: 14px; padding: 32px 0 calc(32px + 64px); }
+/* ท้ายเว็บ: มือถือ = โลโก้ + ปุ่มติดต่อ · หัวข้อพับได้ · แถบความน่าเชื่อถือ · บรรทัดล่าง
+   คอม (≥ 720px) = คอลัมน์ ร้าน | ช่วยเหลือ | เกี่ยวกับร้าน | ข้อมูลบริษัท */
+footer.site { margin-top: 0; background: linear-gradient(180deg, #f6e3c6, #f2d9b5); color: #2b1a0f; font-size: 15px; padding: 28px 0 calc(16px + 64px); }
 footer.site a { color: inherit; }
-footer.site .fname { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
-footer.site .fcols { display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-footer.site .fcols p { margin: 0 0 8px; }
-footer.site .links { display: grid; gap: 6px; }
-footer.site .links a { text-decoration: none; }
-footer.site .small { border-top: 1px solid rgb(0 0 0 / .15); margin-top: 16px; padding-top: 12px; font-size: 12px; }
+footer.site svg { flex: none; }
+footer.site .fgrid { display: grid; }
+footer.site .fbrand { padding-bottom: 18px; }
+footer.site .fbrand img { height: 28px; width: auto; display: block; }
+footer.site .frole { display: flex; align-items: center; gap: 6px; margin: 8px 0 14px; font-size: 14px; color: #5c3d1e; }
+footer.site .frole svg { color: #2f8a4c; }
+footer.site .fcontact { display: flex; flex-wrap: wrap; gap: 8px; }
+footer.site .fline, footer.site .fbtn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 16px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 15px; }
+footer.site .fline { background: #06c755; color: #fff; }
+footer.site .fline b { font-weight: 400; opacity: .9; }
+footer.site .fbtn { background: rgb(255 255 255 / .6); border: 1px solid rgb(59 35 20 / .15); }
+footer.site .fgroup { border: 0; border-top: 1px solid rgb(59 35 20 / .15); padding: 0; }
+footer.site .fgroup:last-child { border-bottom: 1px solid rgb(59 35 20 / .15); }
+footer.site .fgroup summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 700; font-size: 16px; list-style: none; }
+footer.site .fgroup summary::-webkit-details-marker { display: none; }
+footer.site .fgroup summary svg { transition: transform .2s; opacity: .7; }
+footer.site .fgroup[open] summary svg { transform: rotate(180deg); }
+footer.site .fgroup ul { list-style: none; margin: 0; padding: 0 0 10px; }
+footer.site .fgroup li a { display: flex; align-items: center; min-height: 40px; text-decoration: none; color: #4a3020; }
+footer.site .fco { padding: 0 0 14px; font-size: 14px; color: #4a3020; }
+footer.site .fco p { margin: 0 0 4px; }
+footer.site .ftrust { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 18px; }
+footer.site .ftrust span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgb(255 255 255 / .55); font-size: 12.5px; color: #4a3020; }
+footer.site .fbottom { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 16px; font-size: 13px; }
+footer.site .fbottom .copy { margin: 0 auto 0 0; }
+footer.site .fbottom a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; text-decoration: none; font-weight: 600; }
+footer.site .disc { flex-basis: 100%; margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: #6b4e33; }
+@media (min-width: 720px) {
+  footer.site { padding-top: 40px; }
+  footer.site .fgrid { grid-template-columns: 1.4fr 1fr 1fr 1.2fr; gap: 32px; }
+  footer.site .fgroup, footer.site .fgroup:last-child { border: 0; }
+  footer.site .fgroup summary { pointer-events: none; min-height: 0; margin-bottom: 8px; }
+  footer.site .fgroup summary svg { display: none; }
+  footer.site .fgroup li a { min-height: 32px; }
+  footer.site .ftrust { border-top: 1px solid rgb(59 35 20 / .15); margin-top: 16px; }
+}
+/* หน้าชำระเงิน: ท้ายเว็บสั้น (ลิงก์นโยบาย + ©) ไม่ดึงลูกค้าออกจากการสั่งซื้อ */
+footer.site.mini { background: transparent; border-top: 1px solid var(--color-line); padding-top: 16px; font-size: 13px; color: #6b5a4c; }
+footer.site.mini .mlinks { display: flex; flex-wrap: wrap; gap: 0 16px; }
+footer.site.mini .mlinks a { display: inline-flex; align-items: center; min-height: 40px; }
+footer.site.mini .copy { margin: 4px 0 0; }
 
 /* ชิ้นส่วนร่วมตามดีไซน์ */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
