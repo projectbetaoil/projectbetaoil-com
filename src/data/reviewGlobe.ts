@@ -16,7 +16,7 @@ export interface ReviewCase {
  * true  = โชว์ชื่อโรค ปุ่มกรองตามอาการ และเรื่องก่อน-หลังทานแบบเต็ม (ตามที่เจ้าของเว็บเลือก 17 ธ.ค. 2569)
  * false = โชว์แค่รูป ชื่อ จังหวัด อายุ และคำพูด ปุ่มกรองเปลี่ยนเป็นแยกตามภาค (ปลอดภัยกว่าตามกฎโฆษณา อย. ดู README ข้อ "กฎเนื้อหา")
  */
-export const SHOW_HEALTH_STORIES = true;
+export const SHOW_HEALTH_STORIES = false; // ปิดไว้ก่อน (อนุมัติ 18 ธ.ค. 2569) จนกว่าเนื้อหาสุขภาพจะผ่านการตรวจตามกฎโฆษณา อย.
 
 export const reviewCases = cases as ReviewCase[];
 

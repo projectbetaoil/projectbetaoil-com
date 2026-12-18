@@ -6,4 +6,13 @@ const { t } = useLang(Astro);
 ---
 <Page title={t('นโยบายความเป็นส่วนตัว', 'Privacy policy')} description={t('BetaOil เก็บและใช้ข้อมูลส่วนบุคคลอย่างไรตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA)', 'How BetaOil collects and uses personal data under the Thai Personal Data Protection Act (PDPA).')} path="/privacy/" >
 <p><span class="todo">{t('รอข้อมูล: นโยบาย PDPA ที่ฝ่ายกฎหมายตรวจแล้ว', 'Pending: PDPA policy reviewed by legal')}</span></p>
+{/* ส่วนนี้อธิบายการทำงานจริงของ src/lib/track.ts และ ConsentBanner ⚠ ให้ฝ่ายกฎหมายตรวจพร้อมนโยบายฉบับเต็ม */}
+<h2 id="cookies">{t('คุกกี้และการวัดผลการใช้งานเว็บ', 'Cookies and site measurement')}</h2>
+<ul>
+  <li>{t('เราใช้ Google Analytics 4 เฉพาะเมื่อคุณกด "ยอมรับ" ในแบนเนอร์คุกกี้เท่านั้น ถ้าไม่ยอมรับหรือยังไม่ได้เลือก เว็บจะไม่โหลดระบบวัดผลเลย', 'We use Google Analytics 4 only after you choose "Accept" on the cookie banner. If you decline or have not chosen, the site does not load it at all.')}</li>
+  <li>{t('สิ่งที่วัด: การเปิดหน้า การกดปุ่ม ชุดสินค้าและยอดในตะกร้า เพื่อปรับปรุงเว็บ ไม่ส่งชื่อ เบอร์โทร อีเมล ที่อยู่ ข้อความคำสั่งซื้อ หรือข้อมูลสุขภาพ', 'What is measured: page views, button clicks, the sets and amounts in the cart, to improve the site. We never send your name, phone, email, address, order message or health information.')}</li>
+  <li>{t('ปิดการใช้เพื่อโฆษณา การทำโปรไฟล์ และ Google Signals', 'Advertising, profiling and Google Signals are turned off.')}</li>
+  <li>{t('เปลี่ยนใจได้ทุกเมื่อจากลิงก์ "ตั้งค่าคุกกี้" ท้ายเว็บ เมื่อเลือกไม่ยอมรับ เว็บจะลบคุกกี้ของ Google Analytics ที่เคยตั้งไว้', 'You can change your choice at any time with the "Cookie settings" link at the bottom of the page. If you decline, the site deletes Google Analytics cookies it set before.')}</li>
+  <li>{t('ตะกร้าสินค้าเก็บไว้ในเครื่องของคุณ (localStorage) ไม่ได้ส่งมาที่ร้านจนกว่าคุณจะส่งคำสั่งซื้อทาง LINE เอง', 'Your cart is kept on your device (localStorage). It is not sent to the store until you send the order on LINE yourself.')}</li>
+</ul>
 </Page>

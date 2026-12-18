@@ -16,16 +16,18 @@ import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ร�
 import ProductFacts from '@/components/home/ProductFacts.astro';       // 8 มาตรฐาน + ส่วนประกอบ วิธีทาน ข้อควรระวัง
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
 import BodyMap from '@/components/home/BodyMap.astro';                 //   (ซ่อน) ภาพร่างกาย
-import Shop from '@/components/home/Shop.astro';                       // 10 เลือกชุด ใส่ตะกร้า
+import Shop from '@/components/home/Shop.astro';                       // 3 เลือกชุด ใส่ตะกร้า (ย้ายขึ้นมาจากลำดับ 10)
 import MoreProducts from '@/components/home/MoreProducts.astro';       //   (ซ่อน) สินค้าอื่น
 import Articles from '@/components/home/Articles.astro';               // 11 บทความล่าสุด 3 เรื่อง
 import Faq from '@/components/home/Faq.astro';                         // 12 คำถามที่พบบ่อย
 import { useLang } from '@/i18n';
 const { t, en } = useLang(Astro);
 ---
-<Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} hideBuyBar bodyClass="page-home">
+<Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} autoBuyBar bodyClass="page-home">
   <Hero />
   <UnboxScene />
+  {/* ส่วนเลือกชุดย้ายขึ้นมาเป็นลำดับ 3 (อนุมัติ 18 ธ.ค. 2569) ให้ลูกค้าเห็นราคาเร็วขึ้น ฉากเล่าเรื่องด้านล่างยังอยู่ครบ */}
+  <Shop />
   <GenuineSteps />
   <StoryTour />
   <IngredientWheel />
@@ -35,7 +37,6 @@ const { t, en } = useLang(Astro);
   {/* ลูกโลกรีวิวเป็นเรื่องเล่าภาษาไทยของลูกค้า หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ ดู /en/reviews/ */}
   {!en && <ReviewGlobe />}
   <BodyMap />
-  <Shop />
   <MoreProducts />
   <Articles />
   <Faq />

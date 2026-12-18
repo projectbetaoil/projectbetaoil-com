@@ -6,6 +6,7 @@ import Icon from '@/components/ui/Icon.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import ChatSlot from '@/components/layout/ChatSlot.astro';
 import CartDrawer from '@/components/cart/CartDrawer.astro';
+import ConsentBanner from '@/components/layout/ConsentBanner.astro';
 // ฟอนต์ไทยตัวหลัก 2 ไฟล์ (ตัวเนื้อหา + หัวข้อ) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด
 import bodyFontTh from '@fontsource/prompt/files/prompt-thai-400-normal.woff2?url';
 import headFontTh from '@fontsource/prompt/files/prompt-thai-700-normal.woff2?url';
@@ -24,10 +25,12 @@ interface Props {
   type?: 'website' | 'article' | 'product';
   noindex?: boolean;
   hideBuyBar?: boolean;
+  /** แถบซื้อล่างจอแบบซ่อนอัตโนมัติ (หน้าแรก): โผล่หลังเลื่อนพ้นภาพหลัก และหลบเมื่อส่วนเลือกชุด (#order) อยู่บนจอ */
+  autoBuyBar?: boolean;
   hideChat?: boolean;      // ซ่อนปุ่มแชตลอย (หน้าที่มีปุ่มซื้อ/ปรึกษาของตัวเองอยู่แล้ว)
   bodyClass?: string;
 }
-const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, hideChat = false, bodyClass } = Astro.props;
+const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, autoBuyBar = false, hideChat = false, bodyClass } = Astro.props;
 const { lang, t, u } = useLang(Astro);
 const { brand, store, nav, footerLinks } = siteFor(lang);
 const [bodyFont, headFont] = lang === 'en' ? [bodyFontEn, headFontEn] : [bodyFontTh, headFontTh];
@@ -116,16 +119,42 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
         </div>
         <nav aria-label={t('ลิงก์ท้ายเว็บ', 'Footer links')} class="links">{footerLinks.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
       </div>
-      <p class="small">{t(<>{store.name} เป็น{store.role} BetaOil เป็นชื่อผลิตภัณฑ์ของเจ้าของแบรนด์</>, <>{store.name} is an {store.role}. BetaOil is a product name owned by the brand owner.</>)} · © {new Date().getFullYear()} {store.name} · <a class="lang-f" href={switchHref} hreflang={other} lang={other}>{t('English', 'ภาษาไทย')}</a> · <a href="#top">{t('กลับขึ้นด้านบน', 'Back to top')}</a></p>
+      <p class="small">{t(<>{store.name} เป็น{store.role} BetaOil เป็นชื่อผลิตภัณฑ์ของเจ้าของแบรนด์</>, <>{store.name} is an {store.role}. BetaOil is a product name owned by the brand owner.</>)} · © {new Date().getFullYear()} {store.name} · <a class="lang-f" href={switchHref} hreflang={other} lang={other}>{t('English', 'ภาษาไทย')}</a> · <a href="#top">{t('กลับขึ้นด้านบน', 'Back to top')}</a><span data-consent-open hidden> · <a href="#cookies">{t('ตั้งค่าคุกกี้', 'Cookie settings')}</a></span></p>
     </div>
   </footer>
   {!hideBuyBar && (
-    <div class="buybar">
-      <a class="btn line" href={brand.line.url} rel="noopener">{t('ทัก LINE', 'Chat on LINE')}</a>
-      <a class="btn buy" href="/#order" data-buybar-buy>{t('ซื้อเลย', 'Buy now')}</a>
+    <div class:list={['buybar', { auto: autoBuyBar }]} data-buybar>
+      <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="buybar">{t('ทัก LINE', 'Chat on LINE')}</a>
+      <a class="btn buy" href={autoBuyBar ? '#order' : u('/') + '#order'} data-buybar-buy>{t('ซื้อเลย', 'Buy now')}</a>
     </div>
   )}
   {!hideChat && <ChatSlot />}
+  <ConsentBanner />
   <CartDrawer />
+  <script>
+    import { track } from '@/lib/track';
+    // แถบซื้อล่างจอ: นับการกด (ไม่ใช่ยอดขาย) + แบบอัตโนมัติของหน้าแรก
+    const bar = document.querySelector<HTMLElement>('[data-buybar]');
+    if (bar) {
+      bar.querySelector('[data-buybar-buy]')?.addEventListener('click', () => track('click_sticky_cta', { location: 'buybar' }));
+      if (bar.classList.contains('auto')) {
+        const hero = document.querySelector('.hero'), order = document.getElementById('order');
+        let pastHero = false, orderOn = false;
+        const sync = () => { const on = pastHero && !orderOn; bar.classList.toggle('on', on); bar.inert = !on; document.body.classList.toggle('bar-on', on); document.body.classList.toggle('order-on', orderOn); };
+        // ยังไม่ทำงาน (เช่น เบราว์เซอร์เก่า): แสดงตลอด ไม่ซ่อนปุ่มซื้อ
+        if (!('IntersectionObserver' in window) || !hero || !order) { pastHero = true; sync(); }
+        else {
+          new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting && e.boundingClientRect.top < 0; sync(); }).observe(hero);
+          new IntersectionObserver(([e]) => { orderOn = e.isIntersecting; sync(); }, { rootMargin: '0px 0px -30% 0px' }).observe(order);
+          sync();
+        }
+      }
+    }
+    // ปุ่มทุกปุ่มที่ไป LINE (ไม่ใช่การสั่งซื้อสำเร็จ)
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="line.me/"]');
+      if (a) track('click_line', { location: a.dataset.trackLine || (a.classList.contains('chat-btn') ? 'chat_button' : 'link') });
+    });
+  </script>
 </body>
 </html>
