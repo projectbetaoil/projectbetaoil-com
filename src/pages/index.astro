@@ -27,33 +27,24 @@ import '@/styles/home-flow.css';
 const { t, en } = useLang(Astro);
 ---
 <Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} autoBuyBar bodyClass="page-home">
-  {/* แต่ละส่วนห่อด้วย <div class="s s-ชื่อ"> เพื่อสลับลำดับด้วย CSS order (พรีวิวลำดับหน้า 3 แบบ ?order=1|2|3 ดู home-flow.css) */}
-  <div class="s s-hero"><Hero /></div>
-  <div class="s s-unbox"><UnboxScene /></div>
-  {/* ส่วนเลือกชุดย้ายขึ้นมาเป็นลำดับ 3 (อนุมัติ 18 ธ.ค. 2569) ให้ลูกค้าเห็นราคาเร็วขึ้น ฉากเล่าเรื่องด้านล่างยังอยู่ครบ */}
-  <div class="s s-shop"><Shop /></div>
-  <div class="s s-trust"><DealerTrust /></div>
-  <div class="s s-real"><GenuineSteps /></div>
-  <div class="s s-story"><StoryTour /></div>
-  <div class="s s-wheel"><IngredientWheel /></div>
-  <div class="s s-dark">
-    <div class="seam arc up" aria-hidden="true" style="--d:#000"></div>
-    <BloodFlow />
-    <Marquee />
-    <ProductFacts />
-    <div class="seam arc down" aria-hidden="true" style="--d:#1c1305"></div>
-  </div>
+  {/* ลำดับหน้า (ลูกค้าเลือก 18 ธ.ค. 2569 จากพรีวิว 3 แบบ): ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูลสินค้า → วิธีทาน → ตัวแทน + อย. → เช็กของแท้ + ปุ่มสั่งซื้อ (ปิดการขาย) → คำถาม → บทความ */}
+  <Hero />
+  <UnboxScene />
+  <Shop />
   {/* ลูกโลกรีวิวเป็นเรื่องเล่าภาษาไทยของลูกค้า หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ ดู /en/reviews/ */}
-  {!en && <div class="s s-reviews"><ReviewGlobe /></div>}
-  <div class="s s-how"><HowToTake /></div>
+  {!en && <ReviewGlobe />}
+  <StoryTour />
+  <IngredientWheel />
+  <div class="seam arc up" aria-hidden="true" style="--d:#000"></div>
+  <BloodFlow />
+  <Marquee />
+  <ProductFacts />
+  <div class="seam arc down" aria-hidden="true" style="--d:#1c1305"></div>
+  <HowToTake />
   <BodyMap />
   <MoreProducts />
-  <div class="s s-arts"><Articles /></div>
-  <div class="s s-faq"><Faq /></div>
-  <nav class="look-pick" aria-label="ลำดับหน้า"><span>ลำดับ</span><a href="?order=1" data-o="1">1</a><a href="?order=2" data-o="2">2</a><a href="?order=3" data-o="3">3</a></nav>
+  <DealerTrust />
+  <GenuineSteps />
+  <Faq />
+  <Articles />
 </Base>
-<script>
-  const o = new URLSearchParams(location.search).get('order') ?? sessionStorage.getItem('order') ?? '1';
-  if (/^[123]$/.test(o)) { document.body.dataset.order = o; sessionStorage.setItem('order', o); }
-  document.querySelectorAll<HTMLAnchorElement>('.look-pick a').forEach((a) => { if (a.dataset.o === document.body.dataset.order) a.setAttribute('aria-current', 'true'); });
-</script>

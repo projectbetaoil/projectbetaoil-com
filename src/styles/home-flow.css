@@ -41,20 +41,3 @@ body.page-home .rg-intro { background: transparent; }
 body.page-home .rg-intro::before { -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 body.page-home .rg-intro::after { background: linear-gradient(transparent, var(--cv)); }
 
-/* ---------- พรีวิวลำดับหน้า 3 แบบ (ชั่วคราว รอลูกค้าเลือก แล้วจะเรียงในไฟล์ index.astro ตรงๆ และลบส่วนนี้) ----------
-   1 = ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูล → ความน่าเชื่อถือ → ปิดการขาย (แนะนำ)
-   2 = เล่าเรื่องก่อน แล้วค่อยพิสูจน์ แล้วขายท้าย
-   3 = ลำดับเดิม ปรับเล็กน้อย */
-body.page-home main { display: flex; flex-direction: column; }
-body.page-home main > * { min-width: 0; }
-body.page-home .s-hero { order: 1; } body.page-home .s-unbox { order: 2; }
-body[data-order='1'] .s-shop { order: 3; } body[data-order='1'] .s-reviews { order: 4; } body[data-order='1'] .s-story { order: 5; } body[data-order='1'] .s-wheel { order: 6; } body[data-order='1'] .s-dark { order: 7; } body[data-order='1'] .s-how { order: 8; } body[data-order='1'] .s-trust { order: 9; } body[data-order='1'] .s-real { order: 10; } body[data-order='1'] .s-faq { order: 11; } body[data-order='1'] .s-arts { order: 12; }
-body[data-order='2'] .s-story { order: 3; } body[data-order='2'] .s-wheel { order: 4; } body[data-order='2'] .s-dark { order: 5; } body[data-order='2'] .s-reviews { order: 6; } body[data-order='2'] .s-trust { order: 7; } body[data-order='2'] .s-real { order: 8; } body[data-order='2'] .s-shop { order: 9; } body[data-order='2'] .s-how { order: 10; } body[data-order='2'] .s-faq { order: 11; } body[data-order='2'] .s-arts { order: 12; }
-body[data-order='3'] .s-shop { order: 3; } body[data-order='3'] .s-reviews { order: 4; } body[data-order='3'] .s-trust { order: 5; } body[data-order='3'] .s-real { order: 6; } body[data-order='3'] .s-story { order: 7; } body[data-order='3'] .s-wheel { order: 8; } body[data-order='3'] .s-dark { order: 9; } body[data-order='3'] .s-how { order: 10; } body[data-order='3'] .s-faq { order: 11; } body[data-order='3'] .s-arts { order: 12; }
-body.page-home main > :not(.s) { order: 20; }
-body.page-home main > .look-pick { order: 30; }
-
-.look-pick { position: fixed; left: 12px; bottom: 12px; z-index: 60; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(29 20 8 / .86); color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
-.look-pick span { padding: 6px 8px 6px 10px; opacity: .8; }
-.look-pick a { display: grid; place-items: center; min-width: 36px; height: 36px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: 700; }
-.look-pick a[aria-current] { background: #e0b54d; color: #2a1a02; }
