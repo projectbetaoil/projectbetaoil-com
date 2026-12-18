@@ -1,43 +1,97 @@
 ---
-// ดีไซน์ส่วนที่ 9: บทความ 3 การ์ด (ใช้บทความของเว็บเราเอง ไม่ใช้ข่าวของแบรนด์อื่นในดีไซน์)
-import { getCollection } from 'astro:content';
-const list = (await getCollection('articles')).sort((a, b) => +b.data.published - +a.data.published).slice(0, 3);
-const fmt = (d: Date) => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+// หน้าแรก ส่วนบทความ: หัวข้อ + ลิงก์ดูทั้งหมด → บทความแนะนำ (การ์ดใหญ่มีรูปปก) + 2 เรื่องล่าสุด + ปุ่มหมวด
+// มือถือ: การ์ดเลื่อนซ้าย-ขวาแบบ scroll-snap (CSS ล้วน ไม่มี JS) · จอกว้าง: การ์ดใหญ่ซ้าย 2 การ์ดเล็กขวา
+// ตัวหนังสือใหญ่ สีเข้ม อ่านง่ายทุกวัย · ไม่มีปุ่มซื้อและไม่พูดถึงสินค้าในส่วนนี้ (กฎ อย.)
+import { allArticles, topicOrder, topicId, coverImage, readingMinutes, fmtDate, lastUpdated } from '@/lib/articles';
 import { useLang } from '@/i18n';
 const { t } = useLang(Astro);
+
+const all = await allArticles();
+const featured = all.find((a) => a.data.featured) ?? all[0];
+const picks = featured ? [featured, ...all.filter((a) => a !== featured).sort((a, b) => +b.data.published - +a.data.published).slice(0, 2)] : [];
+const topics = topicOrder(all).map((name) => ({ name, id: topicId(name), n: all.filter((a) => a.data.topic === name).length }));
 ---
 <section class="arts" aria-labelledby="arts-h">
-  <h2 id="arts-h" class="sr">{t('บทความ', 'Articles (in Thai)')}</h2>
-  {t(null, <p class="thnote">Our health articles are written in Thai.</p>)}
-  <ul>
-    {list.map((a) => (
-      <li lang={t(undefined, "th")}>
-        <p class="meta"><span>{a.data.topic}</span> {fmt(a.data.published)}</p>
-        <h3><a href={`/articles/${a.id}/`}>{a.data.title}</a></h3>
-        <p class="d">{a.data.description}</p>
-        <a class="more" href={`/articles/${a.id}/`} aria-hidden="true" tabindex="-1">{t('อ่านเรื่องนี้ →', 'Read (Thai) →')}</a>
-      </li>
-    ))}
+  <div class="head">
+    <div>
+      <p class="eyebrow">{t('บทความความรู้', 'Health articles')}</p>
+      <h2 id="arts-h">{t('เรื่องไขมันและอาหาร อ่านเข้าใจง่าย', 'Easy reads on blood lipids and food')}</h2>
+      <p class="sub">{t(`${all.length} บทความ มีแหล่งอ้างอิงทุกเรื่อง`, `${all.length} articles, all with sources. Written in Thai.`)}</p>
+    </div>
+    <a class="all top" href="/articles/">{t('ดูทั้งหมด', 'See all (Thai)')} <span aria-hidden="true">→</span></a>
+  </div>
+
+  <ul class="cards" lang={t(undefined, 'th')}>
+    {picks.map((a, i) => {
+      const d = lastUpdated(a);
+      return (
+        <li class:list={['hcard', { big: i === 0 }]}>
+          <div class="cover"><img src={coverImage(a)} alt={a.data.coverAlt} width="1200" height="675" loading="lazy" decoding="async" /></div>
+          <div class="txt">
+            <p class="meta"><span class="tag">{a.data.topic}</span><span>{readingMinutes(a)} นาที</span></p>
+            <h3><a href={`/articles/${a.id}/`}>{a.data.title}</a></h3>
+            {i === 0 && <p class="desc">{a.data.answer}</p>}
+            <p class="date"><time datetime={d.toISOString()}>{fmtDate(d)}</time></p>
+          </div>
+        </li>
+      );
+    })}
   </ul>
-  <p class="all"><a href="/articles/">{t('ดูบทความทั้งหมด', 'See all articles (Thai)')}</a></p>
+
+  <nav class="chips" aria-label={t('หมวดบทความ', 'Article topics')} lang={t(undefined, 'th')}>
+    {topics.map((x) => <a href={`/articles/#${x.id}`}>{x.name} <span>{x.n}</span></a>)}
+  </nav>
+  <p class="foot"><a class="all" href="/articles/">{t('ดูบทความทั้งหมด', 'See all articles (Thai)')} <span aria-hidden="true">→</span></a></p>
 </section>
 <style>
-  .arts { padding: 20px 12px 8px; background: #fff; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-  li { display: grid; align-content: start; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid #e5e5e5; }
-  .meta { margin: 0; font-size: 11px; color: #5c5c5c; }
-  .meta span { color: var(--color-link); font-weight: 600; margin-right: 6px; }
-  h3 { margin: 0; font-size: 15px; line-height: 1.35; }
-  h3 a { color: #10204a; }
-  .d { margin: 0; font-size: 12px; color: #555; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .more { font-size: 12px; color: var(--color-link); font-weight: 600; text-decoration: none; }
-  .all { text-align: center; font-size: 14px; }
-  .thnote { margin: 0 0 12px; text-align: center; font-size: 14px; color: #555; }
-  @media (min-width: 720px) {
-    .arts { max-width: 1120px; margin-inline: auto; padding: 40px 24px 16px; }
-    ul { gap: 24px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-    .meta { font-size: 13px; }
-    h3 { font-size: 19px; }
-    .d, .more { font-size: 15px; }
+  .arts { padding: 40px 0 24px; background: linear-gradient(180deg, #fff 0%, #fcf6ee 100%); }
+  .head, .chips, .foot { padding-inline: 20px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .eyebrow { margin: 0 0 6px; font-size: 15px; font-weight: 700; letter-spacing: .04em; color: var(--oil); }
+  h2 { margin: 0; font-size: clamp(26px, 6.4vw, 40px); line-height: 1.25; color: var(--ink); text-wrap: balance; }
+  .sub { margin: 8px 0 0; font-size: 16px; color: #5a4636; }
+  .all { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: var(--radius-pill); border: 1.5px solid #d9c4a3; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: border-color .15s, background .15s; }
+  .all:hover { border-color: var(--gold); background: #fffaf2; }
+  .all.top { display: none; }
+
+  /* มือถือ: การ์ดเลื่อนแนวนอน เห็นการ์ดถัดไปโผล่นิดหน่อยให้รู้ว่าเลื่อนได้ */
+  .cards { list-style: none; margin: 0; padding: 4px 20px 12px; display: grid; grid-auto-flow: column; grid-auto-columns: 82%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .cards::-webkit-scrollbar { display: none; }
+  .hcard { position: relative; scroll-snap-align: start; display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 20px; box-shadow: 0 1px 2px rgb(59 35 20 / .06), 0 8px 24px rgb(59 35 20 / .08); transition: transform .2s, box-shadow .2s; }
+  .hcard:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(59 35 20 / .06), 0 14px 32px rgb(59 35 20 / .12); }
+  .hcard:focus-within { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .cover { aspect-ratio: 16 / 9; background: var(--card); }
+  .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .txt { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; flex: 1; }
+  .meta { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #5a4636; }
+  .tag { padding: 3px 10px; border-radius: var(--radius-pill); background: #f6ead8; color: var(--oil); font-weight: 700; font-size: 13px; }
+  h3 { margin: 0; font-size: 20px; line-height: 1.4; }
+  h3 a { color: var(--ink); text-decoration: none; }
+  h3 a::after { content: ''; position: absolute; inset: 0; }
+  h3 a:focus-visible { outline: none; }
+  .hcard:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; }
+  .desc { margin: 0; font-size: 16.5px; line-height: 1.7; color: #4a3a2e; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .date { margin: auto 0 0; padding-top: 4px; font-size: 14px; color: #6b5a4c; }
+
+  .chips { display: flex; gap: 10px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips a { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: 15.5px; font-weight: 600; text-decoration: none; }
+  .chips a:hover { border-color: var(--gold); }
+  .chips span { font-size: 12.5px; font-weight: 700; color: #5a4636; background: var(--card); border-radius: var(--radius-pill); padding: 1px 8px; }
+  .foot { margin: 18px 0 0; text-align: center; }
+
+  /* จอกว้าง: การ์ดใหญ่ซ้าย + 2 การ์ดแนวนอนขวา */
+  @media (min-width: 860px) {
+    .arts { padding: 64px 0 40px; }
+    .head, .cards, .chips, .foot { max-width: 1160px; margin-inline: auto; padding-inline: 24px; }
+    .all.top { display: inline-flex; }
+    .foot { display: none; }
+    .cards { grid-auto-flow: row; grid-template-columns: 1.25fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; overflow: visible; scroll-snap-type: none; padding-bottom: 4px; }
+    .hcard.big { grid-row: 1 / 3; }
+    .hcard.big h3 { font-size: 26px; }
+    .hcard:not(.big) { flex-direction: row; }
+    .hcard:not(.big) .cover { flex: 0 0 42%; aspect-ratio: auto; }
+    .chips { margin-top: 22px; }
   }
+  @media (prefers-reduced-motion: reduce) { .hcard, .all { transition: none; } .hcard:hover { transform: none; } }
 </style>
