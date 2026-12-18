@@ -113,7 +113,7 @@ const PROPS: Record<string, Prop[]> = {
     const box = sec.querySelector<HTMLElement>('.nbox')!, rotBg = sec.querySelector<HTMLElement>('.nrot')!;
     const cards = [...sec.querySelectorAll<HTMLElement>('.ncard')], dots = [...sec.querySelectorAll<HTMLElement>('.ndots i')], count = sec.querySelector<HTMLElement>('.ncount')!;
     const bgs = [...sec.querySelectorAll<HTMLElement>('.nbg i')], bgSrcs = sec.querySelector<HTMLElement>('.nbg')!.dataset.srcs!.split(' '), mgs = [...sec.querySelectorAll<HTMLElement>('.ncore p')], segs = [...sec.querySelectorAll<SVGGElement>('.seg')];
-    const sets = [...sec.querySelectorAll<HTMLElement>('.nset')];
+    const sets = [...sec.querySelectorAll<HTMLElement>('.nset')], lens = sec.querySelector<SVGElement>('.nlens')!;
     const N = cards.length, STEP = 360 / N;
     let cur = -1, turn = 0, front = 0, imgSuffix = '';
     // พื้นหลังมีแค่ 2 ชั้นสลับกัน: ใส่รูปใหม่ในชั้นที่ซ่อนอยู่ แล้วจางเข้า (ชั้นเดิมจางออก)
@@ -130,16 +130,14 @@ const PROPS: Record<string, Prop[]> = {
       if (i === cur) return;
       // กรอบทองเลื่อนไปหาชิ้นที่เลือก ไปทางที่ใกล้กว่า ไม่วนอ้อมทั้งวง
       const d = ((((i - (cur < 0 ? 0 : cur)) % N) + N + N / 2) % N) - N / 2;
-      turn += Math.round(d); cur = i;
-      sec.style.setProperty('--rot', String(-turn * STEP));
-      cards.forEach((c, k) => c.classList.toggle('on', k === i));
-      mgs.forEach((m, k) => m.classList.toggle('on', k === i));
-      segs.forEach((g, k) => g.classList.toggle('on', k === i));
-      sets.forEach((g, k) => g.classList.toggle('on', k === i));
+      const prev = cur; turn += Math.round(d); cur = i;
+      // ตั้งค่าที่กรอบทองตัวเดียว (ถ้าตั้งที่ทั้งส่วน เบราว์เซอร์ต้องคำนวณสไตล์ใหม่ทั้งส่วนทุกครั้งที่กด → มือถือสเปกต่ำกระตุก)
+      lens.style.setProperty('--rot', String(-turn * STEP));
+      // เปลี่ยนเฉพาะชิ้นเดิมกับชิ้นใหม่ (ไม่แตะทั้ง 9 ชิ้น เบราว์เซอร์คำนวณสไตล์น้อยลง)
+      for (const list of [cards, mgs, segs, sets, dots] as Element[][]) { if (prev >= 0) list[prev].classList.remove('on'); list[i].classList.add('on'); }
       // โหลดภาพประกอบเฉพาะชุดที่เลือก + ชุดก่อน/หลัง (ไม่โหลดทั้ง 9 ชุดทีเดียว)
       if (loaded) loadProps(i);
       swapBg(i);
-      dots.forEach((d, k) => d.classList.toggle('on', k === i));
       count.textContent = String(i + 1).padStart(2, '0');
     };
     // คำใบ้ครั้งเดียว: ตอนเลื่อนมาถึง มือแตะรูปชิ้นที่ 2 สองครั้ง แล้วหายไป (แตะเองก่อนก็ไม่แสดง)
@@ -185,7 +183,7 @@ const PROPS: Record<string, Prop[]> = {
 </script>
 
 <style>
-  .nine { position: relative; isolation: isolate; background: radial-gradient(120% 80% at 50% 0, #fffdf6, #f3e9cf 80%); color: #4a3a17; padding: 28px 16px 32px; overflow: hidden; }
+  .nine { position: relative; isolation: isolate; contain: layout paint; /* จำกัดการวาดใหม่ไว้ในส่วนนี้ ไม่ลามทั้งหน้า */ background: radial-gradient(120% 80% at 50% 0, #fffdf6, #f3e9cf 80%); color: #4a3a17; padding: 28px 16px 32px; overflow: hidden; }
   /* พื้นหลังเปลี่ยนตามสารที่เลือก: รูปสารนั้นขยายเต็มส่วน (รูปเล็กจึงนุ่มเหมือนเบลอเอง ไม่ต้องใช้ filter) + ชั้นครีมทับให้อ่านง่าย
      จางเปลี่ยนรูปครั้งเดียวต่อการกด (opacity บน GPU ไม่วนซ้ำ ไม่หมุน) */
   .nbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
