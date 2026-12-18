@@ -8,7 +8,8 @@
 import Base from '@/layouts/Base.astro';
 import Hero from '@/components/home/Hero.astro';                       // 1 ภาพหลัก
 import UnboxScene from '@/components/home/UnboxScene.astro';           // 2 แกะดูข้างใน → น้ำมัน 3 ชนิด
-import StoryTour from '@/components/home/StoryTour.astro';             // 4 เรื่องเล่า 4 บท: ข้าวสีนิล · งานวิจัย+รางวัล · 509 มก. · เหมาะกับใคร
+import StoryTour from '@/components/home/StoryTour.astro';             // 4 เรื่องเล่า 3 บท: ข้าวสีนิล · 509 มก. · เหมาะกับใคร
+import AwardsHall from '@/components/awards/AwardsHall.astro';         // 4.5 ห้องโชว์เหรียญ: 4 เหรียญ 3 เวที + งานวิจัย วว. (ลูกค้าเลือกแบบ A 18 ธ.ค. 2569)
 import IngredientWheel from '@/components/home/IngredientWheel.astro'; // 5 วงล้อ 9 สารสกัด
 import BloodFlow from '@/components/home/BloodFlow.astro';             // 6 เรื่องของไขมัน ฉากเส้นเลือด
 import Marquee from '@/components/home/Marquee.astro';                 // 7 แถบตัวหนังสือวิ่ง
@@ -36,6 +37,7 @@ const { t, en } = useLang(Astro);
   {/* ลูกโลกรีวิวเป็นเรื่องเล่าภาษาไทยของลูกค้า หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ ดู /en/reviews/ */}
   {!en && <ReviewGlobe />}
   <StoryTour />
+  <AwardsHall />
   <IngredientWheel />
   <div class="seam dusk-in" aria-hidden="true"></div>
   <BloodFlow />
