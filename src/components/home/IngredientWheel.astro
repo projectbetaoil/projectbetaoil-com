@@ -24,14 +24,14 @@ const segs = wheel.map((d, i) => {
 });
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-// ฉากประกอบของแต่ละสาร: ภาพวาดเวกเตอร์ (ขวดน้ำมัน ดอกคาโนลา มะกอก ใบไม้ เมล็ดข้าว ส้ม ถั่ว โมเลกุล ฯลฯ) วางรอบวงล้อ
+// ฉากประกอบของแต่ละสาร: โมเดล 3D ที่เรนเดอร์ไว้ล่วงหน้าเป็นภาพพื้นใส (public/images/design/props/*.webp ~10KB/ภาพ) วางรอบวงล้อ
 // เปลี่ยนสาร = ชุดเดิมยุบกลับเข้าวงล้อ ชุดใหม่เด้งออกมาทีละชิ้น (ครั้งเดียวต่อการกด ไม่วนซ้ำ)
 // [ชิ้น, x%, y%, ขนาด% (เทียบความกว้างวงล้อ), องศา]
 type Prop = [string, number, number, number, number];
 const PROPS: Record<string, Prop[]> = {
-  'wheel-canola-oil': [['bottle', 104, 66, 30, 6], ['flower', -4, 14, 19, -15], ['flower', 98, 6, 13, 20], ['flower', -10, 70, 14, 10], ['drop', 82, 100, 10, 0], ['flower', 16, 102, 10, 30]],
-  'wheel-olive-oil': [['bottle', 104, 66, 30, -4], ['olive', -4, 16, 15, -20], ['olive', -11, 66, 12, 25], ['leaf', 99, 8, 22, 10], ['leaf', 14, 102, 17, -70], ['drop', 84, 100, 10, 0]],
-  'wheel-rice-bran-oil': [['bottle', 104, 66, 29, 4], ['stalk', -6, 18, 26, -10], ['grain', 99, 8, 9, 30], ['grain', -11, 68, 8, -20], ['drop', 84, 100, 10, 0], ['grain', 15, 102, 8, 60]],
+  'wheel-canola-oil': [['bottle', 103, 68, 25, 6], ['flower', -4, 14, 19, -15], ['flower', 98, 6, 13, 20], ['flower', -10, 70, 14, 10], ['drop', 82, 100, 10, 0], ['flower', 16, 102, 10, 30]],
+  'wheel-olive-oil': [['bottle', 103, 68, 25, -4], ['olive', -4, 16, 15, -20], ['olive', -11, 66, 12, 25], ['leaf', 99, 8, 22, 10], ['leaf', 14, 102, 17, -70], ['drop', 84, 100, 10, 0]],
+  'wheel-rice-bran-oil': [['bottle', 103, 68, 24, 4], ['stalk', -6, 18, 26, -10], ['grain', 99, 8, 9, 30], ['grain', -11, 68, 8, -20], ['drop', 84, 100, 10, 0], ['grain', 15, 102, 8, 60]],
   'wheel-rice-extract': [['stalkd', 103, 16, 26, 12], ['graind', -5, 14, 10, -30], ['graind', -11, 64, 9, 20], ['graind', 100, 72, 8, 50], ['mol', 14, 102, 17, 0], ['mol', 88, 100, 13, 20]],
   'wheel-vitamin-c': [['orange', -5, 16, 24, 0], ['orange', 104, 66, 17, 30], ['leaf', 99, 6, 16, 40], ['orange', -11, 70, 11, -20], ['leaf', 15, 102, 14, -30], ['orange', 86, 100, 10, 10]],
   'wheel-vitamin-e': [['nut', -5, 14, 16, -20], ['seed', 100, 10, 12, 20], ['drop', 104, 66, 15, 0], ['nut', -11, 66, 12, 30], ['seed', 15, 102, 10, -40], ['drop', 86, 100, 9, 0]],
@@ -47,38 +47,11 @@ const PROPS: Record<string, Prop[]> = {
     <div class="ngrid">
       <div class="nleft">
         <div class="nbox">
-          <svg class="nsym" width="0" height="0" aria-hidden="true">
-            <defs>
-              <linearGradient id="p-oil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9dc5c" /><stop offset="1" stop-color="#d79a12" /></linearGradient>
-              <radialGradient id="p-dropg" cx="38%" cy="55%" r="65%"><stop offset="0" stop-color="#fde68a" /><stop offset=".55" stop-color="#f2b51d" /><stop offset="1" stop-color="#c0840c" /></radialGradient>
-              <linearGradient id="p-leafg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5f7f2a" /><stop offset="1" stop-color="#a8c35a" /></linearGradient>
-              <radialGradient id="p-oliveg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#d4e07a" /><stop offset=".6" stop-color="#93ac32" /><stop offset="1" stop-color="#5e7618" /></radialGradient>
-              <radialGradient id="p-petal" cx="50%" cy="80%" r="80%"><stop offset="0" stop-color="#ffb800" /><stop offset=".5" stop-color="#ffd52e" /><stop offset="1" stop-color="#ffe680" /></radialGradient>
-              <linearGradient id="p-grain" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0" /><stop offset="1" stop-color="#e2c98d" /></linearGradient>
-              <linearGradient id="p-graind" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5ca0" /><stop offset="1" stop-color="#3d2150" /></linearGradient>
-              <radialGradient id="p-nutg" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#e0a468" /><stop offset="1" stop-color="#8a5226" /></radialGradient>
-              <radialGradient id="p-beang" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fbe7b0" /><stop offset="1" stop-color="#d7b263" /></radialGradient>
-              <symbol id="p-bottle" viewBox="0 0 100 100"><path d="M42 12h16v4h-2v18c13 5 21 16 21 30 0 18-12.5 30-27 30S23 82 23 64c0-14 8-25 21-30V16h-2z" fill="rgb(255 255 255 / .6)" stroke="rgb(140 110 50 / .45)" stroke-width="1.6" /><path d="M25.2 56h49.6c.6 2.6.9 5.2.9 8 0 16.4-11.2 28-25.7 28S24.3 80.4 24.3 64c0-2.8.3-5.4.9-8z" fill="url(#p-oil)" /><rect x="43" y="3" width="14" height="11" rx="3.5" fill="#c99a5b" /><path d="M33 47c-3.5 5-5 11.5-4 18" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".8" /></symbol>
-              <symbol id="p-drop" viewBox="0 0 100 100"><path d="M50 6S22 44 22 63a28 28 0 0 0 56 0C78 44 50 6 50 6z" fill="url(#p-dropg)" /><ellipse cx="38" cy="62" rx="6" ry="11" fill="#fff" opacity=".55" transform="rotate(20 38 62)" /></symbol>
-              <symbol id="p-leaf" viewBox="0 0 100 100"><path d="M8 92C26 46 56 16 94 6 86 44 58 78 8 92z" fill="url(#p-leafg)" /><path d="M8 92C40 62 66 34 94 6" fill="none" stroke="rgb(255 255 255 / .5)" stroke-width="1.6" /></symbol>
-              <symbol id="p-olive" viewBox="0 0 100 100"><path d="M52 14c2-5 6-8 11-9" fill="none" stroke="#6b5a2a" stroke-width="3" stroke-linecap="round" /><ellipse cx="50" cy="55" rx="29" ry="38" fill="url(#p-oliveg)" /><ellipse cx="40" cy="38" rx="7" ry="11" fill="#fff" opacity=".45" transform="rotate(-20 40 38)" /></symbol>
-              <symbol id="p-flower" viewBox="0 0 100 100"><g fill="url(#p-petal)"><ellipse cx="50" cy="27" rx="17" ry="22" /><ellipse cx="50" cy="27" rx="17" ry="22" transform="rotate(90 50 50)" /><ellipse cx="50" cy="27" rx="17" ry="22" transform="rotate(180 50 50)" /><ellipse cx="50" cy="27" rx="17" ry="22" transform="rotate(270 50 50)" /></g><circle cx="50" cy="50" r="8" fill="#e99a00" /><circle cx="47" cy="47" r="2.5" fill="#fff3c4" /></symbol>
-              <symbol id="p-grain" viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="20" ry="42" fill="url(#p-grain)" stroke="#d1b46e" stroke-width="1.5" /><path d="M50 12v76" stroke="#d9c08a" stroke-width="1.5" /></symbol>
-              <symbol id="p-graind" viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="20" ry="42" fill="url(#p-graind)" /><ellipse cx="43" cy="34" rx="4" ry="12" fill="#fff" opacity=".35" /></symbol>
-              <symbol id="p-stalk" viewBox="0 0 100 100"><path d="M20 98C30 70 46 40 80 6" fill="none" stroke="#b9963d" stroke-width="2.5" stroke-linecap="round" /><g fill="url(#p-grain)" stroke="#c9a85a" stroke-width="1"><ellipse cx="36" cy="64" rx="5" ry="11" transform="rotate(-40 36 64)" /><ellipse cx="46" cy="50" rx="5" ry="11" transform="rotate(-40 46 50)" /><ellipse cx="57" cy="36" rx="5" ry="11" transform="rotate(-40 57 36)" /><ellipse cx="68" cy="22" rx="5" ry="11" transform="rotate(-40 68 22)" /><ellipse cx="48" cy="70" rx="5" ry="11" transform="rotate(50 48 70)" /><ellipse cx="58" cy="56" rx="5" ry="11" transform="rotate(50 58 56)" /><ellipse cx="69" cy="42" rx="5" ry="11" transform="rotate(50 69 42)" /></g></symbol>
-              <symbol id="p-stalkd" viewBox="0 0 100 100"><path d="M20 98C30 70 46 40 80 6" fill="none" stroke="#7a5a2a" stroke-width="2.5" stroke-linecap="round" /><g fill="url(#p-graind)"><ellipse cx="36" cy="64" rx="5" ry="11" transform="rotate(-40 36 64)" /><ellipse cx="46" cy="50" rx="5" ry="11" transform="rotate(-40 46 50)" /><ellipse cx="57" cy="36" rx="5" ry="11" transform="rotate(-40 57 36)" /><ellipse cx="68" cy="22" rx="5" ry="11" transform="rotate(-40 68 22)" /><ellipse cx="48" cy="70" rx="5" ry="11" transform="rotate(50 48 70)" /><ellipse cx="58" cy="56" rx="5" ry="11" transform="rotate(50 58 56)" /><ellipse cx="69" cy="42" rx="5" ry="11" transform="rotate(50 69 42)" /></g></symbol>
-              <symbol id="p-orange" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#f08a12" /><circle cx="50" cy="50" r="39" fill="#fff4d6" /><circle cx="50" cy="50" r="35" fill="#ffb52e" /><g stroke="#fff4d6" stroke-width="2.6">{[0, 45, 90, 135].map((a) => <path d="M50 15v70" transform={`rotate(${a} 50 50)`} />)}</g><circle cx="50" cy="50" r="5" fill="#fff4d6" /></symbol>
-              <symbol id="p-nut" viewBox="0 0 100 100"><path d="M50 6C74 28 82 58 72 78 64 93 36 93 28 78 18 58 26 28 50 6z" fill="url(#p-nutg)" /><path d="M50 14c-6 22-6 50 0 74M40 30c-4 16-4 36 0 52M60 30c4 16 4 36 0 52" fill="none" stroke="#6e3f1b" stroke-width="1.2" opacity=".35" /></symbol>
-              <symbol id="p-seed" viewBox="0 0 100 100"><path d="M50 6C68 30 72 62 64 82 58 94 42 94 36 82 28 62 32 30 50 6z" fill="#3b3228" /><path d="M50 10v80M44 22l-4 62M56 22l4 62" stroke="#e8e0cf" stroke-width="2.4" opacity=".75" /></symbol>
-              <symbol id="p-bean" viewBox="0 0 100 100"><path d="M30 20c16-10 30 0 34 8 4 7 10 8 18 10 12 4 14 22 6 34-10 16-36 22-56 14C10 78 6 58 12 42c4-10 10-18 18-22z" fill="url(#p-beang)" /><path d="M58 34c-4 6-14 8-20 6" fill="none" stroke="#b08a3a" stroke-width="2.4" stroke-linecap="round" opacity=".6" /></symbol>
-              <symbol id="p-mol" viewBox="0 0 100 100"><g stroke="#b0841f" stroke-width="2.6" fill="none"><path d="M50 22l24 14v28L50 78 26 64V36z" /><path d="M74 36l18-10M50 78v18M26 36L10 26" /></g><g fill="#fffaf0" stroke="#b0841f" stroke-width="2.6"><circle cx="50" cy="22" r="6" /><circle cx="74" cy="36" r="6" /><circle cx="74" cy="64" r="6" /><circle cx="50" cy="78" r="6" /><circle cx="26" cy="64" r="6" /><circle cx="26" cy="36" r="6" /></g><g fill="#e3b341"><circle cx="92" cy="26" r="5" /><circle cx="50" cy="96" r="4" /><circle cx="10" cy="26" r="4" /></g></symbol>
-            </defs>
-          </svg>
           <div class="nprops" aria-hidden="true">
             {segs.map((s) => (
               <div class="nset" data-i={s.i}>
                 {(PROPS[s.img] ?? []).map(([k, x, y, w, rot], j) => (
-                  <svg viewBox="0 0 100 100" style={`--x:${x}%;--y:${y}%;--w:${w}%;--r:${rot}deg;--fx:${((50 - x) * 0.55).toFixed(1)}cqw;--fy:${((50 - y) * 0.55).toFixed(1)}cqw;--d:${(j * 0.06).toFixed(2)}s`}><use href={`#p-${k}`} /></svg>
+                  <img data-src={`/images/design/props/${k}.webp`} width="320" height="320" alt="" decoding="async" style={`--x:${x}%;--y:${y}%;--w:${w}%;--r:${rot}deg;--fx:${((50 - x) * 0.55).toFixed(1)}cqw;--fy:${((50 - y) * 0.55).toFixed(1)}cqw;--d:${(j * 0.06).toFixed(2)}s`} />
                 ))}
               </div>
             ))}
@@ -151,9 +124,10 @@ const PROPS: Record<string, Prop[]> = {
       a.classList.remove('pre'); a.classList.add('on'); b.classList.remove('on');
     };
     let loaded = false, pendingBg = -1;
+    const loadProps = (i: number) => [i, (i + 1) % N, (i - 1 + N) % N].forEach((k) => sets[k].querySelectorAll<HTMLImageElement>('img[data-src]').forEach((im) => { im.src = im.dataset.src!; im.removeAttribute('data-src'); }));
     const show = (i: number) => {
       if (i === cur) return;
-      // หมุนวงล้อ (และพื้นหลัง) ให้ชิ้นที่เลือกขึ้นไปอยู่ใต้หัวลูกศรด้านบน ไปทางที่ใกล้กว่า ไม่วนอ้อมทั้งวง
+      // กรอบทองเลื่อนไปหาชิ้นที่เลือก ไปทางที่ใกล้กว่า ไม่วนอ้อมทั้งวง
       const d = ((((i - (cur < 0 ? 0 : cur)) % N) + N + N / 2) % N) - N / 2;
       turn += Math.round(d); cur = i;
       sec.style.setProperty('--rot', String(-turn * STEP));
@@ -161,6 +135,8 @@ const PROPS: Record<string, Prop[]> = {
       mgs.forEach((m, k) => m.classList.toggle('on', k === i));
       segs.forEach((g, k) => g.classList.toggle('on', k === i));
       sets.forEach((g, k) => g.classList.toggle('on', k === i));
+      // โหลดภาพประกอบเฉพาะชุดที่เลือก + ชุดก่อน/หลัง (ไม่โหลดทั้ง 9 ชุดทีเดียว)
+      if (loaded) loadProps(i);
       swapBg(i);
       dots.forEach((d, k) => d.classList.toggle('on', k === i));
       count.textContent = String(i + 1).padStart(2, '0');
@@ -198,7 +174,7 @@ const PROPS: Record<string, Prop[]> = {
       const big = Math.min(devicePixelRatio, 3) * box.clientWidth > 900 ? '@3x' : '';
       sec.querySelectorAll<SVGImageElement>('image[data-src]').forEach((im) => im.setAttribute('href', `/images/design/ingredients/${im.dataset.src}${big}.webp`));
       // พื้นหลังใช้รูปชุดเดียวกับวงล้อ (ได้จากแคช ไม่โหลดไฟล์เพิ่ม)
-      imgSuffix = big; loaded = true;
+      imgSuffix = big; loaded = true; loadProps(Math.max(cur, 0));
       bgSrcs.forEach((n) => { const im = new Image(); im.src = `/images/design/ingredients/${n}${big}.webp`; im.decode?.().catch(() => {}); });
       if (pendingBg >= 0) swapBg(pendingBg); else swapBg(cur);
       { const nx = bgs[front ^ 1]; nx.style.backgroundImage = `url(/images/design/ingredients/${bgSrcs[(Math.max(cur, 0) + 1) % N]}${big}.webp)`; nx.classList.add('pre'); }
@@ -210,7 +186,7 @@ const PROPS: Record<string, Prop[]> = {
 <style>
   .nine { position: relative; isolation: isolate; background: radial-gradient(120% 80% at 50% 0, #fffdf6, #f3e9cf 80%); color: #4a3a17; padding: 28px 16px 32px; overflow: hidden; }
   /* พื้นหลังเปลี่ยนตามสารที่เลือก: รูปสารนั้นขยายเต็มส่วน (รูปเล็กจึงนุ่มเหมือนเบลอเอง ไม่ต้องใช้ filter) + ชั้นครีมทับให้อ่านง่าย
-     ชั้นพื้นหลังหมุนตามวงล้อ (จุดหมุนกลางวงล้อ) และจางเปลี่ยนรูป ครั้งเดียวต่อการกด (opacity/transform บน GPU ไม่วนซ้ำ) */
+     จางเปลี่ยนรูปครั้งเดียวต่อการกด (opacity บน GPU ไม่วนซ้ำ ไม่หมุน) */
   .nbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
   /* จังหวะเดียวกันทุกชิ้น: ออกตัวนุ่ม ไหลต่อเนื่อง แล้วค่อยๆ เข้าที่ (ไม่พุ่งไปจบในเสี้ยววินาทีแรก จึงเห็นช่วงระหว่างทาง) */
   .nine { --rot: 0; --ease: cubic-bezier(.45, .05, .25, 1); --spin: 1s var(--ease); }
@@ -241,16 +217,15 @@ const PROPS: Record<string, Prop[]> = {
   .js .nlens { transform: rotate(calc(var(--rot) * -1deg)); transition: transform .7s var(--ease); }
   .nw image { transform-box: fill-box; transform-origin: center; }
   /* ฉากประกอบรอบวงล้อ: อยู่หลังวงล้อ เด้งออกจากวงล้อทีละชิ้นแบบสปริง แล้วอยู่นิ่ง · ชุดเดิมยุบกลับเข้าไป */
-  .nsym { position: absolute; }
   .nprops { display: none; }
   .js .nprops { display: block; position: absolute; inset: 0; pointer-events: none; }
   .nset { position: absolute; inset: 0; }
-  .nset > svg { position: absolute; left: var(--x); top: var(--y); width: calc(var(--w) * 1.2); height: auto; aspect-ratio: 1; overflow: visible; opacity: 0;
+  .nset > img { position: absolute; left: var(--x); top: var(--y); width: calc(var(--w) * 1.35); height: auto; aspect-ratio: 1; opacity: 0; filter: drop-shadow(0 6px 8px rgb(90 62 10 / .22));
     transform: translate(-50%, -50%) translate(var(--fx), var(--fy)) scale(.2) rotate(calc(var(--r) - 40deg));
     transition: transform .4s cubic-bezier(.5, 0, .75, 0), opacity .3s ease-in; }
-  .nset.on > svg { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r));
+  .nset.on > img { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r));
     transition: transform .75s cubic-bezier(.3, 1.5, .5, 1) calc(.15s + var(--d)), opacity .3s ease-out calc(.15s + var(--d)); }
-  @media (prefers-reduced-motion: reduce) { .nset > svg, .nset.on > svg { transform: translate(-50%, -50%) rotate(var(--r)); transition: opacity .3s; } }
+  @media (prefers-reduced-motion: reduce) { .nset > img, .nset.on > img { transform: translate(-50%, -50%) rotate(var(--r)); transition: opacity .3s; } }
   .seg .edge { fill: none; stroke: rgb(255 255 255 / .6); stroke-width: 1.5; }
   .js .seg { cursor: pointer; }
   .js .seg > g { opacity: .86; transition: opacity .25s; }
