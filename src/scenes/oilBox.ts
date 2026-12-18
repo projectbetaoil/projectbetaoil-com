@@ -21,11 +21,12 @@ export function canUseGL() {
   const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   if (n.connection?.saveData) return false;
   if ((n.deviceMemory ?? 8) < 4 || (n.hardwareConcurrency ?? 8) < 4) return false;
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+  try { const c = document.createElement('canvas').getContext('webgl2'); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; }
 }
 
 export async function createOilBox(host: HTMLElement) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.outputColorSpace = SRGBColorSpace;

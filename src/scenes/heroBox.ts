@@ -69,8 +69,16 @@ async function quiet(max = 700) {
 }
 
 /** เครื่องนี้วาด 3D ได้ไหม: ดูแค่ว่ามี WebGL2 (ทุกเบราว์เซอร์หลักตั้งแต่ปี 2021 มีหมด ทั้ง iPhone, Android, คอม) */
+// ตรวจครั้งเดียวแล้วจำไว้ และคืนตัววาดทดสอบทันที (เดิมเรียกหลายครั้ง = สร้างตัววาด 3D ทิ้งไว้หลายตัว เปลืองหน่วยความจำมือถือ)
+let webgl2: boolean | undefined;
 export function hasWebGL2() {
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+  if (webgl2 !== undefined) return webgl2;
+  try {
+    const c = document.createElement('canvas').getContext('webgl2');
+    webgl2 = !!c;
+    c?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { webgl2 = false; }
+  return webgl2;
 }
 
 export async function createHeroBox(host: HTMLElement, opts: { phone: boolean }) {
@@ -90,6 +98,7 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   backImg.catch(() => {});
   await quiet(400);
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
   let dpr = Math.min(devicePixelRatio, phone ? 2 : 1.75);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = NeutralToneMapping;   // คงสีลายพิมพ์ให้ตรงไฟล์ (ACES ทำให้เหลืองเพี้ยน)

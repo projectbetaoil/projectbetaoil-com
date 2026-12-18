@@ -163,7 +163,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
       // มือถือทั่วไป (รวม iPhone ที่ไม่บอกค่า RAM/CPU) ได้ 3D แบบลดจำนวน · เครื่อง RAM ต่ำกว่า 2 GB / ประหยัดเน็ต / ไม่มี WebGL2 ใช้ฉากสำรองต่อ
       let gl = !n.connection?.saveData && (n.deviceMemory ?? 8) >= 2;
-      try { gl = gl && !!document.createElement('canvas').getContext('webgl2'); } catch { gl = false; }
+      try { const c = gl ? document.createElement('canvas').getContext('webgl2') : null; gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { gl = false; } // คืนตัววาดทดสอบทันที
       if (!gl) return;
       try {
         // สร้างฉาก 3D (หนัก ~0.1–0.5 วิ บนมือถือ) ตอนผู้ใช้หยุดเลื่อนเท่านั้น: เดิมสร้างทันทีตอนเลื่อนผ่านฉากเรื่องเล่าด้านบน
