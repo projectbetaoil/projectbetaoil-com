@@ -15,6 +15,7 @@ import Marquee from '@/components/home/Marquee.astro';                 // 7 แ�
 import GenuineSteps from '@/components/home/GenuineSteps.astro';       // 3 ระวังสินค้าปลอม เช็กของแท้ 7 จุด
 import ProductFacts from '@/components/home/ProductFacts.astro';       // 8 มาตรฐาน + ส่วนประกอบ วิธีทาน ข้อควรระวัง
 import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ลูกโลกรีวิวทั่วไทย (ข้อมูลที่ src/data/reviewGlobe.ts)
+import HowToTake from '@/components/home/HowToTake.astro';           // 10 วันละ 1 แคปซูล ก่อนนอน + ปุ่มวิธีทาน (ตามดีไซน์ ต่อจากลูกโลกรีวิว)
 import BodyMap from '@/components/home/BodyMap.astro';                 //   (ซ่อน) ภาพร่างกาย
 import Shop from '@/components/home/Shop.astro';                       // 3 เลือกชุด ใส่ตะกร้า (ย้ายขึ้นมาจากลำดับ 10)
 import MoreProducts from '@/components/home/MoreProducts.astro';       //   (ซ่อน) สินค้าอื่น
@@ -36,6 +37,7 @@ const { t, en } = useLang(Astro);
   <ProductFacts />
   {/* ลูกโลกรีวิวเป็นเรื่องเล่าภาษาไทยของลูกค้า หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ ดู /en/reviews/ */}
   {!en && <ReviewGlobe />}
+  <HowToTake />
   <BodyMap />
   <MoreProducts />
   <Articles />

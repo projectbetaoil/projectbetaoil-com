@@ -21,7 +21,7 @@ const facts = [
   { k: t('1 กล่องทานได้', 'One box lasts'), v: t(`${PER_BOX} วัน`, `${PER_BOX} days`) },
 ];
 ---
-<section class="ht" aria-labelledby="ht-h">
+<section id="how-to" class="ht" aria-labelledby="ht-h">
   <h2 id="ht-h">{t('วิธีรับประทาน', 'How to take it')}</h2>
   <p class="ht-src">{t('ตามฉลากข้างกล่อง', 'As printed on the box')}</p>
 
@@ -62,7 +62,7 @@ const facts = [
 </section>
 
 <style>
-  .ht { margin: 0 0 clamp(56px, 8vw, 96px); }
+  .ht { margin: 0 0 clamp(56px, 8vw, 96px); scroll-margin-top: 120px; } /* ปลายทางของปุ่ม "วิธีทาน" หน้าแรก */
   .ht h2 { margin: 0; font-size: var(--size-h2); line-height: 1.25; }
   .ht-src { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
 
