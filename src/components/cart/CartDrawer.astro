@@ -8,14 +8,22 @@ import { catalog } from '@/data/catalog';
 import { product } from '@/data/site';
 import { useLang } from '@/i18n';
 const { t, en, locale } = useLang(Astro);
-const extras = catalog.flatMap((p) => p.variants.filter((v) => v.price != null).map((v) => ({ ...v, label: en ? v.labelEn : v.label, name: p.name })));
+// ชุดอื่นที่แนะนำในลิ้นชัก: บอกส่วนที่ประหยัดเทียบกับซื้อทีละ 1 กล่อง และราคาต่อกล่อง
+const extras = catalog.flatMap((p) => {
+  const one = p.variants.find((v) => v.units === 1)?.price ?? null;
+  return p.variants.filter((v) => v.price != null).map((v) => ({
+    ...v, label: en ? v.labelEn : v.label, name: p.name,
+    save: one != null && v.units > 1 ? one * v.units - v.price! : 0,
+    each: v.units > 1 ? Math.round(v.price! / v.units) : null,
+  }));
+});
 const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 ---
 <dialog class="cd" data-cart-drawer aria-labelledby="cd-h">
   <div class="cd-panel" data-cd-panel>
     <div class="cd-grab" data-cd-drag aria-hidden="true"><span></span></div>
     <header class="cd-head" data-cd-drag>
-      <h2 id="cd-h">{t('ตะกร้าสินค้า', 'Your cart')} <span class="cd-n" data-cd-n></span></h2>
+      <h2 id="cd-h"><span class="cd-hic" aria-hidden="true"><Icon name="shopping-bag" size={20} stroke={2} /></span>{t('ตะกร้าสินค้า', 'Your cart')} <span class="cd-n" data-cd-n></span></h2>
       <button type="button" class="cd-x" data-cd-close aria-label={t('ปิดตะกร้า', 'Close cart')}><Icon name="x" size={22} /></button>
     </header>
 
@@ -29,14 +37,21 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
       <ul class="cl-list" data-cd-lines></ul>
 
       <section class="cd-extra" data-cd-extra aria-labelledby="cd-x-h" hidden>
-        <h3 id="cd-x-h">{t('เพิ่มชุดอื่น', 'Add another set')}</h3>
+        <div class="cd-extra-h">
+          <h3 id="cd-x-h">{t('เพิ่มชุดอื่น', 'Add another set')}</h3>
+          <span>{t('ยิ่งซื้อชุดใหญ่ ยิ่งคุ้ม', 'Bigger sets save more')}</span>
+        </div>
         <ul>
           {extras.map((v) => (
             <li data-sku={v.sku}>
               <img src={`/images/d/${v.image}.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span class="x-name">{v.label}</span>
-              <span class="x-price">{baht(v.price!)}</span>
-              <button type="button" class="x-add" data-cd-add={v.sku} aria-label={t(`ใส่ตะกร้า ${v.name} ${v.label}`, `Add ${v.name} ${v.label} to cart`)}><Icon name="plus" size={18} stroke={2.2} /></button>
+              <span class="x-meta">
+                <b class="x-price">{baht(v.price!)}</b>
+                {v.each != null && <span class="x-each">{t(`ตกกล่องละ ${baht(v.each)}`, `${baht(v.each)}/box`)}</span>}
+              </span>
+              {v.save > 0 && <span class="x-save">{t(`ประหยัด ${baht(v.save)}`, `Save ${baht(v.save)}`)}</span>}
+              <button type="button" class="x-add" data-cd-add={v.sku} aria-label={t(`ใส่ตะกร้า ${v.name} ${v.label}`, `Add ${v.name} ${v.label} to cart`)}><Icon name="plus" size={16} stroke={2.4} /><span aria-hidden="true">{t('เพิ่ม', 'Add')}</span></button>
             </li>
           ))}
         </ul>
@@ -45,7 +60,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
     <footer class="cd-foot" data-cd-foot hidden>
       <PromoField compact />
-      <dl class="sum">
+      <dl class="sum cd-sum">
         <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-sum-sub></dd></div>
         <div class="disc" data-sum-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-sum-dcode></small></dt><dd data-sum-damt></dd></div>
         <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-sum-ship></dd></div>
@@ -90,12 +105,12 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   const sync = (detail: Record<string, unknown> = {}) => {
     const r = rows(); const n = count(); const { sub, ship, discount, total } = totals(); const pr = promo();
     renderLines(ul, r);
-    $('[data-cd-n]').textContent = n ? `(${n})` : '';
+    $('[data-cd-n]').textContent = n ? tx(`${n} ชิ้น`, `${n} ${n === 1 ? 'item' : 'items'}`) : '';
     $('[data-cd-empty]').hidden = r.length > 0;
     $('[data-cd-foot]').hidden = r.length === 0;
     const extra = $('[data-cd-extra]');
     let shown = 0;
-    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; });
+    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = shown >= (innerWidth < 720 ? 2 : 3) || r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; }); // แนะนำไม่เกิน 3 ชุด (มือถือ 2) ไม่ให้ยาวเกินจอ
     extra.hidden = r.length === 0 || shown === 0;
     $('[data-sum-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
     $('[data-sum-ship]').textContent = ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship);
@@ -202,38 +217,70 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   .cd.in::backdrop { background: rgb(28 18 10 / .45); }
   .cd-panel {
     position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column;
-    max-height: 90vh; max-height: 90dvh; background: #fff; border-radius: 22px 22px 0 0;
+    max-height: 90vh; max-height: 90dvh; background: #faf6f0; border-radius: 24px 24px 0 0;
     box-shadow: 0 -10px 40px rgb(40 24 8 / .18); transform: translate3d(0, 100%, 0);
     transition: transform .32s cubic-bezier(.2, .8, .2, 1); will-change: transform; overscroll-behavior: contain;
   }
   .cd.in .cd-panel { transform: translate3d(0, 0, 0); }
   .cd-panel.drag { transition: none; }
-  .cd-grab { display: grid; place-items: center; padding: 8px 0 0; touch-action: none; cursor: grab; }
+  .cd-grab { display: grid; place-items: center; padding: 8px 0 0; touch-action: none; cursor: grab; background: #fff; border-radius: 24px 24px 0 0; }
   .cd-grab span { width: 40px; height: 5px; border-radius: 99px; background: #e3d7c6; }
-  .cd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 10px 20px; border-bottom: 1px solid #f1e8dc; touch-action: none; }
-  .cd-head h2 { margin: 0; font-size: 20px; }
-  .cd-n { color: var(--muted); font-weight: 600; font-size: 16px; }
-  .cd-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; }
-  .cd-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 16px 12px; }
-  .cd-foot { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #f1e8dc; background: #fffdf9; display: grid; gap: 8px; }
-  .cd-go { width: 100%; gap: 8px; font-size: 18px; min-height: 52px; box-shadow: 0 6px 16px rgb(240 138 36 / .3); }
-  .cd-more { min-height: 44px; border: 0; background: none; color: var(--color-navy); font: inherit; font-weight: 600; cursor: pointer; }
-  .cd-trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+  .cd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px 12px 18px; background: #fff; box-shadow: 0 1px 0 #f1e8dc; touch-action: none; }
+  .cd-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; }
+  .cd-hic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--gradient-cream); color: var(--oil); }
+  .cd-n { padding: 2px 10px; border-radius: 99px; background: #fff1de; color: var(--oil); font-weight: 600; font-size: 13px; line-height: 1.6; }
+  .cd-n:empty { display: none; }
+  .cd-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f6f0e8; color: var(--ink); cursor: pointer; transition: background .15s ease, transform .15s ease; }
+  .cd-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 14px 16px; }
+  .cd-foot { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px rgb(60 36 12 / .07); display: grid; gap: 10px; }
+  .cd-foot .promo { margin: 0; }
+  .cd-sum { padding: 2px 0 0; }
+  .cd-sum.sum .tot { margin-top: 6px; padding-top: 10px; }
+  .cd-sum.sum .tot dd { font-size: 24px; letter-spacing: -.01em; }
+  .cd-go { width: 100%; gap: 10px; font-size: 18px; min-height: 54px; border-radius: 16px; box-shadow: 0 8px 20px rgb(240 138 36 / .32), inset 0 1px 0 rgb(255 255 255 / .35); transition: transform .15s ease, box-shadow .15s ease; }
+  .cd-go:active { transform: translateY(1px) scale(.99); }
+  .cd-more { min-height: 40px; margin-top: -4px; border: 0; background: none; color: var(--color-navy); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .cd-trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding-top: 8px; border-top: 1px solid #f4ece1; font-size: 12px; color: var(--muted); text-align: center; }
   .cd-trust svg { flex: none; color: #2e8b57; }
 
-  .cd-empty { display: grid; justify-items: center; text-align: center; padding: 36px 12px 28px; }
-  .cd-empty-ic { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--gradient-cream); color: var(--gold); margin-bottom: 12px; }
+  .cd-empty { display: grid; justify-items: center; text-align: center; padding: 44px 16px 32px; margin-top: 6px; border-radius: 20px; background: #fff; }
+  .cd-empty-ic { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--gradient-cream); color: var(--gold); margin-bottom: 14px; box-shadow: 0 0 0 8px #fcf5eb; }
   .cd-empty-h { margin: 0; font-size: 19px; font-weight: 700; }
   .cd-empty-p { margin: 4px 0 18px; color: var(--muted); font-size: 15px; }
 
-  .cd-extra { margin-top: 18px; }
-  .cd-extra h3 { margin: 0 0 8px; font-size: 15px; color: var(--muted); font-weight: 600; }
-  .cd-extra ul { list-style: none; margin: 0 -16px; padding: 2px 16px 6px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .cd-extra li { flex: 0 0 224px; scroll-snap-align: start; display: grid; grid-template-columns: 52px 1fr auto; grid-template-areas: "img name add" "img price add"; gap: 0 10px; align-items: center; padding: 8px 10px 8px 8px; border: 1px solid #f0e6d8; border-radius: 16px; background: #fff; }
-  .cd-extra img { grid-area: img; width: 52px; height: 52px; object-fit: cover; border-radius: 10px; background: linear-gradient(180deg, #faf6f1, #efdac0); }
-  .cd-extra .x-name { grid-area: name; align-self: end; font-size: 14px; line-height: 1.3; }
-  .cd-extra .x-price { grid-area: price; align-self: start; font-weight: 700; color: var(--color-price); }
-  .cd-extra .x-add { grid-area: add; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; cursor: pointer; }
+  /* รายการสินค้าในลิ้นชัก: การ์ดขาวบนพื้นครีม */
+  .cd .cl-list { display: grid; gap: 10px; }
+  .cd .cl { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-areas: "img info total" "img step del"; gap: 8px 12px; padding: 12px; border: 1px solid #f1e6d6; border-bottom: 1px solid #f1e6d6; border-radius: 18px; background: #fff; box-shadow: 0 2px 8px rgb(80 50 20 / .04); }
+  .cd .cl-img { align-self: stretch; border-radius: 14px; background: var(--gradient-cream); display: grid; place-items: center; }
+  .cd .cl-img img { width: 84px; height: 84px; object-fit: cover; }
+  .cd .cl-info { align-self: start; }
+  .cd .cl-name { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--oil); text-transform: uppercase; }
+  .cd .cl-var { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .cd .cl-unit { margin-top: 2px; }
+  .cd .cl-total { font-size: 18px; }
+  .cd .step { background: #faf4ec; border-color: transparent; }
+  .cd .step button { width: 36px; height: 36px; }
+  .cd .step output { min-width: 3ch; font-size: 16px; }
+  .cd .cl-del { width: 36px; height: 36px; min-height: 0; padding: 0; justify-content: center; border-radius: 10px; }
+  .cd .cl-del span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cd .cl.hit { animation: cd-hit 1.1s ease; }
+  @keyframes cd-hit { 0%, 30% { background: #fff4e3; border-color: #f6c98b; } 100% { background: #fff; } }
+
+  /* ชุดแนะนำ: แถวเต็มความกว้าง ไม่ล้นขอบ */
+  .cd-extra { margin-top: 20px; }
+  .cd-extra-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 4px 10px; }
+  .cd-extra h3 { margin: 0; font-size: 16px; color: var(--ink); font-weight: 700; }
+  .cd-extra-h span { font-size: 13px; color: var(--muted); }
+  .cd-extra ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .cd-extra li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "img name add" "img meta add" "img save add"; gap: 0 12px; align-items: center; padding: 10px 12px 10px 10px; border: 1px solid #f1e6d6; border-radius: 16px; background: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
+  .cd-extra img { grid-area: img; width: 56px; height: 56px; object-fit: cover; border-radius: 12px; background: var(--gradient-cream); }
+  .cd-extra .x-name { grid-area: name; font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .cd-extra .x-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; line-height: 1.4; }
+  .cd-extra .x-price { font-size: 16px; color: var(--color-price); }
+  .cd-extra .x-each { font-size: 12px; color: var(--muted); }
+  .cd-extra .x-save { grid-area: save; justify-self: start; margin-top: 3px; padding: 1px 8px; border-radius: 99px; background: #eaf7ef; color: #1f7a45; font-size: 12px; font-weight: 700; }
+  .cd-extra .x-add { grid-area: add; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 14px 0 10px; border: 1.5px solid var(--color-cart); border-radius: 99px; background: #fff; color: #c8640b; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .15s ease, color .15s ease; }
+  .cd-extra .x-add:active { background: var(--color-cart); color: #fff; }
 
   /* toast */
   .cd-toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 32px); padding: 10px 12px 10px 18px; border-radius: 14px; background: #2b1a0f; color: #fff; font-size: 15px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); transform: translate(-50%, 140%); opacity: 0; transition: transform .25s ease, opacity .25s ease; pointer-events: none; }
@@ -286,21 +333,26 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 
   /* แท็บเล็ต/คอม: ลิ้นชักเลื่อนออกจากขวา */
   @media (min-width: 720px) {
-    .cd-panel { inset: 0 0 0 auto; width: min(440px, 100%); max-height: none; height: 100%; border-radius: 22px 0 0 22px; transform: translate3d(100%, 0, 0); box-shadow: -10px 0 40px rgb(40 24 8 / .18); }
+    .cd-panel { inset: 0 0 0 auto; width: min(460px, 100%); max-height: none; height: 100%; border-radius: 24px 0 0 24px; overflow: hidden; transform: translate3d(100%, 0, 0); box-shadow: -10px 0 40px rgb(40 24 8 / .18); }
     .cd-grab { display: none; }
-    .cd-head { padding: 16px 16px 14px 24px; }
-    .cd-body { padding: 4px 24px 16px; }
-    .cd-foot { padding: 16px 24px 20px; }
-    .cd-extra ul { margin: 0 -24px; padding: 2px 24px 6px; }
+    .cd-head { padding: 18px 18px 16px 24px; }
+    .cd-body { padding: 18px 20px 20px; }
+    .cd-foot { padding: 16px 24px 20px; border-radius: 0; }
     .cd.in .cd-toast { left: auto; right: 24px; top: 84px; transform: translate(0, -20px); }
     .cd.in .cd-toast.on { transform: translate(0, 0); }
   }
   @media (hover: hover) {
     .cd-x:hover, .step button:not(:disabled):hover { background: #f1e8dc; }
+    .cd-x:hover { transform: rotate(90deg); }
     .cl-del:hover { color: var(--color-price); }
+    .cd .cl-del:hover { background: #fdeceb; }
+    .cd-extra li:hover { border-color: #f3c58f; box-shadow: 0 4px 14px rgb(240 138 36 / .1); }
+    .cd-extra .x-add:hover { background: var(--color-cart); color: #fff; }
+    .cd-go:hover { box-shadow: 0 10px 24px rgb(240 138 36 / .4), inset 0 1px 0 rgb(255 255 255 / .35); }
   }
   @media (prefers-reduced-motion: reduce) {
     .cd-panel, .cd::backdrop, .cl, .cd-toast { transition: none; }
-    .cl.hit, .hbadge.pop { animation: none; }
+    .cl.hit, .cd .cl.hit, .hbadge.pop { animation: none; }
+    .cd-x:hover { transform: none; }
   }
 </style>
