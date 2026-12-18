@@ -1,6 +1,6 @@
 ---
 // ส่วนล่างหน้าสินค้า: ส่วนผสมหลัก 4 อย่าง (ภาพใหญ่) + "ใน 1 แคปซูลมีอะไร" (แคปซูลแบ่งสัดส่วน + ซูมส่วนเล็กๆ + ชื่อเต็มตามฉลากแบบกดเปิด + แถบปิดการขาย)
-//   + วิธีทาน/เก็บรักษา + ข้อมูลตามฉลาก (อย. ขนาดบรรจุ ผู้ผลิต มาตรฐาน)
+//   + ข้อมูลตามฉลาก (วิธีทาน/เก็บรักษาย้ายไป ProductHowTo.astro ใต้ส่วนซื้อ) (อย. ขนาดบรรจุ ผู้ผลิต มาตรฐาน)
 // ข้อมูลทั้งหมดมาจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ห้ามเขียนผลต่อร่างกายในส่วนนี้
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor, ingredientsFor } from '@/i18n/data';
@@ -147,23 +147,11 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
   <p class="cap"><Icon name="info" size={16} /> {t(`ตัวเลขตามฉลากหลังกล่อง · มก. = มิลลิกรัม · 1 แคปซูลหนัก ${TOTAL} มก.`, `Figures from the back of the box · mg = milligrams · one capsule weighs ${TOTAL} mg`)}</p>
 </section>
 
-<section class="pd" aria-labelledby="pd-use">
+<section class="pd" aria-labelledby="pd-info">
   <header class="pd-head">
-    <p class="pd-eyebrow">{t('ก่อนรับประทาน', 'Before you take it')}</p>
-    <h2 id="pd-use">{t('วิธีรับประทานและการเก็บรักษา', 'How to take and store')}</h2>
+    <p class="pd-eyebrow">{t('ข้อมูลสินค้า', 'Product details')}</p>
+    <h2 id="pd-info">{t('ข้อมูลตามฉลาก', 'Label information')}</h2>
   </header>
-  <div class="care">
-    <article class="cc cc-dose">
-      <span class="ic"><Icon name="pill" size={26} /></span>
-      <div><h3>{t('วิธีรับประทาน', 'How to take')}</h3><p>{product.dosage}</p></div>
-    </article>
-    <article class="cc">
-      <span class="ic"><Icon name="sun" size={26} /></span>
-      <div><h3>{t('การเก็บรักษา', 'Storage')}</h3><p>{product.storage}</p></div>
-    </article>
-  </div>
-
-  <h3 class="lbl-h" id="pd-info">{t('ข้อมูลตามฉลาก', 'Label information')}</h3>
   <dl class="lbl">
     <div class="lbl-fda"><dt><Icon name="badge-check" size={20} />{t('เลขสารบบอาหาร (อย.)', 'Thai FDA food registration no.')}</dt><dd class="num">{product.fdaNumber} <a class="lnk" href="/certifications/">{t('ดูใบอนุญาต', 'See licenses')} <Icon name="arrow-right" size={14} /></a></dd></div>
     <div><dt><Icon name="package" size={20} />{t('ขนาดบรรจุ', 'Pack size')}</dt><dd>{product.packSize}</dd></div>
@@ -279,16 +267,6 @@ const keys = ['canola-oil', 'olive-oil', 'rice-bran-oil', 'rice-extract'].map((s
   @media (max-width: 559px) { .close-buy, .pd-btn { width: 100%; } }
   .cap { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
   .cap :global(svg) { flex: none; margin-top: 3px; }
-
-  /* วิธีทาน */
-  .care { display: grid; gap: 12px; grid-template-columns: 1fr; }
-  @media (min-width: 720px) { .care { grid-template-columns: 1fr 1fr; } }
-  .cc { display: flex; gap: 16px; align-items: flex-start; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
-  .cc .ic { flex: none; width: 52px; height: 52px; border-radius: 16px; }
-  .cc h3 { margin: 0 0 4px; font-size: 19px; }
-  .cc p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
-  .cc-dose { background: linear-gradient(160deg, #fff7e8, #f4dfb7); border-color: #ecd3a3; }
-  .cc-dose p { font-weight: 600; }
 
   /* ข้อมูลตามฉลาก */
   .lbl-h { margin: 28px 0 10px; font-size: 19px; }

@@ -1,0 +1,127 @@
+---
+// วิธีรับประทาน (อยู่ใต้ส่วนซื้อของหน้าสินค้า ให้ลูกค้าเห็นเร็ว): 3 ขั้นแบบภาพใหญ่ + "แต่ละชุดทานได้กี่วัน" + การเก็บรักษาและข้อควรระวัง
+// ⚠ ข้อความวิธีทาน/เก็บ/คำเตือน ใช้ตามฉลากเท่านั้น (product.dosage, product.storage, product.warnings) ห้ามเพิ่มผลต่อร่างกาย
+//   จำนวนวัน = จำนวนแคปซูล ÷ 1 แคปซูลต่อวัน (คิดจากฉลาก: กล่องละ 10 แคปซูล วันละ 1 แคปซูล)
+import Icon from '@/components/ui/Icon.astro';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { product } = siteFor(lang);
+const PER_BOX = 10;
+const packs = product.packs.filter((p) => p.price != null); // ลำดับเดียวกับการ์ดเลือกชุดใน ProductHero
+const months = (d: number) => (d >= 60 ? t(`ราว ${Math.round(d / 30)} เดือน`, `about ${Math.round(d / 30)} months`) : '');
+// คำเตือนบนฉลากที่เกี่ยวกับ "ใครไม่ควรทาน" (ข้อ 3) + คำแนะนำร้าน (ข้อ 4)
+const cautions = product.warnings.slice(2);
+---
+<section class="ht" aria-labelledby="ht-h">
+  <header class="ht-head">
+    <p class="ht-eye">{t('ซื้อแล้วทานยังไง', 'How do I take it?')}</p>
+    <h2 id="ht-h">{t('วิธีรับประทาน', 'How to take')}</h2>
+    <p class="ht-label"><Icon name="file-text" size={16} /> {t('ตามฉลาก:', 'Label says:')} <b>{product.dosage}</b></p>
+  </header>
+
+  <ol class="ht-steps">
+    <li class="st st-1">
+      <span class="st-n" aria-hidden="true">1</span>
+      <picture class="st-pic">
+        <source type="image/avif" srcset="/images/product/softgel-480.avif" />
+        <img src="/images/product/softgel-480.webp" alt="" width="480" height="480" loading="lazy" decoding="async" />
+      </picture>
+      <h3>{t('วันละ 1 แคปซูล', '1 capsule a day')}</h3>
+      <p>{t('แคปซูลละ 800 มก.', '800 mg per capsule')}</p>
+    </li>
+    <li class="st st-2">
+      <span class="st-n" aria-hidden="true">2</span>
+      <span class="st-ic"><Icon name="glass-water" size={46} stroke={1.6} /></span>
+      <h3>{t('ดื่มน้ำตามมากๆ', 'Drink plenty of water')}</h3>
+      <p>{t('ทานพร้อมน้ำเปล่า ดื่มตามให้มากๆ', 'Take it with plenty of water')}</p>
+    </li>
+    <li class="st st-3">
+      <span class="st-n" aria-hidden="true">3</span>
+      <span class="st-ic"><Icon name="calendar-check" size={46} stroke={1.6} /></span>
+      <h3>{t(`1 กล่อง ทานได้ ${PER_BOX}\u00a0วัน`, `1 box lasts ${PER_BOX} days`)}</h3>
+      <p>{t(`กล่องละ ${PER_BOX} แคปซูล ทานต่อเนื่องทุกวัน`, `${PER_BOX} capsules a box, one each day`)}</p>
+    </li>
+  </ol>
+
+  <div class="ht-days">
+    <h3>{t('แต่ละชุดทานได้กี่วัน', 'How long each set lasts')}</h3>
+    <ul>
+      {packs.map((p, i) => { const d = p.boxes * PER_BOX; return (
+        <li><a href="#buy" data-goto-buy={String(i)} aria-label={t(`เลือกชุด ${p.boxes} กล่อง ทานได้ ${d} วัน`, `Choose ${p.boxes} boxes, lasts ${d} days`)}>
+          <span class="dy-b">{t(`${p.boxes} กล่อง`, `${p.boxes} ${p.boxes === 1 ? 'box' : 'boxes'}`)}</span>
+          <b class="dy-d">{d}<small>{t(' วัน', ' days')}</small></b>
+          {months(d) && <span class="dy-m">{months(d)}</span>}
+        </a></li>
+      ); })}
+    </ul>
+    <p class="ht-note">{t('กดชุดที่ต้องการเพื่อเลือกและสั่งซื้อได้เลย', 'Tap a set to choose it and order')}</p>
+  </div>
+
+  <div class="ht-care">
+    <article>
+      <span class="ci"><Icon name="sun" size={22} /></span>
+      <div><h3>{t('การเก็บรักษา', 'Storage')}</h3><p>{product.storage}</p></div>
+    </article>
+    <article class="warn">
+      <span class="ci"><Icon name="triangle-alert" size={22} /></span>
+      <div><h3>{t('ข้อควรระวัง', 'Cautions')}</h3><ul>{cautions.map((w) => <li>{w}</li>)}</ul></div>
+    </article>
+  </div>
+</section>
+
+<style>
+  .ht { margin: 0 0 clamp(48px, 7vw, 80px); padding: clamp(22px, 4vw, 40px); border-radius: 28px; background: linear-gradient(170deg, #fffaf0, #f6ead0); border: 1px solid #efdcb4; }
+  .ht-head { text-align: center; margin-bottom: 22px; }
+  .ht-eye { margin: 0 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--oil); }
+  .ht-head h2 { margin: 0 0 10px; font-size: var(--size-h2); line-height: 1.2; }
+  .ht-label { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 0; padding: 8px 14px; border-radius: 999px; background: #fff; font-size: 15px; color: var(--muted); box-shadow: 0 2px 10px rgb(120 80 20 / .08); }
+  .ht-label b { color: var(--ink); font-weight: 600; }
+  .ht-label :global(svg) { color: var(--oil); }
+
+  /* 3 ขั้น: มือถือเป็นแถวแนวนอนต่อกัน (ภาพซ้าย ข้อความขวา) คอมเป็น 3 คอลัมน์ */
+  .ht-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
+  .st { position: relative; display: grid; grid-template-columns: 84px 1fr; grid-template-areas: "v h" "v p"; align-content: center; column-gap: 16px; padding: 16px 18px 16px 16px; border-radius: 22px; background: #fff; box-shadow: 0 6px 20px rgb(120 80 20 / .08); }
+  .st-pic, .st-ic { grid-area: v; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff8e6, #f3dfb3); color: var(--oil); }
+  .st-pic img { width: 74px; height: 74px; object-fit: contain; }
+  .st-n { position: absolute; left: 10px; top: 10px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background: var(--ink); color: #fff; z-index: 1; }
+  .st h3 { grid-area: h; align-self: end; margin: 0; font-size: 19px; line-height: 1.3; }
+  .st p { grid-area: p; align-self: start; margin: 2px 0 0; font-size: 15.5px; color: var(--muted); line-height: 1.5; }
+  @media (min-width: 760px) {
+    .ht-steps { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .st { grid-template-columns: 1fr; grid-template-areas: "v" "h" "p"; justify-items: center; text-align: center; padding: 26px 20px 24px; }
+    .st-pic, .st-ic { width: 120px; height: 120px; margin-bottom: 14px; }
+    .st-pic img { width: 104px; height: 104px; }
+    .st-n { left: 16px; top: 16px; width: 32px; height: 32px; }
+  }
+
+  /* แต่ละชุดทานได้กี่วัน */
+  .ht-days { margin-top: 22px; }
+  .ht-days h3 { margin: 0 0 10px; font-size: 18px; }
+  .ht-days ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  /* มือถือ 5 ชุด: แถวบน 3 แถวล่าง 2 เต็มความกว้าง */
+  @media (max-width: 559px) {
+    .ht-days ul { grid-template-columns: repeat(6, 1fr); }
+    .ht-days li { grid-column: span 2; }
+    .ht-days li:nth-last-child(2):nth-child(3n+1), .ht-days li:nth-last-child(1):nth-child(3n+2) { grid-column: span 3; }
+  }
+  @media (min-width: 760px) { .st h3 { font-size: 21px; } }
+  .ht-days a { display: grid; justify-items: center; gap: 0; min-height: var(--tap-min); padding: 12px 6px; border-radius: 16px; background: #fff; border: 1.5px solid transparent; color: var(--ink); text-decoration: none; text-align: center; transition: border-color .2s, transform .2s; }
+  .ht-days a:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .ht-days a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dy-b { font-size: 14px; color: var(--muted); }
+  .dy-d { font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .dy-d small { font-size: 14px; font-weight: 600; }
+  .dy-m { font-size: 12.5px; color: var(--oil); font-weight: 600; }
+  .ht-note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); text-align: center; }
+
+  /* เก็บรักษา + ข้อควรระวัง */
+  .ht-care { display: grid; gap: 12px; margin-top: 22px; }
+  @media (min-width: 760px) { .ht-care { grid-template-columns: 1fr 1fr; } }
+  .ht-care article { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 18px; background: rgb(255 255 255 / .7); }
+  .ci { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: var(--oil); }
+  .warn .ci { color: #b4531a; }
+  .ht-care h3 { margin: 0 0 2px; font-size: 17px; }
+  .ht-care p, .ht-care ul { margin: 0; font-size: 15.5px; line-height: 1.6; }
+  .ht-care ul { padding-left: 18px; }
+</style>

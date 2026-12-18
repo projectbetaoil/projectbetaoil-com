@@ -1,7 +1,7 @@
 // สร้าง src/lib/icons.ts จากไอคอน Lucide (license ISC, https://lucide.dev) เฉพาะตัวที่เว็บใช้
 // เพิ่มไอคอน: ใส่ชื่อในรายการ NAMES (ดูชื่อได้ที่ lucide.dev หรือ 21st.dev/community/icons ตระกูล Lucide) แล้วรัน npm run icons
 import { readFileSync, writeFileSync } from 'node:fs';
-const NAMES = ['shopping-bag', 'trash-2', 'minus', 'plus', 'x', 'arrow-right', 'shield-check', 'truck', 'qr-code', 'credit-card', 'box', 'check', 'message-circle', 'badge-check', 'package', 'file-text', 'store', 'pill', 'sun', 'factory', 'droplets', 'wheat', 'flask-conical', 'leaf', 'award', 'info', 'chevron-down', 'ticket-percent', 'chevron-left', 'chevron-right', 'rotate-3d', 'hand-coins', 'map-pin', 'clipboard-list', 'calendar-check', 'undo-2', 'sparkles', 'circle-help', 'languages', 'phone', 'mail', 'arrow-up'];
+const NAMES = ['shopping-bag', 'trash-2', 'minus', 'plus', 'x', 'arrow-right', 'shield-check', 'truck', 'qr-code', 'credit-card', 'box', 'check', 'message-circle', 'badge-check', 'package', 'file-text', 'store', 'pill', 'sun', 'factory', 'droplets', 'wheat', 'flask-conical', 'leaf', 'award', 'info', 'chevron-down', 'ticket-percent', 'chevron-left', 'chevron-right', 'rotate-3d', 'hand-coins', 'map-pin', 'clipboard-list', 'calendar-check', 'undo-2', 'sparkles', 'circle-help', 'languages', 'phone', 'mail', 'arrow-up', 'glass-water', 'triangle-alert', 'baby'];
 const out = {};
 for (const n of NAMES) {
   const svg = readFileSync(new URL(`../node_modules/lucide-static/icons/${n}.svg`, import.meta.url), 'utf8');
