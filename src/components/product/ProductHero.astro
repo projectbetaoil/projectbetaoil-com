@@ -32,7 +32,9 @@ const shot = (name: string) => ({
   src: `/images/product/${name}-hero-800.webp`,
 });
 const SIZES = '(min-width: 960px) 560px, 100vw';
-const boxShot = (n: number) => `box-${Math.min(n, 3)}`;
+// ภาพชุด: 1 กล่อง = box-1, ชุดอื่นเรนเดอร์กล่องจริงตามจำนวน (pack-4/8/15/24) ให้นับได้ · ไม่มีภาพตรงจำนวน ใช้ box-3
+const packShots = [1, 4, 8, 15, 24];
+const boxShot = (n: number) => (n === 1 ? 'box-1' : packShots.includes(n) ? `pack-${n}` : 'box-3');
 const views = [
   { id: 'pouch', label: t('ซอง', 'pouch'), alt: en ? 'BetaOil pouch of 10 capsules' : models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
   { id: 'blister', label: t('แผง', 'blister'), alt: en ? 'BetaOil blister of 10 softgels' : models.find((m) => m.id === 'blister')?.alt ?? 'แผง BetaOil' },
@@ -52,10 +54,10 @@ const facts = [
         <div class="ph-track" data-track tabindex="0" aria-roledescription={t('แกลเลอรี', 'gallery')} aria-label={t('ภาพสินค้า ปัดซ้ายขวาเพื่อดูภาพถัดไป', 'Product photos. Swipe left or right for the next photo')}>
           <figure class="ph-slide" data-slide aria-label={t('ชุดที่เลือก', 'Selected set')}>
             {packs.map((p, i) => { const sh = shot(boxShot(p.boxes)); return (
-              <div class="ph-stack" data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
+              <div class:list={['ph-stack', p.boxes > 1 && 'ph-stack--n']} data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
                 <picture>
                   <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
-                  <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`)} width="1000" height="1000" decoding="async"
+                  <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width="1000" height="1000" decoding="async"
                     loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
                 </picture>
                 {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{boxesT(p.boxes)}</b>}
@@ -459,6 +461,8 @@ const facts = [
     .ph-gal { border-radius: 26px; overflow: hidden; background: radial-gradient(80% 80% at 50% 40%, #fffdf8, #f3e7d0); }
     .ph-slide { max-height: min(58cqw, 230px); }
     .ph-slide:first-child img, .ph-slide:nth-child(2) img { object-fit: cover; object-position: 50% 86%; }
+    /* ชุดหลายกล่อง: ย่อให้เห็นครบทุกกล่อง และยกขึ้นให้พ้นปุ่ม 3D กับรูปย่อด้านล่าง (ภาพพื้นโปร่งใส) */
+    .ph-slide:first-child .ph-stack--n img { object-fit: contain; transform: translateY(-26%) scale(1.28); }
     /* รูปย่อวางมุมล่างขวาของภาพ ปุ่ม 3D มุมล่างซ้าย */
     .ph-dots { position: absolute; right: 10px; bottom: 10px; gap: 6px; padding: 0; }
     .ph-dots button { width: 40px; height: 40px; padding: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .1); overflow: hidden; border: 1.5px solid transparent; }
@@ -485,7 +489,7 @@ const facts = [
     .ph-pack { flex: none; width: 104px; display: grid; grid-template-columns: 1fr; grid-template-areas: 'i' 'n' 'p' 's'; justify-items: start; align-content: start; row-gap: 0; min-height: 0; padding: 8px 10px 10px; border: 1.5px solid transparent; border-radius: 18px; background: #fff; scroll-snap-align: start; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -8px rgb(0 0 0 / .14); }
     .ph-pack[aria-checked='true'] { border-color: #1d1611; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 20px -8px rgb(0 0 0 / .22); }
     .ph-pack .pk-r { display: none; }
-    .pk-img { grid-area: i; display: block; justify-self: stretch; width: 100%; height: 46px; object-fit: cover; object-position: 50% 92%; border-radius: 10px; }
+    .pk-img { grid-area: i; display: block; justify-self: stretch; width: 100%; height: 46px; object-fit: cover; object-position: 50% 85%; border-radius: 10px; }
     .pk-n { grid-area: n; margin-top: 4px; }
     .pk-n b { font-size: 15px; font-weight: 600; }
     .pk-n small { display: none; }

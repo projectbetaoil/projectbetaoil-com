@@ -30,6 +30,18 @@ def compose(name, scale=1.0, back=True, gels=True, lift=0, gel_at=((640, 830, -1
         for x, y, r, w in gel_at:
             g = rot(fit(GEL, w), r); put(shadow(g), x - 40, y - 40); put(g, x, y)
     return c
+# ชุดหลายกล่อง (4/8/15/24) จาก render.cjs '["box4","box8","box15","box24"]' (ไฟล์ /tmp/product-shots/raw-boxN.png)
+# วางให้เต็มกรอบ นับจำนวนกล่องได้ชัด ไม่ใส่ส่วนผสมด้านหลัง มีเม็ดซอฟต์เจลด้านหน้า 2 เม็ด
+RAW = os.environ.get('OUT', '/tmp/product-shots')
+def pack(n):
+    im = Image.open(os.path.join(RAW, f'raw-box{n}.png')).convert('RGBA')
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 6 else 0).getbbox())
+    # สูงไม่เกิน 56% ภาพครอปบนมือถือยังเห็นครบทุกกล่อง
+    k = min(940 / im.width, 560 / im.height); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    c = Image.new('RGBA', (1000, 1000), (0, 0, 0, 0)); c.alpha_composite(im, ((1000 - im.width) // 2 + 10, 900 - im.height))
+    for x, y, r, w in ((690, 850, -14, 130), (810, 830, 20, 105)):
+        g = rot(fit(GEL, w), r); c.alpha_composite(shadow(g), (x - 40, y - 40)); c.alpha_composite(g, (x, y))
+    return c
 shots = {
     'box-1': compose('box-1'),
     'box-2': compose('box-2', 1.06, lift=40),
@@ -38,6 +50,8 @@ shots = {
     'blister': compose('blister', 1.0, back=False, gels=False),
     'softgel': compose('softgel', .78, back=False, gels=False, splash=True),
 }
+for n in (4, 8, 15, 24):
+    if os.path.exists(os.path.join(RAW, f'raw-box{n}.png')): shots[f'pack-{n}'] = pack(n)
 import sys
 for n, c in shots.items():
     if len(sys.argv) > 1 and n not in sys.argv[1:]: continue
