@@ -1,81 +1,163 @@
 ---
-// ปุ่มปรึกษาแบบกลม (ไอคอนแชต) มุมขวาล่าง: ไม่โหลดอะไรเลยตอนเปิดหน้า (ไม่กระทบคะแนนความเร็ว)
-// ตั้งค่าที่ src/data/site.ts → chat
-// - ยังไม่มีแชตบอต (scriptUrl = null): ปุ่มพาไป LINE และซ่อนตัวเองเมื่อแถบซื้อล่างจอโผล่ (แถบนั้นมีปุ่ม "ทัก LINE" อยู่แล้ว)
-// - มีแชตบอตแล้ว: ปุ่มเดิมนี้โหลดวิดเจ็ตแชตเมื่อกด และยกตัวขึ้นอยู่เหนือแถบซื้อแทนการซ่อน
-// ป้ายข้อความ (chat.label) โผล่ข้างปุ่มครั้งแรกที่เข้าเว็บไม่กี่วินาที แล้วหุบเหลือแค่ไอคอน
+// จุดเข้าแชตลอยมุมขวาล่าง (ตั้งค่าที่ src/data/site.ts → chat · ตัวเปิดแชตอยู่ที่ src/lib/chat.ts)
+// ไม่โหลดอะไรเลยตอนเปิดหน้า (ไม่กระทบคะแนนความเร็ว) วิดเจ็ตแชตโหลดตอนกดครั้งแรก
+// 1) ปุ่มแคปซูลสีดำ: รูปผู้ช่วย + จุดเขียว "ออนไลน์" + ป้าย · เลื่อนลงหดเหลือวงกลม เลื่อนขึ้น/ชี้เมาส์กางออก
+// 2) การ์ดทักทาย + ปุ่มคำถามสำเร็จรูป: เด้งครั้งเดียวต่อการเข้าเว็บ หุบเองแล้วเหลือจุดแดงบนปุ่ม
+// ตอนแถบซื้อล่างจอโผล่ ปุ่มลอยหลบไป (ปุ่มซ้ายของแถบซื้อเป็นจุดเข้าแชตแทน) จะได้มีจุดแชตจุดเดียวเสมอ
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
-const { chat, brand } = siteFor(useLang(Astro).lang);
+const { t, lang } = useLang(Astro);
+const { chat, brand } = siteFor(lang);
 const bot = !!chat.scriptUrl;
+const status = bot ? chat.status : chat.statusLine;
+const greet = bot ? chat.greet : chat.greetLine;
 ---
-<div class="chat-fab" data-chat-fab data-mode={bot ? 'bot' : 'line'}>
-  <span class="chat-tip" aria-hidden="true">{chat.label}</span>
+<div class="chat-fab" data-chat-fab data-mode={bot ? 'bot' : 'line'} data-greet-after={chat.greetAfter}>
+  <section class="chat-card" data-chat-card aria-label={chat.name} hidden>
+    <button type="button" class="cc-x" data-chat-dismiss aria-label={t('ปิด', 'Close')}><Icon name="x" size={18} /></button>
+    <div class="cc-head">
+      <span class="ava" aria-hidden="true"><Icon name="sparkles" size={20} /></span>
+      <p><b>{chat.name}</b><span><i class="dot"></i>{status}</span></p>
+    </div>
+    <p class="cc-msg">{greet}</p>
+    <div class="cc-chips">
+      {chat.chips.map((q) => <button type="button" data-chat-open data-q={q} data-where="greet_chip">{q}</button>)}
+    </div>
+    {bot && <a class="cc-line" href={brand.line.url} rel="noopener" data-track-line="greet_card">{chat.lineHandoff} <b>{brand.line.id}</b></a>}
+  </section>
   {bot
-    ? <button type="button" class="chat-btn" aria-label={chat.label} data-chat data-src={chat.scriptUrl} data-attrs={JSON.stringify(chat.attrs)} data-load={chat.load}><Icon name="message-circle" size={26} /></button>
-    : <a class="chat-btn" href={brand.line.url} rel="noopener" aria-label={chat.label} data-track-line="chat_button"><Icon name="message-circle" size={26} /></a>}
+    ? <button type="button" class="chat-btn" aria-label={chat.label} data-chat-open data-where="chat_button" data-chat-anchor>
+        <span class="ava" aria-hidden="true"><Icon name="sparkles" size={22} /><i class="dot"></i></span><span class="lbl">{chat.label}</span>
+      </button>
+    : <a class="chat-btn" href={brand.line.url} rel="noopener" aria-label={chat.label} data-track-line="chat_button" data-chat-anchor>
+        <span class="ava" aria-hidden="true"><Icon name="message-circle" size={22} /><i class="dot"></i></span><span class="lbl">{chat.label}</span>
+      </a>}
 </div>
 <script>
+  import { initChat } from '@/lib/chat';
+  import { track } from '@/lib/track';
+  initChat();
   const fab = document.querySelector<HTMLElement>('[data-chat-fab]');
-  const btn = document.querySelector<HTMLButtonElement>('[data-chat]');
-  if (btn) {
-    let loaded = false;
-    const load = () => {
-      if (loaded) return; loaded = true;
-      const s = document.createElement('script');
-      s.src = btn.dataset.src!; s.async = true;
-      Object.entries(JSON.parse(btn.dataset.attrs || '{}') as Record<string, string>).forEach(([k, v]) => s.setAttribute(k, v));
-      s.onload = () => fab?.remove(); // วิดเจ็ตจริงมีปุ่มของมันเอง
-      document.body.append(s);
+  const card = fab?.querySelector<HTMLElement>('[data-chat-card]');
+  if (fab && card) {
+    const root = document.documentElement;
+    // ปุ่มกาง/หด: กางตอนอยู่บนสุดหรือเลื่อนขึ้น หดตอนเลื่อนลง
+    let lastY = scrollY, ticking = false;
+    const onScroll = () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        const y = scrollY, dy = y - lastY;
+        if (y < 120 || dy < -24) fab.classList.remove('mini');
+        else if (dy > 24) fab.classList.add('mini');
+        if (Math.abs(dy) > 24) lastY = y;
+        ticking = false;
+      });
     };
-    btn.addEventListener('click', load);
-    if (btn.dataset.load === 'interaction') {
-      const later = () => ('requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 4000 }) : setTimeout(load, 2000));
-      ['scroll', 'pointerdown', 'keydown'].forEach((e) => addEventListener(e, later, { once: true, passive: true }));
+    addEventListener('scroll', onScroll, { passive: true });
+
+    // จุดแดงบนปุ่มแชตที่ลูกค้ามองเห็นอยู่ (ปุ่มลอย หรือปุ่มบนแถบซื้อ)
+    const badge = (on: boolean) => document.querySelectorAll('[data-chat-anchor]').forEach((a) => a.classList.toggle('unread', on));
+
+    // การ์ดทักทาย: ครั้งเดียวต่อการเข้าเว็บ · กดปิดแล้วเว้น 3 วัน
+    const SEEN = 'chat-greet-seen', SNOOZE = 'chat-greet-snooze';
+    const after = Number(fab.dataset.greetAfter || 0);
+    let skip = after <= 0;
+    try { skip ||= sessionStorage.getItem(SEEN) === '1' || Date.now() < Number(localStorage.getItem(SNOOZE) || 0); } catch { skip = true; }
+    let hideT = 0;
+    const hide = () => { card.classList.remove('on'); clearTimeout(hideT); setTimeout(() => { if (!card.classList.contains('on')) card.hidden = true; }, 250); };
+    const blocked = () => root.classList.contains('consent-open') || document.body.classList.contains('order-on') || !!document.querySelector('.cd.open, dialog[open]')
+      || (getComputedStyle(fab).visibility === 'hidden' && !document.body.classList.contains('bar-on'));
+    const show = () => {
+      if (blocked()) { setTimeout(show, 2500); return; }
+      try { sessionStorage.setItem(SEEN, '1'); } catch { /* ไม่เป็นไร */ }
+      card.hidden = false;
+      requestAnimationFrame(() => card.classList.add('on'));
+      fab.classList.remove('mini');
+      fab.classList.add('ping');
+      track('chat_greet_shown', { location: document.body.classList.contains('bar-on') ? 'buybar' : 'chat_button' });
+      hideT = window.setTimeout(() => { hide(); badge(true); }, 15000);
+    };
+    if (!skip) {
+      let fired = false;
+      const go = () => { if (fired) return; fired = true; removeEventListener('scroll', deep); show(); };
+      const deep = () => { if (performance.now() > 4000 && scrollY > (document.body.scrollHeight - innerHeight) * 0.33) go(); };
+      setTimeout(go, after * 1000);
+      addEventListener('scroll', deep, { passive: true });
     }
-  }
-  // ป้ายข้อความครั้งแรก: โชว์ 4 วินาทีตอนปุ่มมองเห็นได้ (ไม่มีแบนเนอร์คุกกี้บังอยู่) แล้วจำไว้ว่าเห็นแล้ว
-  if (fab) {
-    const KEY = 'chat-tip-seen';
-    let seen = true;
-    try { seen = localStorage.getItem(KEY) === '1'; } catch { /* โหมดส่วนตัว: ไม่โชว์ */ }
-    if (!seen) {
-      const visible = () => !document.documentElement.classList.contains('consent-open') && getComputedStyle(fab).visibility !== 'hidden';
-      const tryShow = () => {
-        if (!fab.isConnected) return;
-        if (!visible()) { setTimeout(tryShow, 1500); return; }
-        fab.classList.add('tip-on');
-        try { localStorage.setItem(KEY, '1'); } catch { /* ไม่เป็นไร */ }
-        setTimeout(() => fab.classList.remove('tip-on'), 4000);
-      };
-      setTimeout(tryShow, 1200);
-    }
+    fab.querySelector('[data-chat-dismiss]')?.addEventListener('click', () => {
+      hide(); badge(false);
+      try { localStorage.setItem(SNOOZE, String(Date.now() + 3 * 864e5)); } catch { /* ไม่เป็นไร */ }
+    });
+    // เปิดแชตจากจุดไหนก็ได้: ซ่อนการ์ด ลบจุดแดง
+    document.addEventListener('chat:opened', () => { hide(); badge(false); });
+    // ปุ่ม LINE (ยังไม่มีบอต) เป็นลิงก์ธรรมดา: กดแล้วก็ลบจุดแดงด้วย
+    document.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-chat-anchor]')) { hide(); badge(false); } });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && card.classList.contains('on')) hide(); });
   }
 </script>
 <style>
-  .chat-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 21; display: flex; align-items: center; gap: 10px; pointer-events: none; transition: opacity .2s ease, transform .25s ease, visibility 0s linear 0s; }
-  .chat-btn { pointer-events: auto; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(135deg, #a8742a, #d6a85a); color: #fff; box-shadow: 0 4px 14px rgb(120 80 20 / .35); cursor: pointer; text-decoration: none; }
-  .chat-btn :global(svg) { display: block; }
+  .chat-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 21; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; transition: opacity .2s ease, transform .25s ease, visibility 0s linear 0s; }
+
+  /* ปุ่มแคปซูล: พื้นดำ ตัดกับหน้าเว็บโทนครีม/ทองทุกส่วน · หดเหลือวงกลมตอนเลื่อนลง */
+  .chat-btn { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 10px; height: 56px; max-width: 320px; padding: 0 20px 0 6px; border: 0; border-radius: var(--radius-pill); background: #1d1d1d; color: #fff; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 20px rgb(29 29 29 / .28), 0 0 0 1px rgb(197 160 89 / .35); cursor: pointer; text-decoration: none; overflow: hidden; transition: max-width .3s ease, padding .3s ease, transform .15s ease; }
   .chat-btn:active { transform: scale(.96); }
-  /* ป้ายข้อความข้างปุ่ม: ซ่อนไว้ โผล่ตอนเข้าเว็บครั้งแรก หรือเอาเมาส์ชี้/โฟกัสด้วยคีย์บอร์ด */
-  .chat-tip { order: -1; padding: 8px 14px; border-radius: var(--radius-pill); background: #fff; color: var(--color-ink); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgb(29 29 29 / .14); opacity: 0; transform: translateX(8px); transition: opacity .2s ease, transform .2s ease; }
-  .chat-fab.tip-on .chat-tip, .chat-fab:has(.chat-btn:focus-visible) .chat-tip { opacity: 1; transform: none; }
-  @media (hover: hover) { .chat-fab:has(.chat-btn:hover) .chat-tip { opacity: 1; transform: none; } }
+  .ava { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #a8742a, #e3c88e); color: #fff; }
+  .ava :global(svg) { display: block; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px #1d1d1d; }
+  .ava .dot { position: absolute; right: 0; bottom: 1px; }
+  .lbl { transition: opacity .2s ease; }
+  .chat-fab.mini .chat-btn { max-width: 56px; padding-right: 6px; }
+  .chat-fab.mini .lbl { opacity: 0; }
+  @media (hover: hover) { .chat-fab.mini .chat-btn:hover { max-width: 320px; padding-right: 20px; } .chat-fab.mini .chat-btn:hover .lbl { opacity: 1; } }
+  .chat-fab.mini .chat-btn:focus-visible { max-width: 320px; padding-right: 20px; }
+  .chat-fab.mini .chat-btn:focus-visible .lbl { opacity: 1; }
+  /* แหวนกระเพื่อม 2 ครั้งตอนการ์ดทักทายเด้ง */
+  .chat-fab.ping .ava::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #e3c88e; animation: chat-ping 1.4s ease-out 2; opacity: 0; }
+  @keyframes chat-ping { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+
+  /* จุดแดง "มีข้อความ" (ใช้ร่วมกับปุ่มบนแถบซื้อ) */
+  :global([data-chat-anchor].unread) { position: relative; }
+  :global([data-chat-anchor].unread)::after { content: ''; position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px #fff; }
+  .chat-btn.unread::after { top: 4px; right: auto; left: 40px; }
+
+  /* การ์ดทักทาย */
+  .chat-card { pointer-events: auto; position: relative; width: min(330px, calc(100vw - 32px)); padding: 14px 14px 12px; border-radius: 20px 20px 6px 20px; background: #fff; color: var(--color-ink); box-shadow: 0 12px 40px rgb(29 29 29 / .18), 0 0 0 1px rgb(29 29 29 / .06); opacity: 0; transform: translateY(10px) scale(.98); transform-origin: bottom right; transition: opacity .25s ease, transform .25s ease; }
+  .chat-card.on { opacity: 1; transform: none; }
+  .cc-x { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-muted, #6b665d); cursor: pointer; }
+  .cc-x:hover { background: var(--color-cream); }
+  .cc-head { display: flex; align-items: center; gap: 10px; padding-right: 32px; }
+  .cc-head .ava { width: 40px; height: 40px; }
+  .cc-head p { margin: 0; display: grid; line-height: 1.3; }
+  .cc-head b { font-size: 15px; }
+  .cc-head p span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #4a4741; }
+  .cc-head .dot { width: 8px; height: 8px; box-shadow: none; }
+  .cc-msg { margin: 10px 0; font-size: 14.5px; line-height: 1.5; }
+  .cc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cc-chips button { min-height: 38px; padding: 0 12px; border: 1px solid #e3c88e; border-radius: var(--radius-pill); background: var(--color-cream); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .cc-chips button:hover { background: #f1e6cc; }
+  .cc-line { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 8px; font-size: 13.5px; color: #4a4741; text-decoration: underline; text-underline-offset: 3px; }
+  .cc-line b { color: #06a046; }
 
   /* ซ่อนแบบนุ่ม ๆ (ยังอยู่ในหน้า แต่แตะ/โฟกัสไม่ได้) */
-  .chat-fab.off, :global(html.consent-open) .chat-fab { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
+  .chat-btn { visibility: visible; }
+  .chat-fab.off, :global(html.consent-open) .chat-fab, :global(html.chat-widget-own) .chat-fab { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
 
-  /* ยังไม่มีบอต (ปุ่มพาไป LINE): ซ้ำกับปุ่ม "ทัก LINE" บนแถบซื้อ เลยไม่แสดงเมื่อแถบซื้อโผล่ */
-  :global(body:has(.buybar:not(.auto))) .chat-fab[data-mode='line'],
-  :global(body.bar-on) .chat-fab[data-mode='line'],
-  :global(body.order-on) .chat-fab[data-mode='line'] { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
-
-  /* มีบอตแล้ว: อยู่เหนือแถบซื้อแทน · มือถือระหว่างอยู่ส่วนเลือกชุด ซ่อนชั่วคราวไม่ให้บังปุ่มใส่ตะกร้า */
-  :global(body:has(.buybar:not(.auto))) .chat-fab[data-mode='bot'],
-  :global(body.bar-on) .chat-fab[data-mode='bot'] { bottom: calc(84px + env(safe-area-inset-bottom)); }
-  @media (max-width: 899px) { :global(body.order-on) .chat-fab[data-mode='bot'] { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; } }
+  /* แถบซื้อล่างจอโผล่: ปุ่มซ้ายของแถบเป็นจุดเข้าแชตแล้ว ปุ่มลอยหลบ (การ์ดทักทายยังเด้งได้ ลอยอยู่เหนือแถบ) */
+  :global(body:has(.buybar:not(.auto))) .chat-fab,
+  :global(body.bar-on) .chat-fab { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  :global(body:has(.buybar:not(.auto))) .chat-btn,
+  :global(body.bar-on) .chat-btn { visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
+  /* มือถือ: การ์ดเหนือแถบซื้อชิดซ้าย ใกล้ปุ่มแชตของแถบ */
+  @media (max-width: 899px) {
+    :global(body:has(.buybar:not(.auto))) .chat-fab,
+    :global(body.bar-on) .chat-fab { left: 16px; align-items: flex-start; }
+    :global(body:has(.buybar:not(.auto))) .chat-card,
+    :global(body.bar-on) .chat-card { border-radius: 20px 20px 20px 6px; transform-origin: bottom left; }
+    /* อยู่ส่วนเลือกชุด: ไม่บังปุ่มใส่ตะกร้า */
+    :global(body.order-on) .chat-fab { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
+  }
 
   @media (min-width: 900px) { .chat-fab { right: 24px; bottom: 24px; } }
-  @media (prefers-reduced-motion: reduce) { .chat-fab, .chat-tip, .chat-btn { transition: none !important; } .chat-btn:active { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .chat-fab, .chat-card, .chat-btn, .lbl { transition: none !important; } .chat-btn:active { transform: none; } .chat-fab.ping .ava::after { animation: none; } }
 </style>

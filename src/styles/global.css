@@ -44,6 +44,10 @@ header.site nav a[aria-current] { color: var(--color-link); font-weight: 600; }
 .btn.buy { background: var(--color-cart); color: #fff; }
 .btn.line { background: #06c755; color: #04210f; }
 .btn.ghost { border-color: currentColor; background: transparent; color: inherit; }
+/* ปุ่มแชตผู้ช่วยบนแถบซื้อ (เมื่อมีแชตบอต ดู src/data/site.ts → chat) */
+.btn.ask { gap: 8px; background: var(--color-cream); border-color: var(--color-accent); color: var(--color-ink); }
+.btn.ask svg { color: var(--color-oil); flex: none; }
+.btn.ask .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: none; }
 
 .buybar { position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .buybar .btn { flex: 1; }

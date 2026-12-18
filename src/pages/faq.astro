@@ -3,6 +3,7 @@
 import Page from '@/components/layout/Page.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import Disclaimer from '@/components/ui/Disclaimer.astro';
+import ChatAsk from '@/components/ui/ChatAsk.astro';
 import { faqFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
@@ -17,6 +18,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
       {g.items.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
     </section>
   ))}
+  <ChatAsk where="faq_page" />
   <Disclaimer />
   <JsonLd data={ld} />
 </Page>

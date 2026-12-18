@@ -11,7 +11,8 @@ export type Consent = 'granted' | 'denied' | null;
 // ชื่ออีเวนต์ที่ใช้ได้ (กันพิมพ์ผิด และกันส่ง purchase จากหน้าเว็บ)
 export type EventName =
   | 'view_item' | 'view_package_options' | 'select_item' | 'click_hero_cta' | 'click_sticky_cta'
-  | 'add_to_cart' | 'view_cart' | 'begin_checkout' | 'click_line' | 'line_order_handoff';
+  | 'add_to_cart' | 'view_cart' | 'begin_checkout' | 'click_line' | 'line_order_handoff'
+  | 'chat_open' | 'chat_greet_shown';
 
 // ฟิลด์ที่อนุญาต: ข้อมูลสินค้าและตำแหน่งปุ่มเท่านั้น
 const ALLOWED = new Set(['currency', 'value', 'items', 'location', 'pack_boxes', 'quantity', 'cart_items', 'order_ref', 'link_text']);
