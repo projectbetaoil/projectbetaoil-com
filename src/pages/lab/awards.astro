@@ -1,0 +1,19 @@
+---
+// พรีวิว 3 แบบสำหรับส่วน "รางวัลและงานวิจัย" ให้ลูกค้าเลือก (noindex ไม่อยู่ใน sitemap) 18 ธ.ค. 2569
+// เลือกแล้ว: ย้ายคอมโพเนนต์แบบที่เลือกไปวางใน src/pages/index.astro แล้วลบหน้านี้
+import Base from '@/layouts/Base.astro';
+import AwardsHall from '@/components/awards/AwardsHall.astro';
+import AwardsTimeline from '@/components/awards/AwardsTimeline.astro';
+import AwardsCarousel from '@/components/awards/AwardsCarousel.astro';
+---
+<Base title="พรีวิว: รางวัลและงานวิจัย 3 แบบ" description="ตัวเลือกดีไซน์ส่วนรางวัลและงานวิจัย" noindex hideBuyBar>
+  <p class="lab-tag" id="a">แบบ A · ห้องโชว์เหรียญ</p>
+  <AwardsHall />
+  <p class="lab-tag" id="b">แบบ B · เส้นทางจากแล็บสู่เวทีโลก</p>
+  <AwardsTimeline />
+  <p class="lab-tag" id="c">แบบ C · ตู้โชว์หมุน</p>
+  <AwardsCarousel />
+</Base>
+<style>
+  .lab-tag { margin: 0; padding: 14px 20px; background: #c5a059; color: #1d1d1d; font-weight: 800; text-align: center; letter-spacing: .04em; }
+</style>
