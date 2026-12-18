@@ -27,18 +27,18 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 // ฉากประกอบของแต่ละสาร: โมเดล 3D ที่เรนเดอร์ไว้ล่วงหน้าเป็นภาพพื้นใส (public/images/design/props/*.webp ~10–23KB/ภาพ) วางรอบวงล้อ
 // ปั้นด้วยโค้ด three.js แล้วเรนเดอร์ (design-reference/props-3d)
 // เปลี่ยนสาร = ชุดเดิมยุบกลับเข้าวงล้อ ชุดใหม่เด้งออกมาทีละชิ้น (ครั้งเดียวต่อการกด ไม่วนซ้ำ)
-// [ชิ้น, x%, y%, ขนาด% (เทียบความกว้างวงล้อ), องศา]
+// [ชิ้น, x%, y%, ขนาด% (เทียบความกว้างวงล้อ), องศา] · ซ้าย-ขวาสมมาตร และแต่ละสารใช้โมเดลของตัวเองไม่ซ้ำกัน
 type Prop = [string, number, number, number, number];
 const PROPS: Record<string, Prop[]> = {
-  'wheel-canola-oil': [['flower', -6, 18, 30, -12], ['bottle', 104, 68, 25, 6], ['flower', 100, 6, 20, 18], ['drop', 84, 101, 10, 0]],
-  'wheel-olive-oil': [['olive', -4, 18, 34, -10], ['bottle', 104, 68, 25, -4], ['leaf', 100, 4, 26, 30], ['drop', 84, 101, 10, 0]],
-  'wheel-rice-bran-oil': [['stalk', -6, 18, 28, -10], ['bottle', 104, 68, 24, 4], ['grain', 100, 8, 12, 30], ['drop', 84, 101, 10, 0]],
-  'wheel-rice-extract': [['stalkd', 103, 16, 28, 12], ['graind', -5, 16, 13, -30], ['mol', 14, 102, 17, 0], ['graind', 100, 74, 10, 50]],
-  'wheel-vitamin-c': [['powder', -6, 18, 32, 0], ['vcmol', 104, 66, 24, 0], ['vcmol', 99, 6, 15, 25], ['powder', 14, 102, 14, 0]], // ฉลาก: Ascorbic Acid 100%
-  'wheel-vitamin-e': [['nut', -5, 16, 18, -20], ['drop', 104, 66, 15, 0], ['seed', 100, 10, 14, 20], ['nut', 15, 102, 12, -40]],
-  'wheel-l-arginine': [['bean', -5, 16, 18, -10], ['mol', 102, 12, 22, 0], ['nut', 103, 70, 14, 30], ['bean', 15, 102, 12, 15]],
-  'wheel-l-ornithine': [['mol', -5, 16, 22, 10], ['bean', 101, 10, 15, 20], ['mol', 103, 70, 16, -10], ['bean', 15, 102, 11, -25]],
-  'wheel-phytosterol': [['seed', -5, 14, 16, -20], ['leaf', 100, 6, 24, 20], ['nut', 103, 68, 14, 15], ['seed', 15, 102, 12, 30]],
+  'wheel-canola-oil': [['flower', 1, 22, 34, -8], ['bottle', 99, 22, 28, 8]],
+  'wheel-olive-oil': [['olive', 1, 22, 32, -10], ['olivebottle', 99, 22, 30, 10]],
+  'wheel-rice-bran-oil': [['stalk', 1, 22, 32, -10], ['drop', 99, 22, 24, 10]],
+  'wheel-rice-extract': [['stalkd', 1, 22, 32, -10], ['graind', 99, 22, 26, 10]],
+  'wheel-vitamin-c': [['powder', 1, 22, 30, 0], ['vcmol', 99, 22, 28, 0]],
+  'wheel-vitamin-e': [['nut', 1, 22, 28, -15], ['seed', 99, 22, 28, 15]],
+  'wheel-l-arginine': [['peanut', 1, 22, 28, -10], ['pepita', 99, 22, 28, 10]],
+  'wheel-l-ornithine': [['bean', 1, 22, 26, -10], ['ornmol', 99, 22, 30, 10]],
+  'wheel-phytosterol': [['corn', 1, 22, 30, -10], ['grain', 99, 22, 28, 10]],
 };
 ---
 <section class="nine" data-wheel aria-labelledby="nine-h">

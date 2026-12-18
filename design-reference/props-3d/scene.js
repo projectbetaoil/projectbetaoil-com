@@ -528,3 +528,75 @@ window.renderDrop = (name) => {
   scene.overrideMaterial = null; hidden.forEach(o => o.visible = true); return color + '|' + mask;
 };
 window.names = Object.keys(comp);
+
+// ================= v9: unique props per ingredient =================
+function oliveOilBottle() { const g = new THREE.Group();
+  const prof = [[0, -2], [.55, -2], [.62, -1.92], [.62, .5], [.5, .9], [.2, 1.3], [.18, 1.75], [.22, 1.8]].map(([x, y]) => new THREE.Vector2(x, y));
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(80), 4, Math.PI / 4), new THREE.MeshPhysicalMaterial({ color: '#e9f2d0', roughness: .05, transparent: true, opacity: .3, clearcoat: 1, specularIntensity: 1, side: THREE.DoubleSide, depthWrite: false }));
+  glass.geometry.computeVertexNormals(); g.add(glass);
+  const oilP = [[0, -1.93], [.53, -1.93], [.57, -1.85], [.57, .35], [0, .35]].map(([x, y]) => new THREE.Vector2(x, y));
+  const oil = new THREE.Mesh(new THREE.LatheGeometry(oilP, 4, Math.PI / 4), new THREE.MeshPhysicalMaterial({ color: '#a9a11e', roughness: .08, transparent: true, opacity: .96, clearcoat: 1, emissive: '#4f5200', emissiveIntensity: .35 }));
+  oil.geometry.computeVertexNormals(); g.add(oil);
+  const metal = new THREE.MeshPhysicalMaterial({ color: '#d9d9d6', metalness: 1, roughness: .2 });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .3, 32), metal); cap.position.y = 1.85; g.add(cap);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(.05, .09, .6, 20), metal); spout.position.set(.12, 2.2, 0); spout.rotation.z = -.5; g.add(spout);
+  const label = new THREE.Mesh(new THREE.CylinderGeometry(.635, .635, .8, 4, 1, true, Math.PI / 4, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#f3ead2', roughness: .7, side: THREE.DoubleSide })); label.position.y = -.8; g.add(label);
+  const ol = oliveFruit2(.55); ol.position.set(1.05, -1.7, .6); ol.rotation.z = 1.2; g.add(ol);
+  return g; }
+function peanutShell() { const prof = []; for (let i = 0; i <= 60; i++) { const t = i / 60; const y = 1.4 - t * 2.8; const r = .52 * Math.sin(Math.PI * t) * (1 - .28 * Math.pow(Math.sin(Math.PI * 2 * t), 2) * (t > .25 && t < .75 ? 1 : 0)) + .0001; prof.push(new THREE.Vector2(r + (t > .4 && t < .6 ? -.08 * Math.sin((t - .4) / .2 * Math.PI) : 0), y)); }
+  const geo = new THREE.LatheGeometry(prof, 64); const p = geo.attributes.position; const v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vnoise(v.x * 9, v.y * 9, v.z * 9); const k = 1 + (n - .5) * .07; p.setXYZ(i, v.x * k, v.y, v.z * k); } geo.computeVertexNormals();
+  const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d6ab72'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(140,95,45,.55)'; g.lineWidth = 2; for (let x = 0; x < w; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 4); g.stroke(); } for (let i = 0; i < 2000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(240,210,160,.4)' : 'rgba(150,100,50,.3)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } });
+  return new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: t.t, roughness: .85, sheen: .3 })); }
+function peanutKernel() { const geo = new THREE.SphereGeometry(.42, 48, 32); geo.scale(.85, 1.15, .8); return new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#c8794e', roughness: .45, clearcoat: .4, sheen: .4, sheenColor: new THREE.Color('#ffd0b0') })); }
+comp.peanut = () => { const g = new THREE.Group(); const a = peanutShell(); a.rotation.set(.3, 0, .5); a.position.set(-.35, .1, 0); const b = peanutShell(); b.rotation.set(-.2, .5, -.7); b.position.set(.7, -.1, -.4); b.scale.setScalar(.85); g.add(a, b);
+  const k1 = peanutKernel(); k1.position.set(.25, -1.05, .7); k1.rotation.z = 1.2; const k2 = peanutKernel(); k2.position.set(-.55, -1.25, .5); k2.rotation.z = -.4; g.add(k1, k2); return g; };
+function pepita() { const prof = []; for (let i = 0; i <= 40; i++) { const t = i / 40; prof.push(new THREE.Vector2(Math.sin(Math.PI * t) * (.5 - .15 * t) * Math.pow(Math.sin(Math.PI * t), .2) + .0001, 1 - t * 2)); }
+  const geo = new THREE.LatheGeometry(prof, 48); geo.scale(1, 1, .28); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#6f8f3a', roughness: .45, clearcoat: .35, sheen: .5, sheenColor: new THREE.Color('#c9e08a') })); }
+comp.pepita = () => { const g = new THREE.Group(); [[-.6, .2, .4, .0], [.4, .45, -.5, .1], [0, -.35, .1, .2], [.75, -.45, 1.0, -.1], [-.7, -.6, -.9, .15]].forEach(([x, y, r, z]) => { const s = pepita(); s.position.set(x, y, z); s.rotation.set(.35, .2, r); s.scale.setScalar(.75); g.add(s); }); return g; };
+function cpkMolecule(atoms, bonds, doubles = []) { const g = new THREE.Group(); const col = { C: '#3a3a3c', O: '#e0322a', N: '#3a68e0', H: '#f5f5f2' }, rad = { C: .36, O: .34, N: .35, H: .22 };
+  const mats = {}; for (const k in col) mats[k] = new THREE.MeshPhysicalMaterial({ color: col[k], roughness: .24, clearcoat: 1 }); const BM = new THREE.MeshPhysicalMaterial({ color: '#c9c9c4', roughness: .3, metalness: .2, clearcoat: .8 });
+  const bond = (a, b, off = 0) => { const d = b.clone().sub(a); const c = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, d.length(), 16), BM); c.position.copy(a).add(b).multiplyScalar(.5); c.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); if (off) c.position.add(V(-d.y, d.x, 0).normalize().multiplyScalar(off)); g.add(c); };
+  bonds.forEach(([a, b]) => { if (doubles.some(([x, y]) => x === a && y === b)) { bond(atoms[a].p, atoms[b].p, .1); bond(atoms[a].p, atoms[b].p, -.1); } else bond(atoms[a].p, atoms[b].p); });
+  atoms.forEach(a => { const s = new THREE.Mesh(new THREE.SphereGeometry(rad[a.e], 40, 28), mats[a.e]); s.position.copy(a.p); g.add(s); }); return g; }
+comp.ornmol = () => { // L-ornithine: H2N-(CH2)3-CH(NH2)-COOH, zigzag
+  const A = [], z = (i) => V(-3 + i * 1.25, (i % 2 ? .45 : -.45), 0);
+  A.push({ e: 'N', p: z(0) }); for (let i = 1; i <= 4; i++) A.push({ e: 'C', p: z(i) }); A.push({ e: 'C', p: z(5) }); // 0 N,1-4 C, 5 C(carboxyl)
+  A.push({ e: 'O', p: z(5).clone().add(V(.7, .9, 0)) }); A.push({ e: 'O', p: z(5).clone().add(V(.9, -.7, 0)) }); A.push({ e: 'N', p: z(4).clone().add(V(0, 1.3, .3)) }); // 6 O=,7 OH,8 alpha N
+  const H = [[0, V(-.6, -.8, 0)], [0, V(-.8, .3, .4)], [8, V(-.6, .7, .3)], [8, V(.6, .7, .3)], [7, V(.8, -.5, 0)]]; const hb = [];
+  H.forEach(([k, off]) => { A.push({ e: 'H', p: A[k].p.clone().add(off) }); hb.push([k, A.length - 1]); });
+  const g = cpkMolecule(A, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [5, 7], [4, 8], ...hb], [[5, 6]]); g.rotation.set(.35, .45, .25); return g; };
+function cornCob() { const g = new THREE.Group(); const L = 3.2;
+  const core = new THREE.Mesh(new THREE.CapsuleGeometry(.5, L - 1, 8, 24), new THREE.MeshPhysicalMaterial({ color: '#e8b030', roughness: .5 })); g.add(core);
+  const kg = new THREE.SphereGeometry(.15, 16, 12); kg.scale(1, .9, .75); const km = new THREE.MeshPhysicalMaterial({ color: '#f2b51e', roughness: .3, clearcoat: .7, sheen: .4, sheenColor: new THREE.Color('#ffe9a0') });
+  const rows = 16, per = 18, N = rows * per; const inst = new THREE.InstancedMesh(kg, km, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); let n = 0;
+  for (let j = 0; j < per; j++) { const y = -L / 2 + .25 + j / (per - 1) * (L - .5); const taper = 1 - Math.pow(Math.abs(y) / (L / 2), 4) * .5; for (let i = 0; i < rows; i++) { const a = i / rows * Math.PI * 2 + (j % 2) * Math.PI / rows; const r = .5 * taper + .04; q.setFromUnitVectors(V(0, 0, 1), V(Math.cos(a), 0, Math.sin(a))); const s = taper * (.95 + rnd() * .1); m4.compose(V(Math.cos(a) * r, y, Math.sin(a) * r), q, V(s, s, s)); inst.setMatrixAt(n++, m4); } }
+  g.add(inst);
+  const husk = (rot, len, col) => { const geo = new THREE.PlaneGeometry(.9, len, 8, 30); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const t = (y + len / 2) / len; p.setX(i, x * (1 - t * .85)); p.setZ(i, .55 + .25 * Math.sin(t * Math.PI) - Math.pow(x, 2) * .6); } geo.computeVertexNormals(); geo.translate(0, len / 2 - 1.6, 0);
+    const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: col, roughness: .6, side: THREE.DoubleSide, sheen: .5, sheenColor: new THREE.Color('#f2f0c0') })); const h = new THREE.Group(); h.add(m); h.rotation.y = rot; return h; };
+  g.add(husk(Math.PI * .8, 3.0, '#a7b860'), husk(Math.PI * 1.25, 2.6, '#c4c878'), husk(Math.PI * .45, 2.2, '#b9c46a'));
+  return g; }
+comp.corn = () => { const g = new THREE.Group(); const c = cornCob(); c.rotation.set(.2, .3, -.7); g.add(c); return g; };
+comp.olivebottle = () => { const g = oliveOilBottle(); g.rotation.set(.12, -.35, -.06); return g; };
+window.names = Object.keys(comp);
+// v9b fixes
+function peanutShell2() { const prof = []; for (let i = 0; i <= 80; i++) { const t = i / 80; const y = 1.35 - t * 2.7; const r = .5 * Math.pow(Math.sin(Math.PI * t), .55) * (1 - .22 * Math.exp(-Math.pow((t - .5) / .09, 2))) + .0001; prof.push(new THREE.Vector2(r, y)); }
+  const geo = new THREE.LatheGeometry(prof, 64); const p = geo.attributes.position; const v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vnoise(v.x * 10, v.y * 10, v.z * 10); const k = 1 + (n - .5) * .06; p.setXYZ(i, v.x * k, v.y, v.z * k); } geo.computeVertexNormals();
+  const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d9b27c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(245,220,175,.45)' : 'rgba(150,105,55,.3)'; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.strokeStyle = 'rgba(150,105,55,.35)'; g.lineWidth = 1.5; for (let x = 0; x < w; x += 16) { g.beginPath(); g.moveTo(x, 0); for (let y = 0; y < h; y += 8) g.lineTo(x + Math.sin(y * .2 + x) * 2, y); g.stroke(); } });
+  const hb = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#888'; g.fillRect(0, 0, w, h); g.strokeStyle = '#333'; g.lineWidth = 3; for (let x = 0; x < w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 18) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, false);
+  return new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: t.t, normalMap: normalFromHeight(hb.c, 3), roughness: .85, sheen: .3 })); }
+comp.peanut = () => { const g = new THREE.Group(); const a = peanutShell2(); a.rotation.set(.3, 0, .9); a.position.set(-.3, .25, 0); const b = peanutShell2(); b.rotation.set(-.2, .5, -.35); b.position.set(.75, .1, -.4); b.scale.setScalar(.9); g.add(a, b);
+  const km = new THREE.MeshPhysicalMaterial({ color: '#b8683d', roughness: .5, clearcoat: .3, sheen: .4, sheenColor: new THREE.Color('#f0b89a') });
+  [[.2, -1.0, .7, 1.2], [-.45, -1.05, .5, -.3]].forEach(([x, y, z, r]) => { const geo = new THREE.SphereGeometry(.36, 40, 28); geo.scale(.8, 1.1, .7); const k = new THREE.Mesh(geo, km); k.position.set(x, y, z); k.rotation.z = r; g.add(k); }); return g; };
+function pepita2() { const prof = []; for (let i = 0; i <= 50; i++) { const t = i / 50; prof.push(new THREE.Vector2(.46 * Math.pow(Math.sin(Math.PI * t), .5) * (1 - .35 * t) + .0001, 1 - t * 2)); }
+  const geo = new THREE.LatheGeometry(prof, 48); geo.scale(1, 1, .3); geo.computeVertexNormals(); const g = new THREE.Group();
+  g.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#7d9b46', roughness: .4, clearcoat: .4, sheen: .5, sheenColor: new THREE.Color('#d4e89a') })));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 8, 64), new THREE.MeshPhysicalMaterial({ color: '#5f7b30', roughness: .5 })); rim.scale.set(.42, .98, .3); rim.rotation.y = Math.PI / 2; rim.visible = false; g.add(rim); return g; }
+comp.pepita = () => { const g = new THREE.Group(); [[-.55, .25, .5, 0], [.45, .5, -.4, .1], [0, -.3, .15, .25], [.8, -.4, 1.1, -.1], [-.65, -.6, -.8, .15]].forEach(([x, y, r, z]) => { const s = pepita2(); s.position.set(x, y, z); s.rotation.set(.5, .15, r); s.scale.setScalar(.6); g.add(s); }); return g; };
+window.names = Object.keys(comp);
+comp.pepita = () => { const g = new THREE.Group(); const P = [[0, 0, 0, .2], [.55, .15, .1, 1.9], [-.5, .1, .05, -1.1], [.15, .5, -.1, 2.8], [-.2, -.45, .15, .9], [.6, -.4, -.05, -.4], [-.65, -.35, -.1, 2.3], [.1, -.05, .25, -2.0], [-.25, .45, .2, 1.4]];
+  P.forEach(([x, y, z, r], i) => { const s = pepita2(); s.position.set(x * 1.2, z * 2, y * 1.2); s.rotation.set(-Math.PI / 2 + (rnd() - .5) * .5, r, (rnd() - .5) * .4); s.scale.setScalar(.55); g.add(s); }); g.rotation.x = .55; return g; };
+window.names = Object.keys(comp);
+comp.pepita = () => { const g = new THREE.Group(); const P = [[0, 0, 0, .2], [.55, .15, .1, 1.9], [-.5, .1, .05, -1.1], [.15, .5, -.1, 2.8], [-.2, -.45, .15, .9], [.6, -.4, -.05, -.4], [-.65, -.35, -.1, 2.3], [.1, -.05, .25, -2.0], [-.25, .45, .2, 1.4]];
+  P.forEach(([x, y, z, r]) => { const s = pepita2(); s.rotation.z = r; s.scale.setScalar(.55); const h = new THREE.Group(); h.add(s); h.rotation.set(-Math.PI / 2 + (rnd() - .5) * .45, (rnd() - .5) * .4, 0); h.position.set(x * 1.2, z * 1.5, y * 1.2); g.add(h); }); g.rotation.x = .6; return g; };
+window.names = Object.keys(comp);
