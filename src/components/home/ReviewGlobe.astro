@@ -57,6 +57,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
 </section>
 
 <script>
+  import { markBack } from '@/lib/scroll-memory';
   // หน้า /reviews/ (เต็มจอ): ปุ่ม "กลับไปหน้าเดิม" มุมซ้ายบนของแผนที่ แสดงเมื่อมาจากหน้าอื่นในเว็บเรา
   // กดแล้วย้อนกลับในประวัติ (เหมือนปุ่มย้อนกลับของเครื่อง) หน้าเดิมจึงอยู่ตรงที่อ่านค้างไว้ (ดู src/lib/scroll-memory.ts)
   // แอป LINE/Facebook และเว็บที่เพิ่มลงหน้าจอโฮม มักไม่มีปุ่มย้อนกลับให้เห็น ลูกค้าจึงต้องมีปุ่มนี้
@@ -73,6 +74,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     a.addEventListener('click', (e) => {
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
+      markBack(from!.pathname + from!.search); // หน้าเดิมจะไปที่อ่านค้างไว้แน่นอน (ดู src/lib/scroll-memory.ts)
       history.back();
     });
   });
