@@ -39,7 +39,7 @@ src/
 ├─ components/            ชิ้นส่วนที่ประกอบเป็นหน้า (.astro)
 │  ├─ home/               ส่วนต่างๆ ของหน้าแรก 1 ไฟล์ = 1 ส่วน (เรียงตามลำดับใน pages/index.astro)
 │  │   Hero · UnboxScene · GenuineSteps · StoryTour (+ Laurel) · IngredientWheel · BloodFlow · Marquee
-│  │   ProductFacts · ReviewGlobe · Shop · Articles · Faq
+│  │   ProductFacts · ReviewGlobe · Shop · DealerTrust (ก่อนสั่งกับเรา: บริษัท บัตรตัวแทน อย.) · Articles · Faq
 │  │   BodyMap · MoreProducts (ซ่อนอยู่ จะแสดงเองเมื่อมีข้อมูล) · Oils (ใช้ในหน้าทดสอบ /lab/hero/)
 │  ├─ articles/           ArticleCard (การ์ดบทความ) · ConsultBox (กล่องติดต่อท้ายบทความ)
 │  ├─ layout/             โครงหน้า: Page (หน้าเนื้อหาทั่วไป) · Breadcrumbs · ChatSlot (ปุ่มแชต)
