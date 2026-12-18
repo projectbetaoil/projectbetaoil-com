@@ -174,6 +174,11 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <ConsentBanner />
   <CartDrawer />
   <script>
+    // หยุดแอนิเมชัน CSS ของส่วนที่อยู่นอกจอ (ดู [data-offscreen] ใน global.css) · ห่างจอเกิน 1 จอค่อยหยุด กลับมาใกล้จอก็เล่นต่อเอง
+    const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-offscreen', !e.isIntersecting)), { rootMargin: '100% 0px' });
+    document.querySelectorAll('main > *, footer.site').forEach((el) => off.observe(el));
+  </script>
+  <script>
     import { initLangScroll } from '@/lib/lang-scroll';
     initLangScroll();
   </script>

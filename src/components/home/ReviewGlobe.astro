@@ -234,7 +234,8 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     @keyframes rg-shine { 0% { background-position: 100% 0; } 45%, 100% { background-position: 0 0; } }
     .rg-cta::after { content: ''; position: absolute; inset: 0 auto 0 -60%; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .45), transparent); transform: skewX(-20deg); }
     .rg-intro.is-in .rg-cta::after { animation: rg-sweep 3.6s ease-in-out 1.8s infinite; }
-    @keyframes rg-sweep { 0% { left: -60%; } 40%, 100% { left: 130%; } }
+    /* เลื่อนด้วย transform (ไม่ใช่ left): left ทำให้เบราว์เซอร์คำนวณ layout + วาดทั้งหน้าใหม่ทุกเฟรม ตลอดเวลา แม้ส่วนนี้ไม่อยู่บนจอ · 422% = (130% + 60%) ÷ กว้าง 45% */
+    @keyframes rg-sweep { 0% { transform: translateX(0) skewX(-20deg); } 40%, 100% { transform: translateX(422%) skewX(-20deg); } }
     .rg-intro.is-in :global(.rg-people img) { animation: rg-float 7s ease-in-out 1.2s infinite alternate; }
     @keyframes rg-float { to { transform: translateY(-8px); } }
     .rg-intro::before { animation: rg-drift 18s ease-in-out infinite alternate; }
