@@ -146,3 +146,122 @@ window.render = (name) => {
   return renderer.domElement.toDataURL('image/png');
 };
 window.names = Object.keys(comp); window.ready = true;
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+window.renderGltf = async (url, rx = 0, ry = 0, rz = 0, elev = .18) => {
+  const g = await new GLTFLoader().loadAsync(url);
+  const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = .42;
+  const key = new THREE.DirectionalLight('#fff3dc', 2.6); key.position.set(-3, 5, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight('#ffffff', 1.1); rim.position.set(4, 2, -3); scene.add(rim); scene.add(new THREE.HemisphereLight('#fff8e8', '#8a6a30', .5));
+  let obj = g.scene; if (window.pick != null) { const roots = []; g.scene.traverse(o => { if (o.isMesh) roots.push(o); }); const m = roots[window.pick]; m.parent.remove(m); m.position.set(0,0,0); obj = new THREE.Group(); obj.add(m); } obj.rotation.set(rx, ry, rz); scene.add(obj);
+  obj.traverse(o => { if (o.material) { o.material.side = THREE.DoubleSide; } });
+  const box = new THREE.Box3().setFromObject(obj); const sph = box.getBoundingSphere(new THREE.Sphere()); obj.position.sub(sph.center);
+  const cam = new THREE.PerspectiveCamera(28, 1, .001, 100); const dist = sph.radius / Math.sin(THREE.MathUtils.degToRad(14)) * 1.02; cam.position.set(0, dist * elev, dist); cam.lookAt(0, 0, 0);
+  renderer.setClearColor(0, 0); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png');
+};
+
+// ================= v2: realistic olive / canola =================
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return { t, c }; }
+function normalFromHeight(hc, strength = 2) { const w = hc.width, h = hc.height; const src = hc.getContext('2d').getImageData(0, 0, w, h).data; const out = document.createElement('canvas'); out.width = w; out.height = h; const og = out.getContext('2d'); const img = og.createImageData(w, h); const H = (x, y) => src[((Math.min(h - 1, Math.max(0, y)) * w) + Math.min(w - 1, Math.max(0, x))) * 4] / 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (H(x + 1, y) - H(x - 1, y)) * strength, dy = (H(x, y + 1) - H(x, y - 1)) * strength; const n = new THREE.Vector3(-dx, dy, 1).normalize(); const i = (y * w + x) * 4; img.data[i] = (n.x * .5 + .5) * 255; img.data[i + 1] = (n.y * .5 + .5) * 255; img.data[i + 2] = (n.z * .5 + .5) * 255; img.data[i + 3] = 255; }
+  og.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(out); t.anisotropy = 8; return t; }
+function blotches(g, w, h, cols, n, rmin, rmax, a) { for (let i = 0; i < n; i++) { const x = rnd() * w, y = rnd() * h, r = rmin + rnd() * (rmax - rmin); const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = cols[i % cols.length]; gr.addColorStop(0, c.replace(')', `/${a})`).replace('rgb(', 'rgb(')); gr.addColorStop(1, c.replace(')', '/0)')); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } }
+// leaf textures shared (front/back) — x across leaf (0..1), y along leaf (0 = base, 1 = tip)
+const LW = 256, LH = 1024;
+function veinPaths(g, w, h, mid, sec, col, alpha) { g.strokeStyle = col; g.globalAlpha = alpha; g.lineCap = 'round';
+  g.lineWidth = mid; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 0); g.stroke();
+  g.lineWidth = sec; for (let k = 0; k < 14; k++) { const y0 = h * (.92 - k * .062); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2, y0); g.quadraticCurveTo(w / 2 + s * w * .18, y0 - h * .03, w / 2 + s * w * .44, y0 - h * .085); g.stroke(); } } g.globalAlpha = 1; }
+const leafFront = canvasTex(LW, LH, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#465a2a'); gr.addColorStop(.5, '#3f5326'); gr.addColorStop(1, '#4a5d2c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  blotches(g, w, h, ['rgb(96 112 58)', 'rgb(52 66 30)', 'rgb(110 118 70)'], 140, 10, 60, .35);
+  for (let i = 0; i < 4000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(130,140,90,.10)' : 'rgba(30,40,15,.10)'; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
+  veinPaths(g, w, h, 5, 1.4, '#9aa36a', .55); veinPaths(g, w, h, 2, .6, '#c5c896', .5); });
+const leafBack = canvasTex(LW, LH, (g, w, h) => { g.fillStyle = '#87927a'; g.fillRect(0, 0, w, h); blotches(g, w, h, ['rgb(170 176 152)', 'rgb(120 130 100)'], 120, 8, 40, .35);
+  for (let i = 0; i < 12000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(235,238,225,.25)' : 'rgba(120,130,100,.18)'; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
+  veinPaths(g, w, h, 7, 1.2, '#d8d9c0', .8); });
+const leafHeightF = canvasTex(LW, LH, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); veinPaths(g, w, h, 6, 2, '#404040', .9); }, false);
+const leafHeightB = canvasTex(LW, LH, (g, w, h) => { g.fillStyle = '#606060'; g.fillRect(0, 0, w, h); veinPaths(g, w, h, 8, 2, '#c0c0c0', .9); }, false);
+const leafNF = normalFromHeight(leafHeightF.c, 3), leafNB = normalFromHeight(leafHeightB.c, 3);
+const leafFrontM = new THREE.MeshPhysicalMaterial({ map: leafFront.t, normalMap: leafNF, roughness: .42, clearcoat: .35, clearcoatRoughness: .45, side: THREE.FrontSide });
+const leafBackM = new THREE.MeshPhysicalMaterial({ map: leafBack.t, normalMap: leafNB, roughness: .85, sheen: .3, sheenRoughness: .6, sheenColor: new THREE.Color('#dfe4d2'), side: THREE.BackSide });
+function oliveLeaf(len = 3, wid = .36, curl = .35, twist = .25) {
+  const geo = new THREE.PlaneGeometry(1, 1, 20, 120); const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = uv.getY(i); // u across, v along
+    const prof = Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.02)), .75) * (1 - .25 * v) * (v < .06 ? v / .06 : 1);
+    const half = wid * prof; const x = (u - .5) * 2 * half; let y = v * len;
+    const fold = -Math.abs(u - .5) * 2 * half * .35; // V fold at midrib
+    const arch = Math.sin(v * Math.PI) * curl * .5 - v * v * curl; const edge = Math.sin(v * 40 + u * 3) * .008 * Math.abs(u - .5) * 2;
+    const tw = (v - .5) * twist; const xx = x * Math.cos(tw) - (fold + edge) * Math.sin(tw), zz = x * Math.sin(tw) + (fold + edge) * Math.cos(tw) + arch;
+    p.setXYZ(i, xx, y, zz); }
+  geo.computeVertexNormals(); geo.computeTangents?.();
+  const g = new THREE.Group(); const f = new THREE.Mesh(geo, leafFrontM), b = new THREE.Mesh(geo, leafBackM); f.castShadow = b.castShadow = true; f.receiveShadow = b.receiveShadow = true; g.add(f, b);
+  const pet = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, .22, 8), new THREE.MeshStandardMaterial({ color: '#6f7a45', roughness: .7 })); pet.position.y = -.1; g.add(pet);
+  return g;
+}
+function oliveFruit2(s = 1, tint = 0) {
+  const tex = canvasTex(512, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, tint ? '#7a6a2a' : '#9aa63c'); gr.addColorStop(.6, tint ? '#6c7a2c' : '#7f9330'); gr.addColorStop(1, '#5e7222'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    blotches(g, w, h, ['rgb(170 178 80)', 'rgb(80 100 30)', tint ? 'rgb(90 50 60)' : 'rgb(120 140 50)'], 50, 10, 50, .4);
+    for (let i = 0; i < 700; i++) { g.fillStyle = 'rgba(225,230,170,.55)'; g.beginPath(); g.arc(rnd() * w, rnd() * h, rnd() * 1.2 + .4, 0, 7); g.fill(); } });
+  const bump = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1, 0, 7); g.fill(); } }, false);
+  const geo = new THREE.SphereGeometry(1, 64, 48); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * .74 * (1 - y * .06), y, p.getZ(i) * .7); } geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex.t, normalMap: normalFromHeight(bump.c, 1.2), roughness: .28, clearcoat: .6, clearcoatRoughness: .3 }));
+  m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; return m;
+}
+function barkTwig(curve, r = .05) { const t = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#7d7462'; g.fillRect(0, 0, w, h); for (let i = 0; i < 600; i++) { g.fillStyle = rnd() > .5 ? 'rgba(60,52,40,.35)' : 'rgba(170,160,140,.3)'; g.fillRect(rnd() * w, rnd() * h, 6 * rnd() + 1, 1); } });
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, r, 10), new THREE.MeshStandardMaterial({ map: t.t, roughness: .85 })); m.castShadow = m.receiveShadow = true; return m; }
+function oliveBranch(withFruit = true) {
+  const g = new THREE.Group(); const curve = new THREE.CatmullRomCurve3([V(-1.6, -1.4, 0), V(-.6, -.5, .1), V(.4, .3, 0), V(1.5, 1.1, -.1)]); g.add(barkTwig(curve, .045));
+  const n = 12; for (let k = 0; k < n; k++) { const t = .12 + k / n * .86; const pt = curve.getPoint(t), tg = curve.getTangent(t); const side = k % 2 ? 1 : -1; const L = oliveLeaf(2.1 + rnd() * .9 - t * .6, .2 + rnd() * .05, .3 + rnd() * .4, (rnd() - .5) * 1.2);
+    L.position.copy(pt); const ang = Math.atan2(tg.y, tg.x) - Math.PI / 2 + side * (.7 + rnd() * .3); L.rotation.set((k % 3 === 1 ? side * 2.3 : (rnd() - .5) * .9 + side * .25), (rnd() - .5) * .6, ang); g.add(L); }
+  if (withFruit) [[.35, -.55, .45, 1.15, 0], [.5, -.45, -.1, 1, 0], [.25, -.8, .2, .95, 1]].forEach(([t, dy, dz, s, tint]) => { const pt = curve.getPoint(t); const o = oliveFruit2(.42 * s, tint); o.position.set(pt.x + .15, pt.y + dy, pt.z + dz); o.rotation.z = .3; g.add(o);
+    g.add(barkTwig(new THREE.LineCurve3(pt.clone(), V(pt.x + .15, pt.y + dy + .4 * s, pt.z + dz)), .015)); });
+  return g;
+}
+// ---- canola ----
+const petalTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, '#f0a800'); gr.addColorStop(.25, '#ffcc00'); gr.addColorStop(1, '#ffd91a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(220,150,0,.45)'; g.lineWidth = 1.4; for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(w / 2, h); g.quadraticCurveTo(w / 2 + k * 9, h * .5, w / 2 + k * 19, 0); g.stroke(); }
+  for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() > .5 ? 'rgba(255,245,170,.25)' : 'rgba(230,160,0,.12)'; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); } });
+const petalH = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.strokeStyle = '#5a5a5a'; g.lineWidth = 2; for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(w / 2, h); g.quadraticCurveTo(w / 2 + k * 9, h * .5, w / 2 + k * 19, 0); g.stroke(); } }, false);
+const petalM = new THREE.MeshPhysicalMaterial({ map: petalTex.t, normalMap: normalFromHeight(petalH.c, 2), roughness: .55, sheen: .8, sheenColor: new THREE.Color('#fff4b0'), sheenRoughness: .4, side: THREE.DoubleSide, emissive: '#3a2600', emissiveIntensity: .15 });
+function petal2(len = .5, wid = .34) { const geo = new THREE.PlaneGeometry(1, 1, 12, 16); const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = uv.getY(i); const prof = v < .35 ? .25 + v / .35 * .55 : .8 + .2 * Math.sin((v - .35) / .65 * Math.PI * .5); const tipRound = v > .8 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - .8) / .2, 2))) : 1; const half = wid / 2 * prof * Math.max(.1, tipRound);
+    const x = (u - .5) * 2 * half; const y = v * len; const cup = Math.pow((u - .5) * 2, 2) * .05 + v * v * .12; p.setXYZ(i, x, y, cup); }
+  geo.computeVertexNormals(); const m = new THREE.Mesh(geo, petalM); m.castShadow = m.receiveShadow = true; return m; }
+const greenM = new THREE.MeshPhysicalMaterial({ color: '#5d8a2a', roughness: .5, clearcoat: .2 });
+function canolaFlower(s = 1) { const g = new THREE.Group();
+  for (let k = 0; k < 4; k++) { const piv = new THREE.Group(); const pt = petal2(); pt.rotation.x = -Math.PI / 2 + .35; pt.position.y = .06; piv.add(pt); piv.rotation.y = k * Math.PI / 2 + .1 * rnd(); g.add(piv); }
+  for (let k = 0; k < 4; k++) { const piv = new THREE.Group(); const sp = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), greenM); sp.scale.set(.5, 1.6, .3); sp.position.set(0, -.02, .1); sp.rotation.x = .6; piv.add(sp); piv.rotation.y = k * Math.PI / 2 + Math.PI / 4; g.add(piv); }
+  const anM = new THREE.MeshStandardMaterial({ color: '#f0b400', roughness: .6 }), fiM = new THREE.MeshStandardMaterial({ color: '#f2d64a', roughness: .5 });
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const fi = new THREE.Mesh(new THREE.CylinderGeometry(.008, .01, .2, 6), fiM); fi.position.set(Math.cos(a) * .035, .14, Math.sin(a) * .035); fi.rotation.set(Math.sin(a) * .25, 0, -Math.cos(a) * .25); g.add(fi);
+    const an = new THREE.Mesh(new THREE.CapsuleGeometry(.018, .04, 4, 8), anM); an.position.set(Math.cos(a) * .06, .25, Math.sin(a) * .06); g.add(an); }
+  const pis = new THREE.Mesh(new THREE.CylinderGeometry(.018, .025, .22, 8), greenM); pis.position.y = .12; g.add(pis);
+  g.scale.setScalar(s); return g; }
+function canolaRaceme() { const g = new THREE.Group(); const stemC = new THREE.CatmullRomCurve3([V(0, -2.4, 0), V(.08, -1.2, .05), V(-.05, 0, 0), V(.05, .9, 0)]);
+  g.add(Object.assign(new THREE.Mesh(new THREE.TubeGeometry(stemC, 40, .045, 10), greenM), { castShadow: true }));
+  // open flowers spiralling around upper stem
+  for (let k = 0; k < 14; k++) { const t = .5 + k * .033; const pt = stemC.getPoint(t); const a = k * 2.4; const r = .5 - k * .025; const tip = V(pt.x + Math.cos(a) * r, pt.y + .15 + k * .02, pt.z + Math.sin(a) * r);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(pt, V((pt.x + tip.x) / 2, tip.y - .05, (pt.z + tip.z) / 2), tip), 12, .014, 6), greenM));
+    const f = canolaFlower(1.15 - k * .03); f.position.copy(tip); f.lookAt(tip.clone().add(V(Math.cos(a) * .9, 1.2, Math.sin(a) * .9))); f.rotateX(Math.PI / 2); g.add(f); }
+  // buds at top
+  const budM = new THREE.MeshPhysicalMaterial({ color: '#c9c23a', roughness: .5 });
+  for (let k = 0; k < 10; k++) { const a = k * 2.2, r = .06 + (k % 3) * .04; const b = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 10), k % 3 ? budM : greenM); b.scale.set(1, 1.5, 1); b.position.set(Math.cos(a) * r + .05, .95 + (k % 4) * .05, Math.sin(a) * r); b.castShadow = true; g.add(b); }
+  // seed pods lower
+  for (let k = 0; k < 5; k++) { const t = .3 + k * .05; const pt = stemC.getPoint(t); const a = k * 2.5; const pod = new THREE.Mesh(new THREE.CapsuleGeometry(.025, .55, 4, 8), greenM); pod.position.set(pt.x + Math.cos(a) * .2, pt.y + .25, pt.z + Math.sin(a) * .2); pod.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); pod.castShadow = true; g.add(pod); }
+  return g; }
+comp.olive2 = () => oliveBranch(true);
+comp.leaf2 = () => { const g = new THREE.Group(); const c = new THREE.CatmullRomCurve3([V(-.9, -1, 0), V(0, 0, 0), V(.8, .9, -.05)]); g.add(barkTwig(c, .035)); [[.2, -1, .8], [.45, 1, .7], [.7, -1, .6], [.9, 1, .4]].forEach(([t, side, s]) => { const pt = c.getPoint(t); const L = oliveLeaf(2.4 * s + .6, .23, .4, (rnd() - .5) * .9); L.position.copy(pt); L.rotation.set(side > 0 ? 2.2 : .3, 0, Math.PI / 4 - Math.PI / 2 + side * .9); g.add(L); }); return g; };
+comp.flower2 = () => canolaRaceme();
+comp.leaf3 = () => { const g = oliveBranch(false); g.rotation.z = .5; return g; };
+// shadows
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const _render = window.render;
+window.render = (name) => {
+  const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = .45;
+  const key = new THREE.DirectionalLight('#fff3dc', 2.6); key.position.set(-3, 5, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 4; key.shadow.bias = -.0005; key.shadow.normalBias = .02;
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .1, far: 30 }); scene.add(key);
+  const rim = new THREE.DirectionalLight('#ffffff', 1.1); rim.position.set(4, 2, -3); scene.add(rim); scene.add(new THREE.HemisphereLight('#fff8e8', '#8a6a30', .5));
+  const obj = comp[name](); obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(obj);
+  const box = new THREE.Box3().setFromObject(obj); const sph = box.getBoundingSphere(new THREE.Sphere()); obj.position.sub(sph.center);
+  const cam = new THREE.PerspectiveCamera(28, 1, .1, 100); const dist = sph.radius / Math.sin(THREE.MathUtils.degToRad(14)) * 1.02; cam.position.set(0, dist * .18, dist); cam.lookAt(0, 0, 0);
+  renderer.setClearColor(0, 0); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png');
+};
+window.names = Object.keys(comp);
