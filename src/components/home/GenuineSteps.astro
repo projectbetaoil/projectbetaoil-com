@@ -315,7 +315,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
 </script>
 
 <style>
-  .real { --red: #d3170f; --ink: #3d2806; --gold: #e5cf8f; --ok: #2f8f46; background: radial-gradient(120% 80% at 50% 30%, #fffaf0 0%, #f6e8bf 55%, #eed9a0 100%); color: var(--ink); scroll-margin-top: var(--hdr, 0px); }
+  .real { --red: #d3170f; --ink: #3d2806; --gold: #e5cf8f; --ok: #2f8f46; background: transparent; color: var(--ink); scroll-margin-top: var(--hdr, 0px); }
   .rhead { text-align: center; padding: 5svh 5vw 0; }
   .rhead small { display: block; letter-spacing: .16em; font-size: 12px; font-weight: 600; opacity: .7; }
   .rhead h2 { margin: 6px 0 2px; font-size: clamp(32px, min(5vw, 7.5svh), 64px); line-height: 1.2; color: var(--red); letter-spacing: -.01em; }
@@ -352,7 +352,8 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
 
   /* ฉากค้างจอ */
   .anim .track { height: calc(var(--n) * var(--vh, 1vh) * 60); position: relative; }
-  .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'head' 'nav' 'stage' 'cap'; }
+  /* ความสูงฉากค้างจอไม่เกิน 900px และอยู่กลางจอ: จอสูงหรือซูมออกจะไม่มีพื้นที่ว่างเปล่าก้อนใหญ่ก่อนและหลังฉาก */
+  .anim .pin { position: sticky; top: max(var(--hdr, 0px), calc((100svh + var(--hdr, 0px) - 900px) / 2)); height: min(100svh - var(--hdr, 0px), 900px); overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'head' 'nav' 'stage' 'cap'; }
   .anim .side { display: contents; }
   .anim .rhead { grid-area: head; }
   .anim .rnav { grid-area: nav; }
@@ -405,7 +406,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
   }
 
   /* ท้ายฉาก: แผงสรุป 7 จุด (รูปย่อซูมตรงจุดไฮไลต์) · บัตรเลข อย. · การ์ดสั่งซื้อโทนเข้ม */
-  .after { width: min(1080px, 92vw); margin: 0 auto; padding: 8px 0 72px; }
+  .after { width: min(1080px, 92vw); margin: 0 auto; padding: 24px 0 var(--sec-y, 72px); }
   .panel { display: grid; gap: 14px; }
   .panel > div { border-radius: 24px; padding: 22px; }
   .lbl { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 7px; }

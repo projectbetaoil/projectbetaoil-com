@@ -122,7 +122,8 @@ footer.site.mini .copy { margin: 4px 0 0; }
 .pill.blue { background: var(--color-link); color: #fff; }
 .pill.gold { background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; box-shadow: 0 3px 8px rgb(120 80 20 / .3); }
 .todo-pill { opacity: .55; cursor: not-allowed; }
-.page-home main { background: #fff; }
+.page-home { --cv: #fbf6ec; --sec-y: clamp(48px, 7vw, 104px); }
+.page-home main { background: var(--cv); }
 body.page-home { padding-bottom: 0; }
 .page-home footer.site { padding-bottom: 32px; }
 /* หน้าแรก: แถบซื้อล่างจอโผล่หลังพ้นภาพหลัก (สคริปต์ใน Base.astro) ท้ายเว็บเผื่อที่ให้แถบ */

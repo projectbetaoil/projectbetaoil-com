@@ -1,0 +1,43 @@
+/* หน้าแรกเป็นผืนเดียว (18 ธ.ค. 2569)
+   ปัญหาเดิม: แต่ละส่วนมีพื้นสีของตัวเอง ขอบตัดตรง ดูเหมือนกระดาษแปะต่อกัน
+   หลักใหม่: พื้นหน้าเว็บสีครีมสีเดียว (--cv ใน global.css) ส่วนที่เป็นพื้นสว่างโปร่งใสทั้งหมด
+   ส่วนที่มีสีเข้มของตัวเอง (เรื่องเล่า, ฉากเส้นเลือด, ข้อมูลผลิตภัณฑ์) เชื่อมด้วยแถบรอยต่อ .seam ใน index.astro
+   ช่วงภาพบริษัทถึงเช็กของแท้ไล่สีเป็นสีน้ำผึ้งแล้วกลับเป็นครีม (ลูกค้าเลือกแบบนี้จากพรีวิว 3 แบบ ดูประวัติ git) */
+
+/* ---------- ส่วนร่วม ---------- */
+/* รอยต่อพื้นครีม ↔ ส่วนสีเข้ม: เส้นโค้งคมเหมือนขอบฟ้า มีเส้นทองบางๆ ตามขอบ (ไม่ไล่สีครีมเข้าสีเข้ม ซึ่งจะออกมาเป็นสีเทาขุ่น)
+   .up = ส่วนสีเข้มโค้งขึ้นมาจากด้านล่าง (ก่อนฉากเส้นเลือด) · .down = ส่วนสีเข้มโค้งปิดลงไปด้านล่าง (หลังข้อมูลผลิตภัณฑ์) */
+body.page-home .seam.arc { position: relative; height: clamp(48px, 7vw, 112px); background: var(--cv); overflow: hidden; }
+body.page-home .seam.arc::before { content: ''; position: absolute; left: -10%; right: -10%; height: 200%; background: var(--d); }
+body.page-home .seam.up::before { top: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: 0 -2px 0 rgb(224 181 77 / .55), 0 -18px 40px -10px rgb(224 181 77 / .35); }
+body.page-home .seam.down::before { bottom: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; box-shadow: 0 2px 0 rgb(224 181 77 / .55), 0 18px 40px -10px rgb(90 62 10 / .25); }
+body.page-home .nine { background: radial-gradient(70% 60% at 50% 45%, #fffbf1, var(--cv) 75%); }
+body.page-home .rg { background: radial-gradient(80% 60% at 50% 50%, #fffdf8, var(--cv) 80%); }
+.page-home footer.site { background: var(--cv); border-top-color: rgb(59 35 20 / .1); }
+
+/* ---------- พื้นไล่สีต่อเนื่อง (แบบ B ที่ลูกค้าเลือก 18 ธ.ค. 2569) ----------
+   ไม่มีขอบเลย: ส่วนเช็กของแท้และส่วนตัวแทน พื้นค่อยๆ อุ่นเป็นสีน้ำผึ้งแล้วกลับเป็นครีม (แต่ละส่วนเริ่มและจบที่สีครีม ย้ายลำดับได้ไม่เกิดขอบ) เหมือนสีน้ำมันไหลผ่าน */
+body.page-home .trust { background: linear-gradient(180deg, var(--cv) 0, var(--cv) 18%, #f1dcab 46%, #eed4a0 80%, var(--cv) 100%); }
+body.page-home .gold { background: none; }
+body.page-home .real { background: linear-gradient(180deg, var(--cv) 0, #f3e2bc 20%, #f1dcab 50%, #f6e9cb 80%, var(--cv) 100%); }
+
+/* ลูกโลกรีวิว: ขอบบนและล่างของแผนที่จางเข้าพื้นครีม (ไม่แตะตัวแผนที่ กดลากได้เหมือนเดิม) */
+body.page-home .rg:not(.rg-full) .rg-stage::before, body.page-home .rg:not(.rg-full) .rg-stage::after { content: ''; position: absolute; left: 0; right: 0; height: clamp(40px, 6vw, 88px); z-index: 2; pointer-events: none; }
+body.page-home .rg:not(.rg-full) .rg-stage::before { top: 0; background: linear-gradient(var(--cv), transparent); }
+body.page-home .rg:not(.rg-full) .rg-stage::after { bottom: 0; background: linear-gradient(transparent, var(--cv)); }
+
+/* ฉากแกะกล่อง (แบบไม่เคลื่อนไหว): ขอบนอกเป็นสีพื้นหน้าเว็บ ต่อกับภาพหลักและส่วนเลือกชุดโดยไม่มีเส้นตัด */
+body.page-home .ubx { background: radial-gradient(55% 60% at 50% 52%, #f7ead0, var(--cv) 85%); }
+body.page-home .hero .strip { background: var(--cv); }
+
+/* เข้าฉากเรื่องเล่า (ทุ่งข้าวยามเย็น): ไม่มีแถบคั่น พื้นครีมค่อยๆ กลายเป็นท้องฟ้ายามเย็นแล้วเผยภาพทุ่งข้าว
+   ม่านไล่สีอยู่ที่ขอบบนของส่วน เลื่อนผ่านไปเองตอนฉากค้างจอ ไม่บังเนื้อหาระหว่างดู */
+body.page-home .tour { position: relative; }
+body.page-home .tour::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: clamp(220px, 42svh, 420px); z-index: 5; pointer-events: none;
+  background: linear-gradient(180deg, var(--cv) 0%, color-mix(in srgb, var(--cv) 92%, #f0c98f) 14%, rgb(240 196 140 / .72) 34%, rgb(176 110 92 / .38) 62%, rgb(60 30 50 / .12) 84%, transparent 100%); }
+
+/* หัวส่วนรีวิว (ดูแลกว่า 2 ล้าน): พื้นเบลอจากรูปลูกค้าจางขอบบน-ล่าง ไม่เป็นกรอบสี่เหลี่ยมใต้เส้นโค้ง */
+body.page-home .rg-intro { background: transparent; }
+body.page-home .rg-intro::before { -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+body.page-home .rg-intro::after { background: linear-gradient(transparent, var(--cv)); }
+
