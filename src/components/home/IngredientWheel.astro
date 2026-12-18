@@ -158,9 +158,11 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   /* พื้นหลังเปลี่ยนตามสารที่เลือก: รูปสารนั้นขยายเต็มส่วน (รูปเล็กจึงนุ่มเหมือนเบลอเอง ไม่ต้องใช้ filter) + ชั้นครีมทับให้อ่านง่าย
      ชั้นพื้นหลังหมุนตามวงล้อ (จุดหมุนกลางวงล้อ) และจางเปลี่ยนรูป ครั้งเดียวต่อการกด (opacity/transform บน GPU ไม่วนซ้ำ) */
   .nbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-  .nine { --rot: 0; --spin: .8s cubic-bezier(.22, 1, .36, 1); }
-  .nrot { position: absolute; inset: 0; transform: rotate(calc(var(--rot) * 1deg)); transition: transform var(--spin); will-change: transform; }
-  .nbg i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity .7s ease; }
+  /* จังหวะเดียวกันทุกชิ้น: ออกตัวนุ่ม ไหลต่อเนื่อง แล้วค่อยๆ เข้าที่ (ไม่พุ่งไปจบในเสี้ยววินาทีแรก จึงเห็นช่วงระหว่างทาง) */
+  .nine { --rot: 0; --ease: cubic-bezier(.45, .05, .25, 1); --spin: 1s var(--ease); }
+  /* พื้นหลังหมุนตามวงล้อแค่ 1 ใน 4 ของมุม (ภาพใหญ่เต็มจอหมุนเต็มมุมแล้วเวียนหัว) */
+  .nrot { position: absolute; inset: 0; transform: rotate(calc(var(--rot) * .25deg)); transition: transform var(--spin); will-change: transform; }
+  .nbg i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity var(--spin); }
   .nbg i.on { opacity: 1; }
   .nbg i.pre { opacity: .001; } /* วาดชั้นถัดไปไว้ล่วงหน้า กดครั้งแรกจะไม่กระตุก */
   .nbg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(120% 75% at 50% 42%, rgb(255 251 238 / .9), rgb(255 248 230 / .78) 55%, rgb(250 240 214 / .62)); }
@@ -206,7 +208,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .ncore span { font-size: 3.8cqw; font-weight: 600; margin-left: .8cqw; }
   .ncore small { font-size: 3.3cqw; color: #8a6d2c; margin-top: 1cqw; line-height: 1.2; }
   .ncore p:not(:first-child) { display: none; }
-  .js .ncore p { display: block; opacity: 0; transition: opacity .2s; }
+  .js .ncore p { display: block; opacity: 0; transition: opacity .45s var(--ease); }
   .js .ncore p.on { opacity: 1; }
   .badge { display: none; }
   .js .badge { display: inline; pointer-events: none; }
@@ -225,8 +227,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   /* การ์ด */
   .ncards { position: relative; display: grid; gap: 10px; }
   .ncard { background: rgb(255 255 255 / .78); border: 1px solid rgb(176 132 31 / .22); border-radius: 18px; padding: 14px 16px 14px; box-shadow: 0 8px 24px -12px rgb(90 62 10 / .35); }
-  .js .ncard { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
-  .js .ncard.on { opacity: 1; visibility: visible; transition: opacity .2s; }
+  .js .ncard { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .35s var(--ease), visibility 0s .35s; }
+  .js .ncard.on { opacity: 1; visibility: visible; transition: opacity .45s var(--ease) .1s; }
   .ntop { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
   .ntag { color: var(--c); background: color-mix(in srgb, var(--c) 14%, #fff); border-radius: 999px; padding: 2px 10px; font-weight: 600; }
   .ncard h3 { margin: 6px 0 2px; font-size: 21px; color: #4a3a17; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
