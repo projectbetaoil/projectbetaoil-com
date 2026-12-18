@@ -471,3 +471,60 @@ comp.vcscene3 = () => { const g = new THREE.Group();
   for (let i = 0; i < N; i++) { const a = rnd() * Math.PI * 2, r = 2.35 + Math.pow(rnd(), 3) * 1.4; e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = .6 + rnd(); m4.compose(V(Math.cos(a) * r, .02, Math.sin(a) * r), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
   g.add(inst); return g; };
 window.names = Object.keys(comp);
+
+// v7: close-up heap matching wheel photo style (sunny field bokeh)
+function fieldTex() { return tex(1024, 1024, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#cfe6f5'); gr.addColorStop(.3, '#fff4d6'); gr.addColorStop(.45, '#e9d27a'); gr.addColorStop(.6, '#a9b84a'); gr.addColorStop(1, '#7d9a34'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(120,150,110,.35)'; g.beginPath(); g.moveTo(0, h * .36); for (let x = 0; x <= w; x += 32) g.lineTo(x, h * .34 - Math.sin(x * .006) * 30 - Math.sin(x * .017) * 12); g.lineTo(w, h * .45); g.lineTo(0, h * .45); g.fill();
+  const sun = g.createRadialGradient(w * .8, h * .2, 0, w * .8, h * .2, w * .5); sun.addColorStop(0, 'rgba(255,255,245,1)'); sun.addColorStop(.25, 'rgba(255,240,180,.7)'); sun.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = sun; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { const x = rnd() * w, y = h * .3 + rnd() * h * .5, r = 8 + rnd() * 30; const b = g.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, 'rgba(255,250,210,.6)'); b.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+}); }
+comp.vcclose = () => { const g = new THREE.Group();
+  
+  const h = finePowder(2.5, 2.0, 7000, .026); g.add(h);
+  const h2 = finePowder(1.6, .7, 2500, .028); h2.position.set(-2.6, -.3, 1.4); g.add(h2);
+  // sparkle swirl
+  const cg = new THREE.OctahedronGeometry(.02, 0); cg.scale(1, 1.5, .8); const cm = new THREE.MeshPhysicalMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .1, roughness: .05, clearcoat: 1 });
+  const N = 900, inst = new THREE.InstancedMesh(cg, cm, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) { const t = rnd(); const a = -1.2 + t * 3.6; const r = 2.2 + t * 1.0 + (rnd() - .5) * .5; const y = 1.6 + t * 2.0 + (rnd() - .5) * .45 * (1 + t);
+    e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = (.4 + rnd()) * (1.3 - t * .6); m4.compose(V(Math.cos(a) * r, y, Math.sin(a) * r * .6), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
+  g.add(inst); return g; };
+window.renderScene2 = (name) => {
+  const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = .45; scene.background = fieldTex();
+  const key = new THREE.DirectionalLight('#fff0c8', 2.4); key.position.set(5, 6, -4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -.0005; key.shadow.normalBias = .02;
+  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: .1, far: 40 }); scene.add(key);
+  const fill = new THREE.DirectionalLight('#fff8ee', .8); fill.position.set(-4, 3, 6); scene.add(fill); scene.add(new THREE.HemisphereLight('#fffaf0', '#c9a050', .45));
+  const obj = comp[name](); obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(obj);
+  const cam = new THREE.PerspectiveCamera(40, 1, .1, 200); cam.position.set(0, 2.4, 9.0); cam.lookAt(0, 1.0, 0);
+  renderer.setClearColor(0, 1); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png');
+};
+window.names = Object.keys(comp);
+
+// v8: realistic oil drop (transmission + mask pass)
+function oilDrop() { const g = new THREE.Group(); const prof = [];
+  for (let i = 0; i <= 80; i++) { const t = i / 80 * Math.PI; const x = Math.sin(t) * Math.pow(Math.sin(t / 2), 1.15) * .9; prof.push(new THREE.Vector2(Math.max(x, .0001), Math.cos(t) * 1.15)); }
+  const geo = new THREE.LatheGeometry(prof, 128); geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#ffe590', transmission: 1, thickness: 1.2, attenuationColor: new THREE.Color('#f0a800'), attenuationDistance: 2.6, ior: 1.47, roughness: 0, clearcoat: 1, clearcoatRoughness: 0, specularIntensity: 1, envMapIntensity: 1.8 })));
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(.42, 48, 32), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.set(1.3, .8, .6); glow.position.set(.05, -.55, .3); glow.userData.noMask = true; 
+  const bm = new THREE.MeshPhysicalMaterial({ color: '#fff6d0', roughness: 0, transmission: .6, ior: 1.0, clearcoat: 1, transparent: true, opacity: .8 });
+  [[-.22, -.5, .5, .035], [.18, -.2, .5, .022], [.28, -.78, .45, .018]].forEach(([x, y, z, r]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), bm); b.position.set(x, y, z); b.userData.noMask = true; g.add(b); });
+  return g; }
+comp.drop2 = () => { const g = oilDrop(); g.rotation.set(.05, 0, -.08); return g; };
+const envDrop = (() => { const rs = new RoomEnvironment(); const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(12, 12, 11) });
+  const a = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 5), lm); a.position.set(-4, 1, 3); a.lookAt(0, 0, 0); rs.add(a);
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(.6, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.6, 3.6) })); b.position.set(4, .5, 2); b.lookAt(0, 0, 0); rs.add(b);
+  return pmrem.fromScene(rs, .02).texture; })();
+window.renderDrop = (name) => {
+  const scene = new THREE.Scene(); scene.environment = envDrop; scene.environmentIntensity = 1.0;
+  scene.background = tex(512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff8e6'); gr.addColorStop(.5, '#f7e6bc'); gr.addColorStop(1, '#e8c77a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const r = g.createRadialGradient(w * .35, h * .3, 0, w * .35, h * .3, w * .4); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); const r2 = g.createRadialGradient(w * .52, h * .72, 0, w * .52, h * .72, w * .2); r2.addColorStop(0, 'rgba(255,255,240,1)'); r2.addColorStop(1, 'rgba(255,250,220,0)'); g.fillStyle = r2; g.fillRect(0, 0, w, h); });
+  const key = new THREE.DirectionalLight('#fff3dc', 3); key.position.set(-3, 5, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight('#ffffff', 2); rim.position.set(4, 2, -3); scene.add(rim);
+  const pt = new THREE.PointLight('#ffffff', 30, 10); pt.position.set(-1.5, 2, 3); scene.add(pt);
+  const obj = comp[name](); scene.add(obj);
+  const cam = new THREE.PerspectiveCamera(28, 1, .1, 100); cam.position.set(0, .2, 6.2); cam.lookAt(0, 0, 0);
+  renderer.setClearColor(0, 1); renderer.render(scene, cam); const color = renderer.domElement.toDataURL('image/png');
+  scene.background = null; const hidden = []; obj.traverse(o => { if (o.userData.noMask) { o.visible = false; hidden.push(o); } });
+  scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff' }); renderer.setClearColor(0, 1); renderer.render(scene, cam); const mask = renderer.domElement.toDataURL('image/png');
+  scene.overrideMaterial = null; hidden.forEach(o => o.visible = true); return color + '|' + mask;
+};
+window.names = Object.keys(comp);
