@@ -93,11 +93,17 @@ const provOptions = en
               <p class="err" id="e-zip"></p>
             </div>
             <div class="f">
-              <label for="f-prov">{t('จังหวัด', 'Province')}</label>
+              <label for="f-prov" id="l-prov">{t('จังหวัด', 'Province')}</label>
               <select id="f-prov" name="province" autocomplete="address-level1" required aria-describedby="e-prov">
                 <option value="">{t('เลือกจังหวัด', 'Choose a province')}</option>
                 {provOptions.map((o) => <option value={o.value}>{o.label}</option>)}
               </select>
+              <!-- มี JS: ซ่อน select แล้วใช้ปุ่มนี้เปิดแผ่นเลือกจังหวัดที่ค้นหาได้ (ไม่มี JS ใช้ select ตามเดิม) -->
+              <button type="button" class="prov-btn" id="f-prov-btn" aria-haspopup="dialog" aria-describedby="e-prov" hidden>
+                <span class="pb-k">{t('จังหวัด', 'Province')}</span>
+                <span class="pb-v" data-prov-label>{t('เลือกจังหวัด', 'Choose a province')}</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
               <p class="err" id="e-prov"></p>
             </div>
           </div>
@@ -191,7 +197,23 @@ const provOptions = en
     <div class="amt"><small>{t('ยอดชำระ', 'Total')}</small><strong data-total-bar></strong></div>
     <button class="btn buy co-submit" type="submit" form="co-form">{t('ยืนยันคำสั่งซื้อ', 'Confirm order')}</button>
   </div>
+  <dialog class="ps" aria-labelledby="ps-h" data-prov-sheet>
+    <div class="ps-in">
+      <span class="ps-grab" aria-hidden="true"></span>
+      <header class="ps-hd">
+        <h2 id="ps-h">{t('เลือกจังหวัด', 'Choose a province')}</h2>
+        <button type="button" class="ps-x" data-ps-close aria-label={t('ปิด', 'Close')}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+      </header>
+      <div class="ps-search">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input type="search" data-ps-q placeholder={t('พิมพ์ชื่อจังหวัด เช่น เชียงใหม่', 'Type a province, e.g. Chiang Mai')} aria-label={t('ค้นหาจังหวัด', 'Search provinces')} aria-controls="ps-list" autocomplete="off" enterkeyhint="search" />
+      </div>
+      <ul class="ps-list" id="ps-list" data-ps-list aria-label={t('จังหวัดทั้งหมด', 'All provinces')}></ul>
+      <p class="ps-empty" data-ps-empty hidden>{t('ไม่พบจังหวัดนี้ ลองพิมพ์ใหม่อีกครั้ง', 'No province found. Try another spelling.')}</p>
+    </div>
+  </dialog>
 </Base>
+
 
 <script>
   import { rows, onChange, baht } from '@/lib/cart';
@@ -287,10 +309,52 @@ const provOptions = en
     if (el.name === 'postcode') {
       el.value = digits(el.value).slice(0, 5);
       const p = provinceFromZip(el.value);
-      if (p && F('province').value !== p) { F('province').value = p; check('province'); F('province').closest('.f')!.classList.add('flash'); setTimeout(() => F('province').closest('.f')!.classList.remove('flash'), 700); }
+      if (p && F('province').value !== p) { F('province').value = p; F('province').dispatchEvent(new Event('change')); check('province'); F('province').closest('.f')!.classList.add('flash'); setTimeout(() => F('province').closest('.f')!.classList.remove('flash'), 700); }
     }
     if (touched.has(el.name) || el.type === 'checkbox') check(el.name);
   });
+
+  // ---------- เลือกจังหวัด (แผ่นจากด้านล่าง ค้นหาได้) ----------
+  const sel = F('province') as unknown as HTMLSelectElement;
+  const pBtn = q<HTMLButtonElement>('#f-prov-btn');
+  const pLab = q('[data-prov-label]');
+  const sheet = q<HTMLDialogElement>('[data-prov-sheet]');
+  const pList = q('[data-ps-list]');
+  const pQ = q<HTMLInputElement>('[data-ps-q]');
+  const pEmpty = q('[data-ps-empty]');
+  const opts = [...sel.options].filter((o) => o.value).map((o) => ({ v: o.value, l: o.textContent!.trim() }));
+  const norm = (s: string) => s.toLowerCase().replace(/^(จ\.|จังหวัด)\s*/, '').replace(/\s+/g, '');
+  const syncProv = () => { pLab.textContent = sel.value ? sel.selectedOptions[0].textContent!.trim() : tx('เลือกจังหวัด', 'Choose a province'); pBtn.classList.toggle('empty', !sel.value); };
+  const renderProv = () => {
+    const k = norm(pQ.value);
+    const hits = opts.filter((o) => !k || norm(o.l).includes(k) || norm(o.v).includes(k));
+    pList.replaceChildren(...hits.map((o) => {
+      const li = document.createElement('li'); const b = document.createElement('button');
+      b.type = 'button'; b.dataset.v = o.v; b.textContent = o.l;
+      if (o.v === sel.value) { b.setAttribute('aria-current', 'true'); }
+      li.append(b); return li;
+    }));
+    pEmpty.hidden = hits.length > 0;
+  };
+  const pickProv = (v: string) => {
+    sel.value = v; syncProv(); sheet.close();
+    touched.add('province'); check('province'); pBtn.focus();
+  };
+  if (pBtn && sheet && typeof sheet.showModal === 'function') {
+    sel.classList.add('sr-sel'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+    pBtn.hidden = false; syncProv();
+    q('label[for=f-prov]').setAttribute('for', 'f-prov-btn');
+    pBtn.addEventListener('click', () => {
+      pQ.value = ''; renderProv(); sheet.showModal();
+      if (matchMedia('(pointer: fine)').matches) pQ.focus(); else (pList.querySelector('[aria-current]') as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+    });
+    pQ.addEventListener('input', renderProv);
+    pQ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const b = pList.querySelector<HTMLButtonElement>('button'); if (b) pickProv(b.dataset.v!); } });
+    pList.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-v]'); if (b) pickProv(b.dataset.v!); });
+    q('[data-ps-close]').addEventListener('click', () => sheet.close());
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); }); // แตะพื้นหลังเพื่อปิด
+    sel.addEventListener('change', syncProv); // รหัสไปรษณีย์เติมจังหวัดให้
+  }
 
   // ---------- ยืนยัน ----------
   const data = () => ({
@@ -307,6 +371,7 @@ const provOptions = en
     const err = q('[data-form-err]');
     if (first) {
       err.hidden = false; err.textContent = tx('กรุณาตรวจข้อมูลที่ไฮไลต์สีแดง', 'Please check the fields highlighted in red');
+      if (first === (sel as unknown as HTMLElement) && !pBtn.hidden) first = pBtn;
       first.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
       first.focus({ preventScroll: true });
       return;
@@ -410,10 +475,47 @@ const provOptions = en
   .f select { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b5a4c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 40px; }
   .f textarea { resize: vertical; min-height: 76px; }
   .f input:focus, .f select:focus, .f textarea:focus { outline: none; border-color: var(--color-cart); box-shadow: 0 0 0 4px rgb(0 0 0 / .16); }
-  .f.bad input, .f.bad select, .f.bad textarea { border-color: var(--color-price); background: #fff7f7; }
-  .f.flash select { animation: flash .7s ease; }
+  .f.bad input, .f.bad select, .f.bad textarea, .f.bad .prov-btn { border-color: #b3261e; background: #fff7f7; }
+  .f.flash select, .f.flash .prov-btn { animation: flash .7s ease; }
   @keyframes flash { 0%, 40% { background-color: #fff1d6; } }
-  .err { margin: 0; min-height: 0; font-size: 13px; color: var(--color-price); }
+  /* ปุ่มเลือกจังหวัด + แผ่นเลือก (มือถือเลื่อนขึ้นจากด้านล่าง คอมอยู่กลางจอ) */
+  .sr-sel { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0 !important; opacity: 0; pointer-events: none; }
+  .prov-btn { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; min-height: 50px; padding: 10px 14px; border: 1.5px solid #e4d8c7; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 17px; line-height: 1.4; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+  .prov-btn .pb-k { display: none; }
+  .prov-btn.empty .pb-v { color: var(--muted); }
+  .prov-btn svg { color: var(--muted); }
+  .prov-btn:hover { border-color: #cfc3ae; }
+  .prov-btn:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgb(0 0 0 / .12); }
+  .ps { width: 100%; max-width: 100%; max-height: none; height: fit-content; margin: auto 0 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: #fff; color: var(--ink); box-shadow: 0 -10px 40px rgb(0 0 0 / .18); }
+  .ps::backdrop { background: rgb(20 18 14 / .45); }
+  .ps[open] { animation: ps-up .26s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes ps-up { from { transform: translateY(40px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ps[open] { animation: none; } }
+  .ps-in { display: grid; grid-template-rows: auto auto auto 1fr; height: min(82vh, 640px); padding: 8px 16px 0; }
+  .ps-grab { justify-self: center; width: 40px; height: 5px; margin: 2px 0 6px; border-radius: 99px; background: #e2dccf; }
+  .ps-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ps-hd h2 { margin: 0; font-size: 20px; }
+  .ps-x { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+  .ps-x:hover { background: var(--color-card); }
+  .ps-search { position: relative; margin: 8px 0 6px; }
+  .ps-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .ps-search input { width: 100%; min-height: 50px; padding: 12px 14px 12px 44px; border: 0; border-radius: 14px; background: var(--color-card); color: var(--ink); font: inherit; font-size: 17px; -webkit-appearance: none; appearance: none; }
+  .ps-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  .ps-search input:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+  .ps-list { list-style: none; margin: 0 -16px; padding: 0 8px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+  .ps-list :global(button) { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 12px; border: 0; border-bottom: 1px solid #f1ede4; background: none; color: var(--ink); font: inherit; font-size: 17px; text-align: left; cursor: pointer; }
+  .ps-list :global(li:last-child button) { border-bottom: 0; }
+  .ps-list :global(button:hover) { background: var(--color-card); }
+  .ps-list :global(button:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 10px; }
+  .ps-list :global(button[aria-current]) { font-weight: 700; }
+  .ps-list :global(button[aria-current]::after) { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  .ps-empty { margin: 16px 0; color: var(--muted); text-align: center; }
+  @media (min-width: 640px) {
+    .ps { width: 440px; margin: auto; border-radius: 24px; }
+    .ps-grab { display: none; }
+    .ps-in { height: min(70vh, 620px); padding-top: 14px; }
+  }
+  .err { margin: 0; min-height: 0; font-size: 13px; color: #b3261e; }
   .err:empty { display: none; }
   .f2 { display: grid; gap: 0 12px; }
 
@@ -432,7 +534,7 @@ const provOptions = en
 
   .ck { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; font-size: 15px; line-height: 1.5; cursor: pointer; }
   .ck input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--color-cart); }
-  .ck.bad span { color: var(--color-price); }
+  .ck.bad span { color: #b3261e; }
   .ck a { color: var(--color-link); }
   .form-err { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #fff0f0; color: #a3121a; font-weight: 600; }
 
