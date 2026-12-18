@@ -43,7 +43,7 @@ body.page-home .rg-intro::after { background: linear-gradient(transparent, var(-
 
 /* วงล้อ 9 สารสกัด: ภาพพื้นหลังจางลงที่ขอบล่าง ไม่เป็นขอบตัด */
 body.page-home .nine .nbg.nbg { -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent); mask-image: linear-gradient(180deg, #000 72%, transparent); }
-/* วันละ 1 แคปซูล: ภาพห้องจางเข้าจากด้านบนยาวขึ้น */
-body.page-home .htk .htk-pic.htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 28%); mask-image: linear-gradient(180deg, transparent 0, #000 28%); }
 /* หัวส่วนรีวิว: ไม่ใช้พื้นเบลอจากรูปลูกค้า (ทำให้เป็นคราบเทาดำรอบรูป) ใช้แสงทองนุ่มๆ แทน */
 body.page-home .rg-intro::before { filter: none; opacity: 1; background: radial-gradient(45% 60% at 30% 55%, rgb(240 210 150 / .45), transparent 70%), radial-gradient(40% 50% at 75% 50%, rgb(255 236 200 / .5), transparent 70%); }
+/* วันละ 1 แคปซูล (คอม): ภาพเจ้าของผลิตภัณฑ์ชัดเต็มที่ จางแค่ขอบบนสุดนิดเดียว */
+@media (min-width: 720px) { body.page-home .htk.htk-photo .htk-pic.htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 3%); mask-image: linear-gradient(180deg, transparent 0, #000 3%); } }
