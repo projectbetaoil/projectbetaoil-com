@@ -48,11 +48,4 @@ const { t, en } = useLang(Astro);
   <MoreProducts />
   <Articles />
   <Faq />
-  {/* ตัวเลือกหน้าตา 3 แบบ ชั่วคราวระหว่างให้ลูกค้าเลือก (ดู src/styles/home-flow.css) */}
-  <nav class="look-pick" aria-label="ตัวเลือกหน้าตา"><span>แบบ</span><a href="?look=a" data-look="a">A</a><a href="?look=b" data-look="b">B</a><a href="?look=c" data-look="c">C</a></nav>
 </Base>
-<script>
-  const look = new URLSearchParams(location.search).get('look') ?? sessionStorage.getItem('look') ?? 'a';
-  if (/^[abc]$/.test(look)) { document.body.dataset.look = look; sessionStorage.setItem('look', look); }
-  document.querySelectorAll<HTMLAnchorElement>('.look-pick a').forEach((a) => { if (a.dataset.look === document.body.dataset.look) a.setAttribute('aria-current', 'true'); });
-</script>
