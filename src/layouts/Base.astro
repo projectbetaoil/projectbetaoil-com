@@ -7,12 +7,9 @@ import JsonLd from '@/components/seo/JsonLd.astro';
 import ChatSlot from '@/components/layout/ChatSlot.astro';
 import CartDrawer from '@/components/cart/CartDrawer.astro';
 import ConsentBanner from '@/components/layout/ConsentBanner.astro';
-// ฟอนต์ไทยตัวหลัก 2 ไฟล์ (ตัวเนื้อหา + หัวข้อ) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด
-import bodyFontTh from '@fontsource/prompt/files/prompt-thai-400-normal.woff2?url';
-import headFontTh from '@fontsource/prompt/files/prompt-thai-700-normal.woff2?url';
-// หน้าอังกฤษโหลดฟอนต์ตัวอักษรอังกฤษล่วงหน้าแทน
-import bodyFontEn from '@fontsource/prompt/files/prompt-latin-400-normal.woff2?url';
-import headFontEn from '@fontsource/prompt/files/prompt-latin-700-normal.woff2?url';
+// ฟอนต์หลัก 2 ไฟล์ (ตัวเนื้อหา + หัวข้อ) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด (ไฟล์เดียวมีทั้งไทยและอังกฤษ)
+import bodyFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-400-normal.woff2?url';
+import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai-800-normal.woff2?url';
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
@@ -39,7 +36,6 @@ const pending = (v: string) => /รอข้อมูล|pending/i.test(v);
 const phone = pending(brand.company.phone) ? null : brand.company.phone;
 const email = pending(brand.company.email) ? null : brand.company.email;
 const policyLinks = footerGroups.flatMap((g) => g.links).filter((l) => /shipping|returns|privacy|contact/.test(l.href));
-const [bodyFont, headFont] = lang === 'en' ? [bodyFontEn, headFontEn] : [bodyFontTh, headFontTh];
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const path = Astro.url.pathname;
 const fullTitle = stripLang(path) === '/' ? title : `${title} | ${brand.name}`;

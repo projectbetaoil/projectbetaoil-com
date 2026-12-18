@@ -16,6 +16,7 @@
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource/anuphan": "^5.3.1",
+    "@fontsource/line-seed-sans-th": "^5.2.1",
     "@fontsource/noto-sans-thai": "^5.3.1",
     "@fontsource/prompt": "^5.3.1",
     "@google/model-viewer": "^4.4.0",
