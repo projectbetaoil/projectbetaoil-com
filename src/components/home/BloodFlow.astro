@@ -157,7 +157,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     });
     const boot = async () => {
       const { createBloodFlat } = await import('@/scenes/bloodFlat');
-      const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, still, onFocus: focusRing });
+      const flat = createBloodFlat(band.querySelector<HTMLCanvasElement>('.c2')!, { mobile, strong: isHigh(), still, onFocus: focusRing });
       flat.setMode(mode); scene = flat; (band as HTMLElement & { _blood?: unknown })._blood = flat; anim = flat; band.classList.add('flat');
       if (visible) flat.start();
 
@@ -174,7 +174,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
         if (isLow()) return; // ระหว่างรอ เครื่องลดระดับลงแล้ว
         // รอ shader เตรียมเสร็จ (ไม่บล็อกจอ) ก่อนสลับ · กันค้างไว้ไม่เกิน 4 วิ · ตั้งธงกันเครื่องค้างระหว่างสร้าง
         const s3 = await guardBuild(async () => {
-          const s = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile: mobile || !isHigh(), still, onFocus: focusRing });
+          const s = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, strong: isHigh(), still, onFocus: focusRing });
           await Promise.race([s.ready, new Promise((r) => setTimeout(r, 4000))]);
           return s;
         });
