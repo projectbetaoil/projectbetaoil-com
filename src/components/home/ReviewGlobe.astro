@@ -15,7 +15,7 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
 <section id={id} class:list={['rg', { 'rg-full': full }]} data-rg data-v="2" data-full={full ? '' : undefined} aria-labelledby={`${id}-h`}>
   {!full && (
     <div class="rg-intro">
-      <Pic name="customers" w={1110} h={966} sizes="(max-width: 719px) 100vw, 600px" alt="ลูกค้า BetaOil ถือกล่องสินค้า" class="rg-people" />
+      <Pic name="customers" w={1110} h={966} sizes="(max-width: 719px) 100vw, (max-width: 1023px) 55vw, min(60vw, 1180px)" alt="ลูกค้า BetaOil ถือกล่องสินค้า" class="rg-people" />
       <div class="rg-itxt">
         <H id={`${id}-h`} class="rg-big"><span class="l">{ch.lead}</span> <b>{ch.num}</b><span class="t">{ch.tail}</span></H>
         <a class="rg-cta" href="/reviews/">{ch.cta}<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -199,6 +199,18 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
     .rg-big b { font-size: clamp(56px, 6.4vw, 88px); }
     .rg-big .t { font-size: clamp(32px, 3.4vw, 44px); }
     .rg-cta { min-height: 50px; font-size: 18px; padding: 0 28px; }
+  }
+  /* จอใหญ่: เต็มจอ ไม่เหลือพื้นว่างข้างๆ รูปใหญ่ชิดขอบซ้าย ตัวหนังสือใหญ่ขึ้นตามความกว้างจอ */
+  @media (min-width: 1024px) {
+    .rg-intro { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(16px, 2vw, 40px); min-height: min(92svh, 980px); padding: 8px max(24px, calc((100% - 2140px) / 2)) 0 max(0px, calc((100% - 2240px) / 2)); }
+    .rg-intro { --fade: linear-gradient(transparent, #000 6%, #000 82%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 88%, transparent); }
+    .rg-intro :global(.rg-people) { max-width: min(1180px, calc((92svh - 40px) * 1.149)); width: 100%; justify-self: end; }
+    .rg-big b { margin-left: .12em; }
+    .rg-itxt { padding-bottom: 6svh; }
+    .rg-big { margin-bottom: clamp(20px, 2vw, 32px); }
+    .rg-big .l, .rg-big .t { font-size: clamp(44px, 3.9vw, 76px); }
+    .rg-big b { font-size: clamp(84px, 8vw, 156px); }
+    .rg-cta { min-height: clamp(54px, 3.4vw, 64px); font-size: clamp(18px, 1.15vw, 22px); padding: 0 clamp(28px, 2vw, 38px); border-radius: 12px; }
   }
 
   /* ===== การเคลื่อนไหว (ปิดทั้งหมดเมื่อเครื่องตั้งลดการเคลื่อนไหว) =====
