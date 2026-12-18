@@ -3,7 +3,9 @@
 // - HTML ส่วนหัว ปุ่มกรอง กล่องการ์ด อยู่ในหน้าเลย ส่วนแผนที่ (MapLibre ~230 KB gzip + ข้อมูลรีวิว) โหลดเมื่อเลื่อนใกล้ถึงหรือเครื่องว่าง
 // - แผนที่ใช้ข้อมูลในเว็บเราเองทั้งหมด ไม่เรียกเซิร์ฟเวอร์แผนที่ภายนอก
 // - ข้อมูลและสวิตช์ซ่อนเรื่องสุขภาพ: src/data/reviewGlobe.ts · ตัวแผนที่: src/scenes/reviewGlobe.ts
-import { reviewFilters, reviewCases, filterOf, ALL } from '@/data/reviewGlobe';
+// - หน้าแรกมีส่วนหัวตามดีไซน์ทีม (รูปรวมลูกค้า + "ดูแลกว่า 2 ล้าน กล่องทั่วโลก" + ปุ่ม) อยู่เหนือลูกโลก · หน้า /reviews/ (full) ไม่มี
+import Pic from '@/components/ui/Pic.astro';
+import { reviewFilters, reviewCases, filterOf, ALL, careHeadline as ch } from '@/data/reviewGlobe';
 interface Props { id?: string; heading?: 'h1' | 'h2'; full?: boolean } // full: แผนที่เต็มจอ (หน้า /reviews/)
 const { id = 'reviews', heading = 'h2', full = false } = Astro.props;
 const H = heading;
@@ -11,14 +13,23 @@ const provinces = new Set(reviewCases.map((c) => c.province)).size;
 const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filter((c) => filterOf(c) === g).length);
 ---
 <section id={id} class:list={['rg', { 'rg-full': full }]} data-rg data-v="2" data-full={full ? '' : undefined} aria-labelledby={`${id}-h`}>
+  {!full && (
+    <div class="rg-intro">
+      <Pic name="customers" w={1110} h={966} sizes="(max-width: 719px) 100vw, 600px" alt="ลูกค้า BetaOil ถือกล่องสินค้า" class="rg-people" />
+      <div class="rg-itxt">
+        <H id={`${id}-h`} class="rg-big"><span class="l">{ch.lead}</span> <b>{ch.num}</b><span class="t">{ch.tail}</span></H>
+        <a class="rg-cta" href="/reviews/">{ch.cta}<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </div>
+    </div>
+  )}
   <div class="rg-stage">
     <div class="rg-map" aria-label="แผนที่รีวิวลูกค้า แตะรูปเพื่อดูเรื่องของแต่ละคน"></div>
     <p class="rg-poster" aria-hidden="true">กำลังโหลดแผนที่…</p>
     <div class="rg-title">
       <div class="rg-head">
         <span class="rg-kick">เสียงจากลูกค้าจริง</span>
-        <H id={`${id}-h`}>ดูแลมาแล้ว <b>ทั่วไทย</b></H>
-        <p class="rg-sub">{reviewCases.length} เรื่องจริงจาก {provinces} จังหวัด<span class="rg-how"> · แตะที่รูปเพื่อฟังเรื่องของแต่ละคน</span></p>
+        {full && <H id={`${id}-h`}>ดูแลมาแล้ว <b>ทั่วไทย</b></H>}
+        <p class="rg-sub"><b>{reviewCases.length} เรื่องจริง</b> จาก {provinces} จังหวัด<span class="rg-how"> · แตะที่รูปเพื่อฟังเรื่องของแต่ละคน</span></p>
       </div>
       <div class="rg-ctrl">
         <div class="rg-chips" role="group" aria-label="เลือกดูตามกลุ่ม">
@@ -43,6 +54,11 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
 </section>
 
 <script>
+  // ส่วนหัว (หน้าแรก): เล่นแอนิเมชันเข้าจอครั้งเดียวเมื่อเห็น 25% (สไตล์ .is-in ด้านล่าง)
+  document.querySelectorAll<HTMLElement>('.rg-intro').forEach((el) => {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { el.classList.add('is-in'); io.disconnect(); } }, { threshold: 0.25 });
+    io.observe(el);
+  });
   // โหลดแผนที่เมื่อเลื่อนเข้าใกล้เท่านั้น (ดูจังหวะด้านล่าง) ไม่โหลดตอนเครื่องว่าง เพราะไฟล์ใหญ่ (~280 KB) และอยู่ท้ายหน้า
   // เมนูเลือกกลุ่ม (แบบ 2): เปิด/ปิด เลือกด้วยนิ้ว เมาส์ หรือคีย์บอร์ด · เลือกแล้วส่งต่อให้ปุ่มกลุ่มเดิม (ที่ซ่อนไว้) ทำงาน
   document.querySelectorAll<HTMLElement>('.rg-dd').forEach((dd) => {
@@ -154,6 +170,71 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
   .rg :global(.rg-pin) { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background: #fff center / cover; box-shadow: 0 0 0 2px var(--color-accent), 0 6px 16px rgb(90 67 20 / .33); cursor: pointer; padding: 0; }
   .rg :global(.rg-pin span) { position: absolute; right: -9px; top: -9px; min-width: 25px; height: 25px; border-radius: 99px; background: var(--color-price); color: #fff; font: 700 13px/21px var(--font-body); border: 2px solid #fff; padding: 0 4px; }
   .rg :global(.rg-pin:hover), .rg :global(.rg-pin:focus-visible) { box-shadow: 0 0 0 4px var(--color-accent), 0 8px 20px rgb(90 67 20 / .4); outline: none; }
+
+  /* ===== ส่วนหัวตามดีไซน์ทีม (หน้าแรก): รูปรวมลูกค้า → "ดูแลกว่า 2 ล้าน กล่องทั่วโลก" → ปุ่มทอง ===== */
+  /* พื้นหลัง: ใช้รูปเดียวกันขยายเต็มความกว้างแล้วเบลอ สีพื้นจึงเข้ากับรูปทุกขนาดจอ (ไฟล์เดียวกัน ไม่โหลดเพิ่ม) + ขอบรูปจริงจางหายทั้ง 4 ด้าน ไม่เห็นเป็นกรอบ */
+  .rg-intro { --fade: linear-gradient(transparent, #000 6%, #000 80%, transparent), linear-gradient(#000, #000); /* มือถือ: รูปเต็มความกว้างตามดีไซน์ จางแค่บน-ล่าง */
+    position: relative; isolation: isolate; background: #fbf3e8; text-align: center; overflow: hidden; }
+  .rg-intro::before { content: ''; position: absolute; inset: -60px; z-index: -1; background: url(/images/d/customers.webp) 30% 20% / cover no-repeat; filter: blur(48px) saturate(.7); opacity: .55; }
+  .rg-intro::after { content: ''; position: absolute; inset: auto 0 0; height: 40%; z-index: -1; background: linear-gradient(transparent, #fffdf8); }
+  .rg-intro :global(.rg-people) { display: block; max-width: 640px; margin: 0 auto; }
+  .rg-intro :global(.rg-people img) { display: block; width: 100%; height: auto; -webkit-mask-image: var(--fade); -webkit-mask-composite: source-in; mask-image: var(--fade); mask-composite: intersect; }
+  .rg-itxt { position: relative; margin-top: -58px; padding: 0 16px 30px; }
+  .rg-big { margin: 0 0 18px; color: var(--color-brand); font-weight: 700; line-height: 1.05; letter-spacing: -.01em; }
+  .rg-big .l { font-size: 30px; font-style: italic; }
+  .rg-big b { font-size: 50px; background: linear-gradient(100deg, #a8742a 0%, #e0ad55 35%, #fff3d0 50%, #e0ad55 65%, #a8742a 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: #a8742a; -webkit-text-fill-color: transparent; }
+  .rg-big .t { display: block; font-size: 30px; margin-top: 4px; }
+  .rg-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 22px; border-radius: 10px; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; font: 600 16px/1 var(--font-body); text-decoration: none; box-shadow: 0 6px 16px rgb(120 80 20 / .3); transition: transform .2s, box-shadow .2s; }
+  .rg-cta svg { transition: transform .2s; }
+  .rg-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(120 80 20 / .36); }
+  .rg-cta:hover svg { transform: translate(2px, -2px); }
+  .rg-cta:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+  @media (min-width: 720px) {
+    .rg-intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; gap: 24px; padding: 24px max(24px, calc((100% - 1160px) / 2)) 0; text-align: left; }
+    .rg-intro { --fade: linear-gradient(transparent, #000 8%, #000 78%, transparent), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+    .rg-intro::before { background-position: 20% 30%; }
+    .rg-intro :global(.rg-people) { max-width: 620px; margin: 0; }
+    .rg-itxt { margin: 0; padding: 0 0 40px; }
+    .rg-big .l { font-size: clamp(32px, 3.4vw, 44px); }
+    .rg-big b { font-size: clamp(56px, 6.4vw, 88px); }
+    .rg-big .t { font-size: clamp(32px, 3.4vw, 44px); }
+    .rg-cta { min-height: 50px; font-size: 18px; padding: 0 28px; }
+  }
+
+  /* ===== การเคลื่อนไหว (ปิดทั้งหมดเมื่อเครื่องตั้งลดการเคลื่อนไหว) =====
+     1) เข้าจอ: รูปค่อยๆ ลอยขึ้น หัวข้อทีละบรรทัด ตามด้วยปุ่ม (สคริปต์ใส่ .is-in เมื่อเห็น 25%)
+     2) ตัวเลขทองมีแสงวิ่งผ่าน · ปุ่มมีแสงวาบเป็นระยะ · รูปลอยขึ้นลงช้าๆ
+     3) เบราว์เซอร์ที่รองรับ: รูปเลื่อนช้ากว่าหน้าเล็กน้อยตอนเลื่อน (parallax ด้วย CSS ล้วน ไม่ใช้ JS ทุกเฟรม) */
+  @media (prefers-reduced-motion: no-preference) {
+    .rg-intro :global(.rg-people), .rg-big > *, .rg-cta { opacity: 0; transition: opacity .9s cubic-bezier(.2, .8, .2, 1), transform .9s cubic-bezier(.2, .8, .2, 1); }
+    .rg-intro :global(.rg-people) { transform: translateY(40px) scale(.97); }
+    .rg-big > * { display: inline-block; transform: translateY(26px); }
+    .rg-big .t { display: block; }
+    .rg-cta { transform: translateY(18px); }
+    .rg-intro.is-in :global(.rg-people) { opacity: 1; transform: none; }
+    .rg-intro.is-in .rg-big > *, .rg-intro.is-in .rg-cta { opacity: 1; transform: none; }
+    .rg-intro.is-in .rg-big .l { transition-delay: .25s; }
+    .rg-intro.is-in .rg-big b { transition-delay: .4s; }
+    .rg-intro.is-in .rg-big .t { transition-delay: .55s; }
+    .rg-intro.is-in .rg-cta { transition-delay: .75s, .75s, 0s; }
+    .rg-intro.is-in .rg-cta:hover { transform: translateY(-2px); transition-delay: 0s; }
+    .rg-intro.is-in .rg-big b { animation: rg-shine 4.5s ease-in-out 1.2s infinite; }
+    @keyframes rg-shine { 0% { background-position: 100% 0; } 45%, 100% { background-position: 0 0; } }
+    .rg-cta::after { content: ''; position: absolute; inset: 0 auto 0 -60%; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .45), transparent); transform: skewX(-20deg); }
+    .rg-intro.is-in .rg-cta::after { animation: rg-sweep 3.6s ease-in-out 1.8s infinite; }
+    @keyframes rg-sweep { 0% { left: -60%; } 40%, 100% { left: 130%; } }
+    .rg-intro.is-in :global(.rg-people img) { animation: rg-float 7s ease-in-out 1.2s infinite alternate; }
+    @keyframes rg-float { to { transform: translateY(-8px); } }
+    .rg-intro::before { animation: rg-drift 18s ease-in-out infinite alternate; }
+    @keyframes rg-drift { to { transform: translate3d(-30px, 10px, 0) scale(1.06); } }
+    @supports (animation-timeline: view()) {
+      .rg-intro.is-in :global(.rg-people) { animation: rg-par linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+      @keyframes rg-par { from { translate: 0 30px; } to { translate: 0 -30px; } }
+    }
+  }
+
+  /* แถบควบคุมใต้ส่วนหัว: กลืนกับพื้นครีม ไม่เป็นแถบขาวแยก */
+  .rg:not(.rg-full) .rg-title { background: #fffdf8; box-shadow: none; border-bottom: 0; }
 
   /* การ์ดสรุป */
   .rg-card { position: absolute; z-index: 5; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(430px, calc(100% - 24px)); max-height: calc(100% - 44px); overflow-y: auto; background: #fff; border-radius: 22px; box-shadow: 0 16px 50px rgb(90 67 20 / .25); }
