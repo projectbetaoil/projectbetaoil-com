@@ -1,0 +1,72 @@
+---
+// "วันละ 1 แคปซูล ก่อนนอนทุกวัน" ภาพผู้นำเสนอทานแคปซูลกับน้ำ + กล่อง + ปุ่ม "วิธีทาน" (ไฟล์ดีไซน์ "Website Beta Oil.pdf" ต่อจากแผนที่รีวิว)
+// ⚠ ดีไซน์เขียน "วันละ 1-2 เม็ด" แต่ฉลากเขียน "รับประทานวันละ 1 แคปซูล ดื่มน้ำตามมากๆ" จึงใช้ตามฉลาก (ห้ามเขียน 1-2 เม็ด)
+//   "ก่อนนอน" เป็นคำแนะนำของร้าน ไม่ใช่ข้อความบนฉลาก ต้องมีหมายเหตุบอก ห้ามเขียนว่าทานก่อนนอนแล้วดีกว่า/ได้ผลกว่า
+// ⚠ ภาพผู้นำเสนอ (คนจริง) ใช้ได้เมื่อบริษัทมีสิทธิ์ใช้ภาพเพื่อโฆษณาบนเว็บเป็นลายลักษณ์อักษรแล้วเท่านั้น
+//   ใส่ภาพ: วางไฟล์ไว้ที่ public/images/design/howto/ แล้วตั้งค่า PRESENTER ด้านล่าง · ถ้า PRESENTER = null จะแสดงภาพกล่องแทน
+// ปุ่ม "วิธีทาน" ไปที่ส่วนวิธีรับประทานในหน้าสินค้า (ProductHowTo.astro, id="how-to")
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t, u } = useLang(Astro);
+const { product } = siteFor(lang);
+
+// ภาพผู้นำเสนอ: { base: '/images/design/howto/presenter', w, h } (ต้องมีไฟล์ base.avif/.webp และ base@2x.avif/.webp)
+const PRESENTER: { base: string; w: number; h: number } | null = null;
+---
+<section class:list={['htk', { 'htk-photo': PRESENTER }]} aria-labelledby="htk-h">
+  <div class="htk-stage">
+    {PRESENTER ? (
+      <picture class="htk-pic">
+        <source type="image/avif" srcset={`${PRESENTER.base}.avif 1x, ${PRESENTER.base}@2x.avif 2x`} />
+        <img src={`${PRESENTER.base}.webp`} srcset={`${PRESENTER.base}.webp 1x, ${PRESENTER.base}@2x.webp 2x`} width={PRESENTER.w} height={PRESENTER.h} alt={t('ผู้นำเสนอทาน BetaOil 1 แคปซูลกับน้ำเปล่า', 'Our presenter taking one BetaOil capsule with water')} loading="lazy" decoding="async" />
+      </picture>
+    ) : (
+      <picture class="htk-box">
+        <source type="image/avif" srcset="/images/product/box-1-hero-480.avif 480w, /images/product/box-1-hero-800.avif 800w" sizes="(min-width: 900px) 440px, 70vw" />
+        <img src="/images/product/box-1-hero-800.webp" srcset="/images/product/box-1-hero-480.webp 480w, /images/product/box-1-hero-800.webp 800w" sizes="(min-width: 900px) 440px, 70vw" width="800" height="800" alt={t('กล่อง BetaOil 10 แคปซูล', 'A box of BetaOil, 10 softgels')} loading="lazy" decoding="async" />
+      </picture>
+    )}
+
+    <div class="htk-copy">
+      <h2 id="htk-h"><span class="htk-big">{t('วันละ 1 แคปซูล', '1 capsule a day')}</span><span class="htk-when">{t('ก่อนนอนทุกวัน', 'every night before bed')}<sup aria-hidden="true">*</sup></span></h2>
+      <a class="htk-btn" href={`${u('/products/beta-oil/')}#how-to`}>{t('วิธีทาน', 'How to take it')}<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path d="M3 9l6-6M4.5 3H9v4.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <p class="htk-note">{t(`* คำแนะนำจากร้าน ฉลากเขียนว่า "${product.dosage}"`, `* Our store’s suggestion. The label says: “${product.dosage}”`)}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* พื้นฟ้าอ่อนไล่ลงขาวแบบดีไซน์ (ต่อจากแผนที่รีวิวด้านบน) */
+  .htk { --brown: #3b2a16; background: linear-gradient(180deg, #d6e6f8 0%, #eaf2fb 38%, #fbfaf6 78%, #f5efe2 100%); color: var(--brown); overflow: hidden; }
+  .htk-stage { position: relative; max-width: 1240px; margin-inline: auto; display: grid; }
+
+  .htk-copy { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center; padding: 48px var(--space-page) 0; }
+  .htk h2 { margin: 0; display: grid; line-height: 1.15; }
+  .htk-big { font-size: clamp(40px, 10vw, 76px); font-weight: 800; letter-spacing: -.01em; }
+  .htk-when { margin-top: 6px; font-size: clamp(24px, 5.4vw, 40px); font-weight: 700; color: #1d1d1d; }
+  .htk-when sup { font-size: .5em; color: var(--oil); margin-left: 2px; }
+
+  /* ปุ่มทอง: ตัวหนังสือขาวตัวหนา 20px ขึ้นไป ใช้ทองเข้มพอให้อ่านได้ (ผ่านเกณฑ์ตัวใหญ่ 3:1) */
+  .htk-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; margin-top: 18px; padding: 0 26px; border-radius: 14px; background: linear-gradient(180deg, #c99a48, #a8792b); color: #fff; font-size: 21px; font-weight: 800; text-decoration: none; text-shadow: 0 1px 1px rgb(0 0 0 / .18); box-shadow: 0 10px 22px -8px rgb(122 84 22 / .55), inset 0 1px 0 rgb(255 255 255 / .35); transition: transform .15s ease, box-shadow .15s ease; }
+  .htk-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -8px rgb(122 84 22 / .6), inset 0 1px 0 rgb(255 255 255 / .35); }
+  .htk-btn:focus-visible { outline: 3px solid var(--brown); outline-offset: 3px; }
+  .htk-note { max-width: 42ch; margin: 14px 0 0; font-size: 13.5px; line-height: 1.55; color: #5e5545; }
+
+  /* ภาพกล่อง (ใช้แทนจนกว่าจะได้ภาพผู้นำเสนอ) */
+  .htk-box { display: block; justify-self: center; width: min(76vw, 360px); margin: 8px 0 -6px; order: 2; }
+  .htk-box img { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 24px rgb(80 60 20 / .22)); }
+
+  /* ภาพผู้นำเสนอ: มือถือ ข้อความด้านบน ภาพเต็มกว้างด้านล่าง · คอม ภาพเต็มส่วน ข้อความวางทับฝั่งขวา */
+  .htk-pic { display: block; order: 2; margin-top: 16px; }
+  .htk-pic img { display: block; width: 100%; height: auto; }
+
+  @media (min-width: 900px) {
+    .htk-stage { grid-template-columns: 1fr 1fr; align-items: center; min-height: 560px; }
+    .htk-copy { order: 2; padding: 64px 48px 64px 0; }
+    .htk-box { order: 1; width: min(100%, 460px); margin: 40px 0; }
+    .htk-photo .htk-stage { display: block; min-height: 0; }
+    .htk-photo .htk-pic { margin: 0; }
+    .htk-photo .htk-copy { position: absolute; top: 50%; right: 4%; width: 44%; padding: 0; transform: translateY(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) { .htk-btn { transition: none; } .htk-btn:hover { transform: none; } }
+</style>
