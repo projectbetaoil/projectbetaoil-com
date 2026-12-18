@@ -30,15 +30,15 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 // [ชิ้น, x%, y%, ขนาด% (เทียบความกว้างวงล้อ), องศา] · ซ้าย-ขวาสมมาตร และแต่ละสารใช้โมเดลของตัวเองไม่ซ้ำกัน
 type Prop = [string, number, number, number, number];
 const PROPS: Record<string, Prop[]> = {
-  'wheel-canola-oil': [['flower', 1, 22, 34, -8], ['bottle', 99, 22, 28, 8]],
-  'wheel-olive-oil': [['olive', 1, 22, 32, -10], ['olivebottle', 99, 22, 30, 10]],
-  'wheel-rice-bran-oil': [['stalk', 1, 22, 32, -10], ['drop', 99, 22, 24, 10]],
-  'wheel-rice-extract': [['stalkd', 1, 22, 32, -10], ['graind', 99, 22, 26, 10]],
-  'wheel-vitamin-c': [['powder', 1, 22, 30, 0], ['vcmol', 99, 22, 28, 0]],
-  'wheel-vitamin-e': [['nut', 1, 22, 28, -15], ['seed', 99, 22, 28, 15]],
-  'wheel-l-arginine': [['peanut', 1, 22, 28, -10], ['pepita', 99, 22, 28, 10]],
-  'wheel-l-ornithine': [['bean', 1, 22, 26, -10], ['ornmol', 99, 22, 30, 10]],
-  'wheel-phytosterol': [['corn', 1, 22, 30, -10], ['grain', 99, 22, 28, 10]],
+  'wheel-canola-oil': [['flower', 1, 22, 34, -8], ['bottle', 99, 22, 28, 8], ['canolabloom', 3, 84, 22, 0], ['canolaseed', 97, 84, 20, 0]],
+  'wheel-olive-oil': [['olive', 1, 22, 32, -10], ['olivebottle', 99, 22, 30, 10], ['olives', 3, 84, 20, 0], ['oildip', 97, 84, 22, 0]],
+  'wheel-rice-bran-oil': [['stalk', 1, 22, 32, -10], ['drop', 99, 22, 24, 10], ['paddy', 3, 84, 20, 0], ['branscoop', 97, 84, 22, 0]],
+  'wheel-rice-extract': [['stalkd', 1, 22, 32, -10], ['graind', 99, 22, 26, 10], ['ricebowl', 3, 84, 22, 0], ['dropper', 97, 84, 18, 0]],
+  'wheel-vitamin-c': [['powder', 1, 22, 30, 0], ['vcmol', 99, 22, 28, 0], ['crystal', 3, 84, 18, 0], ['vial', 97, 84, 18, 0]],
+  'wheel-vitamin-e': [['nut', 1, 22, 28, -15], ['seed', 99, 22, 28, 15], ['sunflower', 3, 84, 22, 0], ['softgel', 97, 84, 20, 0]],
+  'wheel-l-arginine': [['peanut', 1, 22, 28, -10], ['pepita', 99, 22, 28, 10], ['walnut', 3, 84, 20, 0], ['argmol', 96, 84, 28, 0]],
+  'wheel-l-ornithine': [['bean', 1, 22, 26, -10], ['ornmol', 99, 22, 30, 10], ['quail', 3, 84, 20, 0], ['edamame', 97, 84, 20, 0]],
+  'wheel-phytosterol': [['corn', 1, 22, 30, -10], ['grain', 99, 22, 28, 10], ['sesame', 3, 84, 20, 0], ['sterolmol', 96, 84, 30, 0]],
 };
 ---
 <section class="nine" data-wheel aria-labelledby="nine-h">
