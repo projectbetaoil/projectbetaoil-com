@@ -1,0 +1,47 @@
+/* หน้าแรกเป็นผืนเดียว (18 ธ.ค. 2569)
+   ปัญหาเดิม: แต่ละส่วนมีพื้นสีของตัวเอง ขอบตัดตรง ดูเหมือนกระดาษแปะต่อกัน
+   หลักใหม่: พื้นหน้าเว็บสีครีมสีเดียว (--cv ใน global.css) ส่วนที่เป็นพื้นสว่างโปร่งใสทั้งหมด
+   ส่วนที่มีสีเข้มของตัวเอง (เรื่องเล่า, ฉากเส้นเลือด, ข้อมูลผลิตภัณฑ์) เชื่อมด้วยแถบรอยต่อ .seam ใน index.astro
+   ตัวเลือกหน้าตา 3 แบบ (ชั่วคราวระหว่างให้ลูกค้าเลือก): body[data-look="a|b|c"] สลับด้วย ?look=a|b|c */
+
+/* ---------- ทุกแบบ ---------- */
+.page-home .seam { height: clamp(56px, 9vw, 140px); background: linear-gradient(180deg, var(--a), var(--b)); }
+.page-home .nine { background: radial-gradient(70% 60% at 50% 45%, #fffbf1, var(--cv) 75%); }
+.page-home .rg { background: radial-gradient(80% 60% at 50% 50%, #fffdf8, var(--cv) 80%); }
+.page-home footer.site { background: var(--cv); border-top-color: rgb(59 35 20 / .1); }
+
+/* ---------- แบบ A: ผืนครีมเดียว + การ์ดลอย ----------
+   พื้นครีมสีเดียวตลอดหน้า แถบทอง "ก่อนสั่งกับเรา" กลายเป็นการ์ดมุมโค้งลอยบนพื้นครีม */
+.page-home[data-look='a'] .gold { max-width: 1120px; margin: 0 auto; border-radius: 32px; box-shadow: 0 30px 60px -40px rgb(110 70 10 / .45); }
+@media (max-width: 719px) {
+  .page-home[data-look='a'] .gold { margin-inline: 10px; padding-inline: 10px; border-radius: 24px; }
+  .page-home[data-look='a'] .gold .code b { font-size: clamp(19px, 5.3vw, 30px); }
+}
+
+/* ---------- แบบ B: ไล่สีต่อเนื่อง ----------
+   ไม่มีขอบเลย: ตั้งแต่ภาพบริษัทลงไปถึงเช็กของแท้ พื้นค่อยๆ อุ่นเป็นสีน้ำผึ้งแล้วกลับเป็นครีม เหมือนสีน้ำมันไหลผ่าน */
+.page-home[data-look='b'] .trust { background: linear-gradient(180deg, var(--cv) 0, var(--cv) 18%, #f1dcab 46%, #eed4a0 100%); }
+.page-home[data-look='b'] .gold { background: none; }
+.page-home[data-look='b'] .real { background: linear-gradient(180deg, #eed4a0 0, #f3e2bc 30%, #f6e9cb 70%, var(--cv) 100%); }
+
+/* ---------- แบบ C: เส้นโค้งเชื่อมส่วน ----------
+   แถบสีต่างๆ ยังอยู่ แต่ขอบเป็นเส้นโค้งนุ่มแทนเส้นตรง แถบหนึ่งไหลเข้าอีกแถบ */
+.page-home[data-look='c'] .gold { border-radius: 50% / clamp(28px, 6vw, 96px); padding-top: clamp(40px, 6vw, 88px); }
+.page-home[data-look='c'] .seam { background: var(--b); height: clamp(40px, 7vw, 110px); }
+.page-home[data-look='c'] .seam::before { content: ''; display: block; height: 100%; background: var(--a); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+.page-home[data-look='c'] .real { background: radial-gradient(90% 50% at 50% 50%, #fbecc8, var(--cv) 80%); }
+
+/* ตัวเลือกหน้าตา (เฉพาะช่วงพรีวิว) */
+.look-pick { position: fixed; left: 12px; bottom: 12px; z-index: 60; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(29 20 8 / .86); color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+.look-pick span { padding: 6px 8px 6px 10px; opacity: .8; }
+.look-pick a { display: grid; place-items: center; min-width: 36px; height: 36px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: 700; }
+.look-pick a[aria-current] { background: #e0b54d; color: #2a1a02; }
+
+/* ลูกโลกรีวิว: ขอบบนและล่างของแผนที่จางเข้าพื้นครีม (ไม่แตะตัวแผนที่ กดลากได้เหมือนเดิม) */
+.page-home .rg:not(.rg-full) .rg-stage::before, .page-home .rg:not(.rg-full) .rg-stage::after { content: ''; position: absolute; left: 0; right: 0; height: clamp(40px, 6vw, 88px); z-index: 2; pointer-events: none; }
+.page-home .rg:not(.rg-full) .rg-stage::before { top: 0; background: linear-gradient(var(--cv), transparent); }
+.page-home .rg:not(.rg-full) .rg-stage::after { bottom: 0; background: linear-gradient(transparent, var(--cv)); }
+
+/* ฉากแกะกล่อง (แบบไม่เคลื่อนไหว): ขอบนอกเป็นสีพื้นหน้าเว็บ ต่อกับภาพหลักและส่วนเลือกชุดโดยไม่มีเส้นตัด */
+.page-home .ubx { background: radial-gradient(55% 60% at 50% 52%, #f7ead0, var(--cv) 85%); }
+.page-home .hero .strip { background: var(--cv); }

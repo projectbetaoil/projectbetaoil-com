@@ -19,7 +19,7 @@ const ext = { target: '_blank', rel: 'noopener' };
 <section class="trust" id="dealer" aria-labelledby="co-h" data-trust>
   <div class="co">
     <div class="co-art">
-      <Pic name="company" w={780} h={460} sizes="(max-width: 1119px) 100vw, 1120px" alt={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')} />
+      <Pic name="company" w={780} h={457} sizes="(max-width: 1119px) 100vw, 1120px" alt={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')} />
     </div>
     <div class="co-txt">
       <h2 id="co-h" class="sr">HOPEFUL x RELIFE · {store.legalName}</h2>
@@ -93,7 +93,9 @@ const ext = { target: '_blank', rel: 'noopener' };
 </script>
 
 <style>
-  .trust { --blue: #3d6fe0; --red: #d23a2a; background: #f1ece6; overflow: hidden; }
+  .trust { --blue: #3d6fe0; --red: #d23a2a; background: transparent; overflow: hidden; }
+  /* ภาพบริษัท: ขอบล่าง (และขอบซ้าย-ขวาบนจอกว้าง) จางกลืนกับพื้นหน้าเว็บ ไม่เป็นกรอบสี่เหลี่ยมแปะ · กล่องสินค้าที่เคยโผล่ครึ่งใบที่มุมล่างซ้ายลบออกจากไฟล์รูปแล้ว */
+  .co-art { -webkit-mask-image: linear-gradient(180deg, transparent, #000 10%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 10%, #000 80%, transparent); }
   .trust :global(img) { display: block; width: 100%; height: auto; }
   .nb { white-space: nowrap; }
 
@@ -157,9 +159,13 @@ const ext = { target: '_blank', rel: 'noopener' };
   /* แท็บเล็ต: ข้อความบริษัทวางบนรูป ฝั่งซ้ายใต้โลโก้ · ส่วนอื่นกว้างสุด 720px */
   @media (min-width: 720px) {
     .co { max-width: 1280px; margin-inline: auto; }
+    .co-art { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 8%, #000 76%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 8%, #000 76%, transparent); mask-composite: intersect; }
+    /* ภาพกล่องสินค้ายื่นขึ้นไปทับขอบล่างของภาพบริษัท (ตามไฟล์ดีไซน์) ทำให้สองส่วนต่อกันเป็นชิ้นเดียว */
+    .deal { position: relative; z-index: 1; }
+    .boxes { translate: 0 -30%; }
     .co-txt { position: absolute; left: 8.6%; top: 37%; width: 40%; padding: 0; text-align: left; }
     .co-txt p { margin: 0; max-width: none; font-size: clamp(14px, 1.9cqw, 22px); }
-    .gold { padding: 44px 24px 52px; }
+    .gold { padding: 16px 24px var(--sec-y, 72px); }
     .deal, .proof, .fda-wrap { max-width: 720px; margin-inline: auto; }
     .boxes { margin-left: 0; width: 100%; }
     .ltr { width: 44px; }
@@ -180,7 +186,7 @@ const ext = { target: '_blank', rel: 'noopener' };
 
   /* คอม: บัตร + กล่อง ซ้าย | หัวข้อ + รหัส ขวา แล้วบล็อก อย. ตรงกลางด้านล่าง */
   @media (min-width: 1024px) {
-    .gold { padding: 64px 32px 72px; }
+    .gold { padding: 24px 32px var(--sec-y, 88px); }
     .deal { max-width: 980px; grid-template-columns: 1fr 1.1fr; gap: 40px; }
     .proof { max-width: 820px; }
     .boxes { width: 86%; justify-self: center; }

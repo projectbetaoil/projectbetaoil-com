@@ -44,7 +44,7 @@ const topics = topicOrder(all).map((name) => ({ name, id: topicId(name), n: all.
   <p class="foot"><a class="all" href="/articles/">{t('ดูบทความทั้งหมด', 'See all articles (Thai)')} <span aria-hidden="true">→</span></a></p>
 </section>
 <style>
-  .arts { padding: 40px 0 24px; background: linear-gradient(180deg, #fff 0%, #fcf6ee 100%); }
+  .arts { padding: var(--sec-y, 40px) 0 24px; background: transparent; }
   .head, .chips, .foot { padding-inline: 20px; }
   .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
   .eyebrow { margin: 0 0 6px; font-size: 15px; font-weight: 700; letter-spacing: .04em; color: var(--oil); }
@@ -82,7 +82,7 @@ const topics = topicOrder(all).map((name) => ({ name, id: topicId(name), n: all.
 
   /* จอกว้าง: การ์ดใหญ่ซ้าย + 2 การ์ดแนวนอนขวา */
   @media (min-width: 860px) {
-    .arts { padding: 64px 0 40px; }
+    .arts { padding: var(--sec-y, 64px) 0 40px; }
     .head, .cards, .chips, .foot { max-width: 1160px; margin-inline: auto; padding-inline: 24px; }
     .all.top { display: inline-flex; }
     .foot { display: none; }
