@@ -231,9 +231,9 @@ const gels = [
   .olive { --tx: calc(var(--w) * -.3); --ty: calc(var(--w) * -.3); width: calc(var(--w) * .44); right: calc(var(--w) * -.3); top: calc(var(--w) * .48); }
 
   .cap { display: grid; justify-items: center; gap: 12px; max-width: 640px; }
-  .label { min-width: min(100%, 300px); border-collapse: collapse; background: #fffdf7; border: 3px solid #3b2314; font-size: 14px; color: #2b1a0f; text-align: left; }
-  .label caption { caption-side: top; padding: 6px 10px; background: #3b2314; color: #fff7e3; font-weight: 700; text-align: left; letter-spacing: .02em; }
-  .label th, .label td { padding: 5px 10px; border-top: 1px solid #3b2314; font-weight: 400; }
+  .label { min-width: min(100%, 300px); border-collapse: collapse; background: #fffdf7; border: 3px solid #1d1d1d; font-size: 14px; color: #1d1d1d; text-align: left; }
+  .label caption { caption-side: top; padding: 6px 10px; background: #1d1d1d; color: #fff7e3; font-weight: 700; text-align: left; letter-spacing: .02em; }
+  .label th, .label td { padding: 5px 10px; border-top: 1px solid #1d1d1d; font-weight: 400; }
   .label td { text-align: right; font-weight: 700; white-space: nowrap; }
   .hint { display: none; }
 
@@ -250,7 +250,7 @@ const gels = [
   .anim .bg2 { display: block; background: radial-gradient(110% 80% at 50% 55%, #fffaf0 0%, #fbedd0 55%, #f1d6a0 100%); opacity: var(--bg); }
 
   /* ตัวหนังสือใหญ่ด้านหลัง (ช่วงแรก) */
-  .anim .big1 { --o: var(--t1); z-index: 0; white-space: nowrap; font-size: clamp(48px, 15vw, 230px); gap: .05em; color: #3b2314;
+  .anim .big1 { --o: var(--t1); z-index: 0; white-space: nowrap; font-size: clamp(48px, 15vw, 230px); gap: .05em; color: #1d1d1d;
     transform: translate(-50%, calc(-55% - var(--o) * 18svh)) scale(calc(1.06 - var(--o) * .2)); opacity: calc(1 - var(--o)); }
   .anim .big1 b { font-size: 1.7em; }
   .anim .big1 span { font-size: 1em; }
@@ -265,7 +265,7 @@ const gels = [
   .anim .l2 { --k: var(--l2); --x: 40px; }
   .anim .l3 { --k: var(--l3); --x: -40px; }
 
-  .anim .stage > .big2 { --k: var(--b2); z-index: 0; margin: 0; white-space: nowrap; color: #3b2314; font-size: clamp(40px, 10vw, 150px); top: 5svh; transform: translate(-50%, calc((1 - var(--k)) * 8svh)); opacity: var(--k); }
+  .anim .stage > .big2 { --k: var(--b2); z-index: 0; margin: 0; white-space: nowrap; color: #1d1d1d; font-size: clamp(40px, 10vw, 150px); top: 5svh; transform: translate(-50%, calc((1 - var(--k)) * 8svh)); opacity: var(--k); }
   .anim .big2 b { color: #c8861d; }
 
   .anim .boxwrap { --w: min(48vw, 40svh, 400px); z-index: 2; margin: 0; transform: translate(-50%, -42%); cursor: grab; touch-action: pan-y; }

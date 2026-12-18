@@ -1,9 +1,7 @@
-/* ฟอนต์ตามดีไซน์คือ DB HelvethaicaX (ลิขสิทธิ์เชิงพาณิชย์) ใช้ Prompt แทนจนกว่าจะได้ไฟล์เว็บฟอนต์ที่ซื้อสิทธิ์แล้ว */
-@import '@fontsource/prompt/thai-400.css';
-@import '@fontsource/prompt/latin-400.css';
-@import '@fontsource/prompt/thai-600.css';
-@import '@fontsource/prompt/thai-700.css';
-@import '@fontsource/prompt/latin-700.css';
+/* ฟอนต์: LINE Seed Sans TH (SIL OFL 1.1 ใช้เชิงพาณิชย์ได้) ไฟล์เดียวมีทั้งไทยและอังกฤษ · ไม่มีน้ำหนัก 600 เบราว์เซอร์ใช้ 700 แทน */
+@import '@fontsource/line-seed-sans-th/thai-400.css';
+@import '@fontsource/line-seed-sans-th/thai-700.css';
+@import '@fontsource/line-seed-sans-th/thai-800.css';
 
 @import './tokens.css';
 
@@ -18,7 +16,8 @@ html { scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
 /* กันหน้าเลื่อนซ้าย-ขวาบนมือถือ: Safari บน iPhone ไม่สนใจ overflow ของ body อย่างเดียว ต้องใส่ที่ html ด้วย */
 html { overflow-x: hidden; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--size-body)/1.65 var(--font-body); overflow-x: clip; padding-bottom: 76px; }
-h1, h2, h3 { font-family: var(--font-heading); line-height: 1.2; font-weight: 700; }
+h1, h2, h3 { font-family: var(--font-heading); line-height: 1.25; font-weight: 700; }
+h1, h2 { font-weight: 800; letter-spacing: -.01em; }
 h1 { font-size: var(--size-h1); margin: 0 0 .4em; }
 h2 { font-size: var(--size-h2); margin: 1.6em 0 .5em; }
 a { color: inherit; text-underline-offset: 3px; }
@@ -42,7 +41,7 @@ header.site nav a { flex: none; text-decoration: none; white-space: nowrap; padd
 header.site nav a[aria-current] { color: var(--color-link); font-weight: 600; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px; font-weight: 600; text-decoration: none; border: 2px solid transparent; cursor: pointer; font: inherit; font-weight: 600; }
-.btn.buy { background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; }
+.btn.buy { background: var(--color-cart); color: #fff; }
 .btn.line { background: #06c755; color: #04210f; }
 .btn.ghost { border-color: currentColor; background: transparent; color: inherit; }
 
@@ -72,13 +71,13 @@ summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 
 /* ท้ายเว็บ: มือถือ = โลโก้ + ปุ่มติดต่อ · หัวข้อพับได้ · แถบความน่าเชื่อถือ · บรรทัดล่าง
    คอม (≥ 720px) = คอลัมน์ ร้าน | ช่วยเหลือ | เกี่ยวกับร้าน | ข้อมูลบริษัท */
-footer.site { margin-top: 0; background: linear-gradient(180deg, #f6e3c6, #f2d9b5); color: #2b1a0f; font-size: 15px; padding: 28px 0 calc(16px + 64px); }
+footer.site { margin-top: 0; background: #f8f5ed; border-top: 1px solid #eeeae1; color: #1d1d1d; font-size: 15px; padding: 28px 0 calc(16px + 64px); }
 footer.site a { color: inherit; }
 footer.site svg { flex: none; }
 footer.site .fgrid { display: grid; }
 footer.site .fbrand { padding-bottom: 18px; }
 footer.site .fbrand img { height: 28px; width: auto; display: block; }
-footer.site .frole { display: flex; align-items: center; gap: 6px; margin: 8px 0 14px; font-size: 14px; color: #5c3d1e; }
+footer.site .frole { display: flex; align-items: center; gap: 6px; margin: 8px 0 14px; font-size: 14px; color: #5f5a52; }
 footer.site .frole svg { color: #2f8a4c; }
 footer.site .fcontact { display: flex; flex-wrap: wrap; gap: 8px; }
 footer.site .fline, footer.site .fbtn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap-min); padding: 0 16px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 15px; }

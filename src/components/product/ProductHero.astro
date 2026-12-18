@@ -391,7 +391,7 @@ const facts = [
   .pk-p small { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pk-p s { color: #8f7f70; }
   .pk-save { grid-area: s; justify-self: start; padding: 2px 10px; border-radius: 99px; background: #e7f6ec; color: #17693a; font-size: 13px; font-weight: 700; }
-  .pk-tag { position: absolute; top: -11px; right: 14px; padding: 2px 12px; border-radius: 99px; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 4px 10px rgb(240 138 36 / .35); }
+  .pk-tag { position: absolute; top: -11px; right: 14px; padding: 2px 12px; border-radius: 99px; background: var(--color-cart); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 4px 10px rgb(0 0 0 / .18); }
 
   /* ----- สรุปราคา + ปุ่ม ----- */
   .ph-sum { margin-top: 16px; padding: 16px; border-radius: 20px; background: linear-gradient(160deg, #fff8ec, #f6e6c8); border: 1px solid #efdcb9; }
@@ -409,7 +409,7 @@ const facts = [
   .ph-qty output { min-width: 2ch; text-align: center; font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
 
   /* ปุ่มใส่ตะกร้า 3 สถานะ */
-  .ph-cta { position: relative; flex: 1; display: grid; place-items: center; min-height: 58px; border: 0; border-radius: 999px; overflow: hidden; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgb(240 138 36 / .32); transition: transform .15s ease, background .35s ease; }
+  .ph-cta { position: relative; flex: 1; display: grid; place-items: center; min-height: 58px; border: 0; border-radius: 999px; overflow: hidden; background: var(--color-cart); color: #fff; font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgb(0 0 0 / .18); transition: transform .15s ease, background .35s ease; }
   .ph-cta:active { transform: scale(.97); }
   .ph-cta > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; transition: opacity .25s ease, transform .4s cubic-bezier(.2, .8, .2, 1); }
   .c-busy, .c-done { opacity: 0; transform: translateY(70%); }
@@ -446,7 +446,7 @@ const facts = [
   .b-qty { border-width: 1px; }
   .b-qty button { width: 36px; height: 46px; }
   .b-qty output { font-size: 17px; }
-  .b-cta { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; min-width: 136px; padding: 0 18px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f7a23b, var(--color-cart)); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgb(240 138 36 / .35); transition: background .3s ease, transform .15s ease; }
+  .b-cta { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; min-width: 136px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--color-cart); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgb(0 0 0 / .18); transition: background .3s ease, transform .15s ease; }
   .b-cta:active { transform: scale(.97); }
   .b-cta[data-state='busy'] { opacity: .8; }
   .b-cta[data-state='done'] { background: #1f8a4c; box-shadow: 0 6px 16px rgb(31 138 76 / .3); }
@@ -471,9 +471,9 @@ const facts = [
     .ph-dots button { width: 40px; height: 40px; padding: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .1); overflow: hidden; border: 1.5px solid transparent; }
     .ph-dots button::before { display: none; }
     .ph-dots img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .ph-dots button[aria-current] { border-color: #1d1611; }
-    .ph-3d { top: auto; bottom: 10px; left: 10px; min-height: 40px; padding: 0 12px 0 10px; font-size: 14px; background: #fff; color: #1d1611; }
-    .ph-count { top: 10px; right: 10px; padding: 4px 10px; font-size: 14px; background: #1d1611; }
+    .ph-dots button[aria-current] { border-color: #1d1d1d; }
+    .ph-3d { top: auto; bottom: 10px; left: 10px; min-height: 40px; padding: 0 12px 0 10px; font-size: 14px; background: #fff; color: #1d1d1d; }
+    .ph-count { top: 10px; right: 10px; padding: 4px 10px; font-size: 14px; background: #1d1d1d; }
     .ph-side { display: flex; flex-direction: column; padding: 14px 20px 0; }
     .ph-eyebrow { display: none; }
     .ph-title { order: 1; margin: 0; font-size: clamp(18px, 5cqw, 22px); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
@@ -490,7 +490,7 @@ const facts = [
     .ph-packs { display: flex; gap: 10px; margin: 8px -20px 0; padding: 10px 20px 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 20px; scrollbar-width: none; }
     .ph-packs::-webkit-scrollbar { display: none; }
     .ph-pack { flex: none; width: 104px; display: grid; grid-template-columns: 1fr; grid-template-areas: 'i' 'n' 'p' 's'; justify-items: start; align-content: start; row-gap: 0; min-height: 0; padding: 8px 10px 10px; border: 1.5px solid transparent; border-radius: 18px; background: #fff; scroll-snap-align: start; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -8px rgb(0 0 0 / .14); }
-    .ph-pack[aria-checked='true'] { border-color: #1d1611; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 20px -8px rgb(0 0 0 / .22); }
+    .ph-pack[aria-checked='true'] { border-color: #1d1d1d; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 20px -8px rgb(0 0 0 / .22); }
     .ph-pack .pk-r { display: none; }
     .pk-img { grid-area: i; display: block; justify-self: stretch; width: 100%; height: 46px; object-fit: cover; object-position: 50% 85%; border-radius: 10px; }
     .pk-n { grid-area: n; margin-top: 4px; }
@@ -503,7 +503,7 @@ const facts = [
     .pk-save .sv-l { display: none; }
     .pk-save::before { content: 'ลด '; font-weight: 500; }
     :global(html[lang='en']) .pk-save::before { content: 'Save '; }
-    .pk-tag { top: -9px; left: 10px; right: auto; padding: 0 8px; border-radius: 99px; background: #1d1611; font-size: 10.5px; line-height: 18px; font-weight: 600; box-shadow: none; }
+    .pk-tag { top: -9px; left: 10px; right: auto; padding: 0 8px; border-radius: 99px; background: #1d1d1d; font-size: 10.5px; line-height: 18px; font-weight: 600; box-shadow: none; }
 
     .ph-facts { grid-template-columns: 1fr 1fr; margin-top: 8px; }
     .ph-facts li { grid-template-columns: 22px 1fr; justify-items: start; align-items: center; text-align: left; column-gap: 8px; padding: 10px 12px; border: 0; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
@@ -515,7 +515,7 @@ const facts = [
   /* แถบล่าง (มือถือ/แท็บเล็ต): จำนวน + ปุ่มดำ "ใส่ตะกร้า ราคารวม" */
   @container (max-width: 959px) {
     .ph-bar .b-t { display: none; }
-    .b-cta { flex: 1; justify-content: space-between; padding: 0 22px; background: #1d1611; box-shadow: 0 8px 20px -6px rgb(29 22 17 / .5); }
+    .b-cta { flex: 1; justify-content: space-between; padding: 0 22px; background: #1d1d1d; box-shadow: 0 8px 20px -6px rgb(29 22 17 / .5); }
     .b-l { display: inline-flex; align-items: center; gap: 8px; }
     .b-p { display: inline; font-variant-numeric: tabular-nums; }
     .b-cta[data-state='done'] .b-l { font-size: 0; }
