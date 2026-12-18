@@ -3,10 +3,22 @@
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 import Page from '@/components/layout/Page.astro';
-const { lang, t } = useLang(Astro);
+import MedalImg from '@/components/awards/MedalImg.astro';
+import { awardList, nrct, research } from '@/data/awards';
+const { lang, t, en } = useLang(Astro);
+const L = (p: [string, string]) => (en ? p[1] : p[0]);
 const { product, awards, labReport } = siteFor(lang);
 ---
-<Page title={t('มาตรฐาน รางวัล และผลตรวจแล็บ', 'Standards, awards and lab results')} description={t('เลขสารบบอาหาร มาตรฐานโรงงานผู้ผลิต รางวัลนวัตกรรม และผลตรวจโลหะหนักกับเชื้อโรคของ BetaOil จากกรมวิทยาศาสตร์การแพทย์', 'BetaOil food registration number, manufacturing plant standards, innovation awards, and heavy metal and bacteria test results from the Thai Department of Medical Sciences.')} path="/certifications/" >
+<Page title={t('รางวัล งานวิจัย มาตรฐาน และผลตรวจแล็บ', 'Awards, research, standards and lab results')} description={t('เลขสารบบอาหาร มาตรฐานโรงงานผู้ผลิต รางวัลนวัตกรรม และผลตรวจโลหะหนักกับเชื้อโรคของ BetaOil จากกรมวิทยาศาสตร์การแพทย์', 'BetaOil food registration number, manufacturing plant standards, innovation awards, and heavy metal and bacteria test results from the Thai Department of Medical Sciences.')} path="/certifications/" >
+<h2>{t('รางวัลนวัตกรรมระดับนานาชาติ', 'International innovation awards')}</h2>
+<ul class="medals">
+{awardList.map((a) => <li class={a.tone}><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={140} /><div><strong>{L(a.medal)}</strong><span>{L(a.event)}</span><dl><dt>{t('ผู้มอบ', 'Awarded by')}</dt><dd>{L(a.by)}</dd><dt>{t('สถานที่ · วันที่', 'Where · when')}</dt><dd>{L(a.place)} · {L(a.date)}</dd><dt>{t('ผู้รับ', 'Awarded to')}</dt><dd>{L(a.to)}</dd></dl></div></li>)}
+</ul>
+<p>{t('นอกจากนี้ยังได้รับ', 'Also received:')} {L(nrct.title)} {t('จาก', 'from the')} {L(nrct.by)} ({nrct.year})</p>
+<h2>{t('งานวิจัยที่มาของสูตร', 'Research behind the formula')}</h2>
+<p>{L(research.partner)} {t('ถ่ายทอดเทคโนโลยีการผลิตสารสกัดเปปไทด์ไฮโดรไลเซทจากข้าว ให้', 'transferred the production technology for rice peptide hydrolysate extract to')} {L(research.to)} {t('เมื่อ', 'on')} {L(research.date)}</p>
+<p class="note">{t('ข้อมูลจากใบรางวัลต้นฉบับ รางวัลเป็นรางวัลด้านนวัตกรรมที่มอบให้ผลงานวิจัย ไม่ได้แปลว่าสินค้าใช้รักษาหรือป้องกันโรค', 'From the original award certificates. These are innovation awards for the research, and they and do not mean the product treats or prevents any disease.')}</p>
+
 <h2>{t('เลขทะเบียนและมาตรฐาน', 'Registration and standards')}</h2>
 <table class="facts wrap"><tbody>
 <tr><td>{t('เลขสารบบอาหาร', 'Thai FDA food registration no.')}</td><td>{product.fdaNumber}</td></tr>
@@ -16,12 +28,6 @@ const { product, awards, labReport } = siteFor(lang);
 <tr><td>{t('บาร์โค้ด', 'Barcode')}</td><td>{product.gtin13}</td></tr>
 </tbody></table>
 <p class="note">{t('ข้อมูลตามฉลากหลังกล่อง', 'As printed on the back of the box')}</p>
-
-<h2>{t('รางวัล', 'Awards')}</h2>
-<ul class="awards">
-{awards.map((a) => <li><strong>{a.name}</strong>{a.year && t(` ปี ${a.year}`, `, ${a.year}`)} {t('จาก', 'from')} {a.event}<br/><span class="note">{a.detail}</span></li>)}
-</ul>
-<p class="note">{t('ข้อมูลจากเอกสารข้อมูลผลิตภัณฑ์ของผู้จัดจำหน่าย รางวัลเป็นรางวัลด้านนวัตกรรม ไม่ได้แปลว่าสินค้าใช้รักษาหรือป้องกันโรค', 'From the distributor\'s product information. These are innovation awards and do not mean the product treats or prevents any disease.')}</p>
 
 <h2>{t('ผลตรวจจากห้องแล็บรัฐ', 'Government lab results')}</h2>
 <p>{t(
@@ -34,8 +40,13 @@ const { product, awards, labReport } = siteFor(lang);
 <p class="note">{t('“ไม่พบ” หมายถึงเครื่องตรวจวัดไม่เจอในระดับที่วัดได้ ผลนี้เป็นของล็อตที่ส่งตรวจเท่านั้น', '"Not detected" means the instrument found none at a measurable level. These results apply only to the lot tested.')}</p>
 </Page>
 <style>
-  .awards { padding-left: 1.2em; }
-  .awards li { margin: 0 0 12px; }
+  .medals { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .medals li { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; padding: 16px; border-radius: 16px; background: linear-gradient(135deg, #1a120a, #2a1d0c); color: #f3ead6; box-shadow: inset 0 0 0 1px rgb(217 180 106 / .4); }
+  .medals :global(img) { display: block; width: 96px; height: auto; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .5)); }
+  .medals strong { display: block; font-size: 18px; color: #e9eef6; } .medals .gold strong { color: #ffe39a; } .medals .special strong { color: #f4c9a8; }
+  .medals span { display: block; font-size: 14px; line-height: 1.45; margin: 2px 0 8px; }
+  .medals dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .medals dt { color: #d9b46a; } .medals dd { margin: 0; opacity: .9; }
   .note { color: var(--muted, #666); font-size: 14px; }
   .plain { color: var(--muted, #666); font-size: 13px; }
 </style>

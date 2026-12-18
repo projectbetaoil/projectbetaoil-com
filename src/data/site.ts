@@ -38,11 +38,13 @@ export const store = {
   dealerProof: 'มีประกาศยืนยันจากผู้จัดจำหน่ายว่า บริษัท รีไลฟ์ โซลูชั่นส์ จำกัด เป็นตัวแทนจำหน่ายที่ถูกต้อง',
 };
 
-// รางวัล: จากเอกสารข้อมูลสินค้าภาษาอังกฤษ (หน้า "Quality Assurance Awards")
+// รางวัล: ตรวจจากใบรางวัลต้นฉบับใน Google Drive (18 ธ.ค. 2569) รายละเอียดเต็ม + รูปเหรียญ: src/data/awards.ts
 // ห้ามเขียนว่ารางวัลนี้ทำให้สินค้าลดความดัน/ลดไขมัน: บอกแค่ชื่อรางวัลและเวที
 export const awards = [
-  { name: '2 เหรียญรางวัล', event: 'Geneva International Exhibition of Inventions (สวิตเซอร์แลนด์)', detail: 'รางวัลด้านนวัตกรรม สำหรับงานวิจัยเปปไทด์จากรำข้าว ซึ่งเป็นวัตถุดิบในสูตร', year: null as string | null },
-  { name: 'เหรียญทอง', event: 'American Da Vinci International Innovation Awards', detail: 'รางวัลด้านนวัตกรรม', year: '2023' as string | null },
+  { name: 'เหรียญทอง', event: 'All American DAVINCI International Innovation and Invention Expo (สหรัฐอเมริกา)', detail: 'รางวัลด้านนวัตกรรม สำหรับผลงานวิจัยของ วว. และโฮปฟูล', year: '2023' as string | null },
+  { name: 'เหรียญเงิน', event: 'Geneva International Exhibition of Inventions (สวิตเซอร์แลนด์)', detail: 'รางวัลด้านนวัตกรรม สำหรับงานวิจัยเปปไทด์จากรำข้าว ซึ่งเป็นวัตถุดิบในสูตร', year: '2023' as string | null },
+  { name: 'รางวัลพิเศษ', event: 'Association of Polish Inventors and Rationalizers (มอบในงานที่เจนีวา)', detail: 'รางวัลพิเศษด้านนวัตกรรม', year: '2023' as string | null },
+  { name: 'เหรียญเงิน', event: 'Silicon Valley International Invention Festival (สหรัฐอเมริกา)', detail: 'รางวัลด้านนวัตกรรม มอบให้บริษัท โฮปฟูล จำกัด', year: '2025' as string | null },
 ];
 
 // ผลตรวจจากห้องแล็บรัฐ (รายงานฉบับเต็มห้ามทำสำเนาโดยไม่ได้รับอนุญาต จึงสรุปเป็นข้อความ ไม่ขึ้นรูปสแกน)
@@ -125,7 +127,7 @@ export const nav = [
   { href: '/products/beta-oil/', label: 'เลือกสินค้า' },
   { href: '/articles/', label: 'บทความ' },
   { href: '/reviews/', label: 'เสียงจากลูกค้า' },
-  { href: '/ingredients/', label: 'ส่วนผสม' },
+  { href: '/certifications/', label: 'รางวัลและงานวิจัย' },
   { href: '/faq/', label: 'ช่วยเหลือ' },
   { href: '/about/', label: 'เกี่ยวกับเรา' },
 ];
@@ -140,7 +142,8 @@ export const footerGroups = [
   ] },
   { title: 'เกี่ยวกับร้าน', links: [
     { href: '/about/', label: 'ตรวจสอบตัวแทน' },
-    { href: '/certifications/', label: 'มาตรฐานและใบอนุญาต' },
+    { href: '/certifications/', label: 'รางวัล งานวิจัย และมาตรฐาน' },
+    { href: '/ingredients/', label: 'ส่วนผสม' },
     { href: '/editorial-policy/', label: 'นโยบายบรรณาธิการ' },
     { href: '/privacy/', label: 'ความเป็นส่วนตัว (PDPA)' },
   ] },

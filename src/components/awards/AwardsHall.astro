@@ -8,20 +8,23 @@ import { useLang } from '@/i18n';
 const { t, en } = useLang(Astro);
 const L = (p: [string, string]) => (en ? p[1] : p[0]);
 // เรียงบนเวที: ทองกลาง เงินซ้าย-ขวา พิเศษด้านนอก
+// ประกายทองลอยขึ้น (ค่าคงที่ ไม่สุ่มตอน build เพื่อให้หน้าเหมือนเดิมทุกครั้ง)
+const dust = Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 100, s: 3 + (i * 7) % 6, t: 7 + (i * 5) % 8, d: -((i * 1.7) % 12), w: ((i % 5) - 2) * 14 }));
 const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find((a) => a.id === id)!);
 ---
 <section class="hall" aria-labelledby="hall-h">
   <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="dust" aria-hidden="true">{dust.map((p) => <i style={`left:${p.x}%;--s:${p.s}px;--t:${p.t}s;--dl:${p.d}s;--w:${p.w}px`}></i>)}</div>
   <div class="wrap in">
     <p class="kick rv">{t('รางวัลนวัตกรรมระดับนานาชาติ', 'International innovation awards')}</p>
-    <h2 id="hall-h" class="rv"><span class="big">4</span> {t('เหรียญรางวัล', 'medals')}<br /><em>{t('จาก 3 เวทีนานาชาติ', 'from 3 international events')}</em></h2>
+    <h2 id="hall-h" class="rv"><span class="big" data-count="4">4</span> {t('เหรียญรางวัล', 'medals')}<br /><em>{t('จาก ', 'from ')}<span data-count="3">3</span>{t(' เวทีนานาชาติ', ' international events')}</em></h2>
     <p class="sub rv">{t('ผลงานวิจัยสารสกัดจากรำข้าวที่ต่อยอดเป็นสูตร BetaOil ได้รับรางวัลจากเวทีประกวดสิ่งประดิษฐ์ที่สวิตเซอร์แลนด์และสหรัฐอเมริกา', 'The rice bran extract research behind the BetaOil formula won awards at invention exhibitions in Switzerland and the USA.')}</p>
 
     <ol class="stage">
       {order.map((a, i) => (
         <li class={`m ${a.tone} p${i}`} style={`--d:${i * 0.12}s`}>
           <div class="tilt" data-tilt>
-            <div class="coin"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={a.tone === 'gold' ? 300 : 220} /><span class="sheen" aria-hidden="true"></span></div>
+            <div class="drop"><div class="coin"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={a.tone === 'gold' ? 300 : 220} /><span class="sheen" aria-hidden="true"></span></div></div>
           </div>
           <div class="ped" aria-hidden="true"></div>
           <div class="plaque">
@@ -55,17 +58,33 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
 </section>
 
 <script>
-  // เอียงเหรียญตามเมาส์ (เฉพาะเครื่องที่มีเมาส์ และไม่ได้ตั้งลดการเคลื่อนไหว) + เผยทีละชิ้นเมื่อเลื่อนมาถึง
+  // เคลื่อนไหว: เหรียญหล่นลงมาหมุนแล้ววางบนแท่นทีละเหรียญ · ตัวเลขนับขึ้น · เหรียญเลื่อนต่างระดับตามการเลื่อนจอ (parallax)
+  // · เอียงเหรียญตามเมาส์ · ทั้งหมดขยับแค่ transform/opacity · ปิดเองเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว
   const root = document.querySelector<HTMLElement>('.hall');
   if (root) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (root.classList.add('on'), io.disconnect())), { threshold: 0.2 });
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const count = () => root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+      const n = +el.dataset.count!; if (calm) return; const t0 = performance.now();
+      const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400); el.textContent = String(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+      el.textContent = '0'; requestAnimationFrame(step);
+    });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { root.classList.add('on'); count(); io.disconnect(); } }), { threshold: 0.25 });
     io.observe(root);
-    if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    // วนแอนิเมชันเฉพาะตอนส่วนนี้อยู่บนจอ
+    new IntersectionObserver(([e]) => root.classList.toggle('live', e.isIntersecting)).observe(root);
+    if (!calm) {
+      const ms = [...root.querySelectorAll<HTMLElement>('.m')]; const speed = [0.06, -0.05, 0.09, 0.03];
+      let raf = 0;
+      const par = () => { raf = 0; const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+        const c = (r.top + r.height / 2 - innerHeight / 2); ms.forEach((m, i) => m.style.setProperty('--py', `${(c * speed[i % 4]).toFixed(1)}px`)); };
+      addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(par); }, { passive: true }); par();
+    }
+    if (!calm && matchMedia('(hover: hover)').matches) {
       root.querySelectorAll<HTMLElement>('[data-tilt]').forEach((el) => {
         el.addEventListener('pointermove', (ev) => {
           const r = el.getBoundingClientRect();
           const x = (ev.clientX - r.left) / r.width - 0.5, y = (ev.clientY - r.top) / r.height - 0.5;
-          el.style.setProperty('--rx', `${(-y * 22).toFixed(1)}deg`); el.style.setProperty('--ry', `${(x * 26).toFixed(1)}deg`);
+          el.style.setProperty('--rx', `${(-y * 26).toFixed(1)}deg`); el.style.setProperty('--ry', `${(x * 30).toFixed(1)}deg`);
           el.style.setProperty('--sx', `${((x + 0.5) * 100).toFixed(0)}%`);
         });
         el.addEventListener('pointerleave', () => { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); el.style.removeProperty('--sx'); });
@@ -84,26 +103,65 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
     background: linear-gradient(180deg, rgb(255 214 130 / .22), rgb(255 214 130 / 0) 75%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); filter: blur(6px); opacity: 0; transition: opacity 1.6s ease; }
   .beams i:nth-child(1) { left: 33vw; } .beams i:nth-child(2) { left: 5vw; rotate: 18deg; } .beams i:nth-child(3) { right: 5vw; rotate: -18deg; }
   .on .beams i { opacity: 1; } .on .beams i:nth-child(2), .on .beams i:nth-child(3) { opacity: .6; transition-delay: .3s; }
+  /* ไฟสปอตไลต์ข้างกวาดไปมาช้า ๆ ไฟกลางหายใจ */
+  .beams i:nth-child(2) { animation: sweepL 9s ease-in-out infinite paused; } .beams i:nth-child(3) { animation: sweepR 11s ease-in-out infinite paused; }
+  .beams i:nth-child(1) { animation: breathe 6s ease-in-out infinite paused; }
+  .live .beams i { animation-play-state: running; }
+  @keyframes sweepL { 50% { transform: rotate(-14deg); } } @keyframes sweepR { 50% { transform: rotate(12deg); } }
+  @keyframes breathe { 50% { transform: scaleX(1.25); } }
+  .dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .dust i { position: absolute; bottom: -10px; width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, #fff6d0, #f2c55c 45%, rgb(242 197 92 / 0) 72%); animation: float-up var(--t) linear var(--dl) infinite paused; }
+  .live .dust i { animation-play-state: running; }
+  @keyframes float-up { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 15% { opacity: .9; } 85% { opacity: .5; } 100% { opacity: 0; transform: translate3d(var(--w), -110vh, 0); } }
   .kick { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #d9b46a; }
   h2 { margin: 10px 0 12px; font-size: clamp(30px, 4.6vw, 58px); line-height: 1.12; color: #fff7e4; }
-  h2 em { font-style: normal; background: linear-gradient(90deg, #b08a45, #ffe7a8 45%, #c99a3c 70%, #ffe7a8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h2 em { font-style: normal; background: linear-gradient(90deg, #b08a45, #ffe7a8 20%, #c99a3c 40%, #fff6d8 50%, #c99a3c 60%, #ffe7a8 80%, #b08a45); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite paused; }
+  .live h2 em { animation-play-state: running; }
+  @keyframes shine { to { background-position: -200% 0; } }
   .big { display: inline-block; font-size: 1.7em; line-height: .8; vertical-align: -.08em; background: linear-gradient(180deg, #fff3c4, #d7a23a 60%, #8a5d12); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { max-width: 640px; margin: 0 auto; opacity: .78; font-size: clamp(15px, 1.4vw, 18px); }
 
   .stage { list-style: none; margin: clamp(36px, 5vw, 64px) auto 0; padding: 0; display: grid; grid-template-columns: 1fr 1.35fr 1fr 1fr; gap: clamp(10px, 2vw, 28px); align-items: end; max-width: 1100px; }
-  .m { position: relative; display: flex; flex-direction: column; align-items: center; opacity: 0; translate: 0 40px; transition: opacity .9s ease var(--d), translate 1.1s cubic-bezier(.2, .7, .1, 1) var(--d); }
-  .on .m { opacity: 1; translate: 0 0; }
+  .m { position: relative; display: flex; flex-direction: column; align-items: center; transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
   .tilt { width: 100%; perspective: 900px; cursor: default; }
-  .coin { position: relative; width: 86%; margin: 0 auto; aspect-ratio: 1; border-radius: 50%; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2, .7, .2, 1);
-    animation: sway 8s ease-in-out infinite; animation-delay: calc(var(--d) * -9); filter: drop-shadow(0 26px 28px rgb(0 0 0 / .6)); }
+  /* ชั้นเอียงตามเมาส์ → ชั้นหล่นลงมาหมุน (ครั้งเดียว) → ชั้นแกว่ง (วนตลอด) แยกกันเพื่อไม่ให้ transform ทับกัน */
+  .drop { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); transform-style: preserve-3d; }
+  .drop { opacity: 0; }
+  .on .drop { opacity: 1; animation: land 1.5s cubic-bezier(.2, .75, .25, 1) calc(var(--d) * 2.5) both; }
+  @keyframes land {
+    0% { opacity: 0; translate: 0 -260px; rotate: y 720deg; scale: .6; }
+    55% { opacity: 1; translate: 0 14px; rotate: y 40deg; scale: 1.04; }
+    75% { translate: 0 -6px; rotate: y -8deg; scale: 1; }
+    100% { opacity: 1; translate: 0 0; rotate: y 0deg; scale: 1; }
+  }
+  .coin { position: relative; width: 86%; margin: 0 auto; aspect-ratio: 1; border-radius: 50%;
+    animation: sway 8s ease-in-out infinite paused; animation-delay: calc(var(--d) * -9); filter: drop-shadow(0 26px 28px rgb(0 0 0 / .6)); }
+  .live .coin { animation-play-state: running; }
   .tilt:hover .coin { animation-play-state: paused; }
   .coin :global(img) { display: block; width: 100%; height: auto; border-radius: 50%; }
   .sheen { position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: overlay; pointer-events: none;
-    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .85) var(--sx, 48%), transparent 66%); background-size: 260% 100%; animation: sheen 5.5s ease-in-out infinite; animation-delay: calc(var(--d) * -12); }
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .85) var(--sx, 48%), transparent 66%); background-size: 260% 100%; animation: sheen 5.5s ease-in-out infinite paused; animation-delay: calc(var(--d) * -12); }
+  .live .sheen { animation-play-state: running; }
   @keyframes sheen { 0%, 55% { background-position: 120% 0; } 100% { background-position: -40% 0; } }
-  @keyframes sway { 0%, 100% { transform: rotateY(-10deg) translateY(0); } 50% { transform: rotateY(10deg) translateY(-10px); } }
+  @keyframes sway { 0%, 100% { transform: rotateY(-14deg) translateY(0); } 50% { transform: rotateY(14deg) translateY(-12px); } }
   .ped { width: 92%; height: 26px; margin-top: -6px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 210 120 / .5), rgb(255 210 120 / 0)); }
   .gold .ped { background: radial-gradient(closest-side, rgb(255 210 90 / .8), rgb(255 190 60 / 0)); }
+  /* แท่นสว่างวาบตอนเหรียญลงจอด แล้วเรืองเบา ๆ ต่อ */
+  .ped { opacity: 0; transform: scaleX(.4); }
+  .on .ped { animation: flash 1.2s ease-out calc(var(--d) * 2.5 + .75s) both, glow 3.2s ease-in-out calc(var(--d) * 2.5 + 2s) infinite paused; }
+  .live.on .ped { animation-play-state: running; }
+  @keyframes flash { 0% { opacity: 0; transform: scaleX(.4); } 30% { opacity: 1; transform: scaleX(1.25); } 100% { opacity: .85; transform: scaleX(1); } }
+  @keyframes glow { 0%, 100% { opacity: .85; transform: scaleX(1); } 50% { opacity: .5; transform: scaleX(.88); } }
+  /* ป้ายทองเลื่อนขึ้นหลังเหรียญลงจอด เส้นขอบทองวิ่งรอบ */
+  .plaque { position: relative; opacity: 0; translate: 0 18px; }
+  .on .plaque { opacity: 1; translate: 0 0; transition: opacity .7s ease calc(var(--d) * 2.5 + 1s), translate .8s cubic-bezier(.2, .7, .1, 1) calc(var(--d) * 2.5 + 1s); }
+  .plaque::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: conic-gradient(from var(--a, 0deg), transparent 0 70%, #ffe39a 85%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: orbit 5s linear infinite paused; }
+  .live .plaque::after { animation-play-state: running; }
+  @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @keyframes orbit { to { --a: 360deg; } }
   .plaque { margin-top: 14px; padding: 12px 12px 14px; min-height: 120px; width: 100%; border-radius: 10px; text-align: center;
     background: linear-gradient(180deg, rgb(255 236 190 / .08), rgb(255 236 190 / .02)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
   .plaque b { display: block; font-size: clamp(16px, 1.6vw, 21px); color: #ffe39a; }
@@ -114,7 +172,7 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
 
   .res { display: grid; grid-template-columns: 150px 1fr; gap: 28px; align-items: center; max-width: 880px; margin: clamp(44px, 6vw, 72px) auto 0; padding: 26px 30px; text-align: left;
     border-radius: 18px; background: linear-gradient(135deg, rgb(255 236 190 / .1), rgb(255 236 190 / .03)); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .3); }
-  .seal { width: 150px; } .seal .spin { transform-origin: 100px 100px; animation: spin 40s linear infinite; }
+  .seal { width: 150px; } .seal .spin { transform-origin: 100px 100px; animation: spin 40s linear infinite paused; } .live .seal .spin { animation-play-state: running; }
   .seal circle { fill: none; stroke: #d9b46a; stroke-width: 1.5; } .seal .spin circle { stroke-dasharray: 3 4; }
   .seal text { fill: #e6c47c; font-size: 13.5px; letter-spacing: .16em; font-weight: 700; }
   .seal .c { font-size: 34px; letter-spacing: 0; text-anchor: middle; fill: #fff3d0; } .seal .c2 { font-size: 15px; text-anchor: middle; letter-spacing: .3em; }
@@ -124,6 +182,8 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
   .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0 0; }
   .chips li { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: rgb(255 236 190 / .08); box-shadow: inset 0 0 0 1px rgb(217 180 106 / .35); }
   .chips b { color: #ffe39a; margin-right: 6px; }
+  .chips li { opacity: 0; translate: 0 10px; } .on .chips li { opacity: 1; translate: 0 0; transition: opacity .6s ease 2.2s, translate .7s ease 2.2s; } .on .chips li + li { transition-delay: 2.4s; }
+  .res .seal { opacity: 0; scale: .6; rotate: -90deg; } .on .res .seal { opacity: 1; scale: 1; rotate: 0deg; transition: opacity .8s ease 1.6s, scale 1s cubic-bezier(.3, 1.4, .5, 1) 1.6s, rotate 1.2s cubic-bezier(.2, .7, .1, 1) 1.6s; }
   .fine { margin: 22px auto 0; max-width: 720px; font-size: 13px; opacity: .6; }
   .fine a { color: #e6c47c; }
   .rv { opacity: 0; translate: 0 18px; transition: opacity .8s ease, translate .9s cubic-bezier(.2, .7, .1, 1); }
@@ -136,5 +196,5 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
     .plaque { min-height: 0; }
     .res { grid-template-columns: 1fr; text-align: center; padding: 22px 18px; } .seal { width: 120px; margin: 0 auto; } .chips { justify-content: center; }
   }
-  @media (prefers-reduced-motion: reduce) { .coin, .sheen, .seal .spin { animation: none; } .m, .rv { transition: none; opacity: 1; translate: none; } }
+  @media (prefers-reduced-motion: reduce) { .coin, .sheen, .seal .spin, .beams i, .dust i, h2 em, .plaque::after, .on .ped, .on .drop { animation: none; } .drop, .ped, .plaque, .chips li, .res .seal, .rv { transition: none; opacity: 1; translate: none; scale: none; rotate: none; transform: none; } .dust { display: none; } }
 </style>
