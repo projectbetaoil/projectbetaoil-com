@@ -13,7 +13,7 @@ import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
-import { vhScript, speculationRules } from '@/lib/inline-scripts.mjs';
+import { vhScript, qualityScript, speculationRules } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
@@ -68,6 +68,8 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
        ฉากเลื่อนยาวๆ ใช้ค่านี้แทน vh: แอปอย่าง Lark/LINE/Facebook ซ่อน-โชว์แถบเครื่องมือตอนเลื่อน ทำให้ vh เปลี่ยน
        ฉากยาวหลายจอเลยยืด-หดหลายร้อย px แล้วเนื้อหากระโดด (ดูเหมือนเลื่อนไปเร็ว) -->
   <script is:inline set:html={vhScript} />
+  <!-- ระดับคุณภาพตามเครื่อง: <html data-q="high|mid|low"> ก่อนวาดหน้า (ดู src/lib/quality.ts) -->
+  <script is:inline set:html={qualityScript} />
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
@@ -177,6 +179,11 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
     // หยุดแอนิเมชัน CSS ของส่วนที่อยู่นอกจอ (ดู [data-offscreen] ใน global.css) · ห่างจอเกิน 1 จอค่อยหยุด กลับมาใกล้จอก็เล่นต่อเอง
     const off = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute('data-offscreen', !e.isIntersecting)), { rootMargin: '100% 0px' });
     document.querySelectorAll('main > *, footer.site').forEach((el) => off.observe(el));
+  </script>
+  <script>
+    // วัดเฟรมจริงตอนเลื่อนจอ เครื่องที่กระตุกต่อเนื่องลดระดับคุณภาพลงเอง (ดู src/lib/quality.ts)
+    import { watchFrames } from '@/lib/quality';
+    watchFrames();
   </script>
   <script>
     import { initLangScroll } from '@/lib/lang-scroll';

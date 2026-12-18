@@ -15,6 +15,8 @@ export function loadGsap() {
 }
 
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** ใช้แบบภาพนิ่ง: ผู้ใช้ตั้งลดการเคลื่อนไหว หรือเครื่องอยู่ระดับ low (ดู src/lib/quality.ts) · ฉากเลื่อนยาวใช้ตัวนี้แทน reduceMotion */
+export const calm = () => reduceMotion() || document.documentElement.dataset.q === 'low';
 export const headerH = () => document.querySelector<HTMLElement>('header.site')?.offsetHeight ?? 0;
 
 /** ตั้ง --hdr (ความสูงหัวเว็บ) ให้ฉากที่ค้างจออยู่ใต้หัวเว็บพอดี */

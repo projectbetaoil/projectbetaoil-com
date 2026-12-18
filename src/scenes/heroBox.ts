@@ -16,6 +16,7 @@ import {
   type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { dprCap } from '@/lib/quality';
 
 const DIR = '/images/design/box3d';
 const PERSP = 1500;                          // ต้องตรงกับ perspective ของ .scene ใน UnboxScene
@@ -100,7 +101,7 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
   // มือถือ 1.5x (เดิม 2x): ผืนภาพเต็มจอ + antialias พิกเซลที่ต้องวาดตอนเลื่อนลดลง ~44% กล่องยังคม (รูปผิวกล่อง 1024 px กว้างกว่าที่วาดจริงมาก)
-  let dpr = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
+  let dpr = dprCap(phone ? 1.5 : 1.75); // เครื่องระดับ mid ไม่เกิน 1.25x (src/lib/quality.ts)
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = NeutralToneMapping;   // คงสีลายพิมพ์ให้ตรงไฟล์ (ACES ทำให้เหลืองเพี้ยน)
   renderer.toneMappingExposure = 1;

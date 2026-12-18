@@ -225,5 +225,8 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
     .on .plaque { transition-delay: calc(var(--d) * 2 + .6s); }
   }
   @keyframes land-m { 0% { opacity: 0; transform: translate3d(0, -90px, 0) scale(.88); } 70% { opacity: 1; transform: translate3d(0, 6px, 0) scale(1.01); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+  /* เครื่องระดับ low (src/lib/quality.ts): ตัดแสงวิ่ง ฝุ่นทอง และเหรียญ/ตราหมุนวน · เหรียญยังหล่นลงแท่นครั้งเดียวเหมือนเดิม */
+  :global(html[data-q='low']) .coin, :global(html[data-q='low']) .sheen::before, :global(html[data-q='low']) .seal .spin, :global(html[data-q='low']) .beams i { animation: none; }
+  :global(html[data-q='low']) .dust { display: none; }
   @media (prefers-reduced-motion: reduce) { .coin, .sheen::before, .seal .spin, .beams i, .dust i, .on h2 em, .on .ped, .on .drop { animation: none; } .drop, .ped, .plaque, .chips li, .res .seal, .rv { transition: none; opacity: 1; translate: none; scale: none; rotate: none; transform: none; } .dust { display: none; } }
 </style>

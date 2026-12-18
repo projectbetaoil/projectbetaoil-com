@@ -105,6 +105,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
 
 <script>
   import type { Mode } from '@/scenes/bloodScene';
+  import { isLow, isHigh, guardBuild, onTier } from '@/lib/quality';
   const sec = document.querySelector<HTMLElement>('[data-flow]');
   const band = sec?.querySelector<HTMLElement>('.band');
   if (sec && band) {
@@ -162,19 +163,31 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
 
       const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
       // มือถือทั่วไป (รวม iPhone ที่ไม่บอกค่า RAM/CPU) ได้ 3D แบบลดจำนวน · เครื่อง RAM ต่ำกว่า 2 GB / ประหยัดเน็ต / ไม่มี WebGL2 ใช้ฉากสำรองต่อ
-      let gl = !n.connection?.saveData && (n.deviceMemory ?? 8) >= 2;
+      // เครื่องระดับ low (src/lib/quality.ts) ใช้ฉากสำรองต่อ · ระดับ mid ได้ 3D แบบเบาเท่ามือถือ
+      let gl = !isLow() && !n.connection?.saveData && (n.deviceMemory ?? 8) >= 2;
       try { const c = gl ? document.createElement('canvas').getContext('webgl2') : null; gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { gl = false; } // คืนตัววาดทดสอบทันที
       if (!gl) return;
       try {
         // สร้างฉาก 3D (หนัก ~0.1–0.5 วิ บนมือถือ) ตอนผู้ใช้หยุดเลื่อนเท่านั้น: เดิมสร้างทันทีตอนเลื่อนผ่านฉากเรื่องเล่าด้านบน
         // ทำให้จอค้างกลางการเลื่อน · ระหว่างรอ ฉากสำรอง (รูปจากฉาก 3D) แสดงอยู่แล้ว หน้าตาเหมือนกัน
         const [{ createBloodScene }] = await Promise.all([import('@/scenes/bloodScene'), scrollIdle()]);
-        const s3 = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile, still, onFocus: focusRing });
-        // รอ shader เตรียมเสร็จ (ไม่บล็อกจอ) ก่อนสลับ · กันค้างไว้ไม่เกิน 4 วิ
-        await Promise.race([s3.ready, new Promise((r) => setTimeout(r, 4000))]);
+        if (isLow()) return; // ระหว่างรอ เครื่องลดระดับลงแล้ว
+        // รอ shader เตรียมเสร็จ (ไม่บล็อกจอ) ก่อนสลับ · กันค้างไว้ไม่เกิน 4 วิ · ตั้งธงกันเครื่องค้างระหว่างสร้าง
+        const s3 = await guardBuild(async () => {
+          const s = createBloodScene(band.querySelector<HTMLCanvasElement>('.c3')!, { mobile: mobile || !isHigh(), still, onFocus: focusRing });
+          await Promise.race([s.ready, new Promise((r) => setTimeout(r, 4000))]);
+          return s;
+        });
+        if (isLow()) { s3.dispose(); return; }
         s3.setMode(mode);
         flat.stop(); scene = s3; (band as HTMLElement & { _blood?: unknown })._blood = s3; anim = s3; band.classList.add('gl');
         if (visible) s3.start();
+        // เฟรมตกต่อเนื่องจนลดเป็น low ระหว่างดู: ปิด 3D กลับไปใช้ฉากสำรอง (หน้าตาเหมือนกัน) ทันที
+        onTier((q) => {
+          if (q !== 'low' || scene !== s3) return;
+          s3.dispose(); flat.setMode(mode); scene = flat; (band as HTMLElement & { _blood?: unknown })._blood = flat; anim = flat; band.classList.remove('gl');
+          if (visible) flat.start();
+        });
       } catch { /* ใช้ฉากสำรองต่อ */ }
     };
     let booted = false;

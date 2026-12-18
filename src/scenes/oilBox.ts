@@ -12,6 +12,7 @@ import {
 import { v } from '@/lib/assetVersion';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { dprCap, isHigh } from '@/lib/quality';
 
 const MODEL_URL = v('/models/betaoil-box.glb');
 
@@ -20,7 +21,7 @@ export interface OilBoxState { m: number; f: number; drag: number }
 /** เครื่องที่ควรใช้ WebGL: มี WebGL2, RAM/CPU พอ, ไม่ได้เปิดประหยัดเน็ต */
 export function canUseGL() {
   const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  if (n.connection?.saveData) return false;
+  if (n.connection?.saveData || !isHigh()) return false; // เฉพาะเครื่องระดับ high (src/lib/quality.ts) · ที่เหลือใช้กล่อง CSS หน้าตาใกล้กัน
   if ((n.deviceMemory ?? 8) < 4 || (n.hardwareConcurrency ?? 8) < 4) return false;
   try { const c = document.createElement('canvas').getContext('webgl2'); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; }
 }
@@ -28,7 +29,7 @@ export function canUseGL() {
 export async function createOilBox(host: HTMLElement) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.setPixelRatio(dprCap(1.75));
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMappingExposure = 0.9;
