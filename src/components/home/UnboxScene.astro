@@ -281,8 +281,9 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       if (e.isIntersecting) raf = requestAnimationFrame(loop);
     }).observe(sec);
     build(); hydrate(); draw(0);
-    // ช็อตเม็ดแตก 3D โหลดพร้อมกล่อง (ไม่ต่อคิว) · ถ้าพร้อมตอนผู้ใช้ดูช็อตนี้อยู่ รอให้เลื่อนพ้นช็อตก่อนค่อยสลับ (ไม่เปลี่ยนภาพกลางฉาก)
-    (async () => {
+    // ช็อตเม็ดแตก 3D: เริ่มหลังกล่อง 3D พร้อมแล้ว และเครื่องว่าง (เดิมเริ่มพร้อมกล่อง = งานหนัก 2 ก้อนชนกันตอนเปิดหน้า มือถือค้าง ~1 วิ)
+    // ช็อตนี้อยู่กลางฉาก (เลื่อนลงไปราว 40%) จึงยังพร้อมทันก่อนถึง · ถ้าพร้อมตอนผู้ใช้ดูช็อตนี้อยู่ รอให้เลื่อนพ้นช็อตก่อนค่อยสลับ (ไม่เปลี่ยนภาพกลางฉาก)
+    const startBurst = async () => {
       try {
         const { hasWebGL2 } = await import('@/scenes/heroBox');
         if (!hasWebGL2()) return;
@@ -294,7 +295,12 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         b.onContextLost(() => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; });
         b.onContextRestored(() => { if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on(); });
       } catch { /* โหลดไม่ได้ ใช้รูปเดิมต่อ */ }
-    })();
+    };
+    let burstStarted = false;
+    const queueBurst = () => {
+      if (burstStarted) return; burstStarted = true;
+      'requestIdleCallback' in window ? requestIdleCallback(() => { startBurst(); }, { timeout: 1500 }) : setTimeout(startBurst, 300);
+    };
     // โหลดกล่อง 3D ทันทีที่สคริปต์ทำงาน (ไม่รอหน้าโหลดเสร็จ) ถ้าพลาด (เน็ตสะดุด) ลองใหม่อีก 2 ครั้ง
     // ใช้กล่อง CSS แค่ระหว่างรอ หรือเครื่องที่ไม่มี WebGL2 จริงๆ เท่านั้น
     const startGL = async (tries = 3) => {
@@ -307,9 +313,10 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         g.show(true); box.style.visibility = 'hidden';   // สลับหลังวาดเฟรมแรกเสร็จ ไม่มีจังหวะว่าง
         g.onContextLost(() => { gl = null; g.show(false); box.style.visibility = ''; });
         g.onContextRestored(() => { gl = g; draw(performance.now()); g.show(true); box.style.visibility = 'hidden'; });
+        queueBurst();
       } catch (err) {
         console.warn('กล่อง 3D โหลดไม่สำเร็จ', err);
-        if (tries > 1) setTimeout(() => startGL(tries - 1), 1500);
+        if (tries > 1) setTimeout(() => startGL(tries - 1), 1500); else queueBurst();
       }
     };
     startGL();

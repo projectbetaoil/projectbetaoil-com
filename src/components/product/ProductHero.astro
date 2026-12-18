@@ -80,7 +80,7 @@ const facts = [
       <div class="ph-dots" role="group" aria-label={t('เลือกภาพ', 'Choose a photo')}>
         {[t('กล่อง', 'box'), ...views.map((v) => v.label)].map((l, i) => (
           <button type="button" data-dot={i} aria-label={t(`ภาพ${l}`, `Photo: ${l}`)} aria-current={i === 0 ? 'true' : undefined}>
-            <img src={`/images/product/${i === 0 ? 'box-1' : views[i - 1].id}-hero-480.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />
+            <img src={`/images/product/${i === 0 ? 'box-1' : views[i - 1].id}-hero-240.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />
             <span>{l}</span>
           </button>
         ))}
@@ -103,7 +103,7 @@ const facts = [
               data-i={i} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)}
               aria-label={t(`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${caps(p.boxes)} capsules, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
               <span class="pk-r" aria-hidden="true"></span>
-              <img class="pk-img" src={`/images/product/${boxShot(p.boxes)}-hero-480.webp`} alt="" width="480" height="480" loading="lazy" decoding="async" />
+              <img class="pk-img" src={`/images/product/${boxShot(p.boxes)}-hero-240.webp`} alt="" width="240" height="240" loading="lazy" decoding="async" />
               <span class="pk-n"><b>{boxesT(p.boxes)}</b><small>{caps(p.boxes)} {t('แคปซูล', 'capsules')}</small></span>
               <span class="pk-p"><b>{baht(p.price!)}</b>{p.compareAt ? <small><s>{baht(p.compareAt)}</s></small> : <small>{t('กล่องละ', 'per box')} {baht(perBox(p))}</small>}</span>
               {save(p) > 0 && <span class="pk-save"><span class="sv-l">{t('ประหยัด ', 'Save ')}</span>{baht(save(p))}</span>}

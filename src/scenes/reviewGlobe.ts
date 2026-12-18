@@ -50,7 +50,7 @@ export function mountReviewGlobe(root: HTMLElement) {
   const list = () => reviewCases.filter((c) => group === ALL || filterOf(c) === group);
 
   // เครื่องที่ไม่มี WebGL (เก่ามาก/ปิดไว้): แสดงเป็นตารางรูปแทน กดดูเรื่องได้เหมือนกัน
-  const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+  const gl = (() => { try { const c = document.createElement('canvas').getContext('webgl2'); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; } })();
   if (!gl) return mountGrid();
 
   // หน้า /reviews/ แผนที่เต็มจอ (หน้าไม่เลื่อน): ลาก 1 นิ้วได้ทุกทิศ
@@ -300,7 +300,13 @@ export function mountReviewGlobe(root: HTMLElement) {
     paint(); draw();
     root.classList.add('is-ready');
     // หมุนเข้าหาไทยตอนส่วนนี้เข้าจอจริงๆ (ไม่หมุนทิ้งไว้ตอนยังไม่เห็น)
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); startIntro(); } }, { threshold: 0.35 });
+    // และรอผู้ใช้หยุดเลื่อนก่อน (หมุน 3.8 วิ วาดทุกเฟรม ถ้าซ้อนกับการเลื่อนหน้า มือถือจะกระตุก)
+    const afterScroll = () => {
+      let t = 0;
+      const arm = () => { clearTimeout(t); t = window.setTimeout(() => { removeEventListener('scroll', arm); startIntro(); }, 200); };
+      addEventListener('scroll', arm, { passive: true }); arm();
+    };
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); afterScroll(); } }, { threshold: 0.35 });
     io.observe(stage);
   });
   return map;

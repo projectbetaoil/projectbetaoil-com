@@ -151,6 +151,7 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   // ตารางตั้งค่าตามเครื่อง (ที่เดียว): มือถือจอละเอียดสูงอยู่แล้ว ปิด MSAA แล้วใช้ 1.5x (ขอบเนียนพอ งานการ์ดจอลดลงมาก)
   const Q = phone ? { aa: devicePixelRatio < 1.5, dpr: 1.5, minDpr: 1.25 } : { aa: true, dpr: 1.5, minDpr: 1 };
   const renderer = new WebGLRenderer({ antialias: Q.aa, alpha: true, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
   let dpr = Math.min(devicePixelRatio, Q.dpr);
   const minDpr = Math.min(devicePixelRatio, Q.minDpr);
   renderer.setPixelRatio(dpr);
