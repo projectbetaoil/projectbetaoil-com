@@ -24,6 +24,7 @@ const greet = bot ? chat.greet : chat.greetLine;
     <div class="cc-chips">
       {chat.chips.map((q) => <button type="button" data-chat-open data-q={q} data-where="greet_chip">{q}</button>)}
     </div>
+    {bot && <a class="cc-line" href={brand.line.url} rel="noopener" data-track-line="greet_card">{chat.lineHandoff} <b>{brand.line.id}</b></a>}
   </section>
   {bot
     ? <button type="button" class="chat-btn" aria-label={chat.label} data-chat-open data-where="chat_button" data-chat-anchor>
@@ -135,6 +136,8 @@ const greet = bot ? chat.greet : chat.greetLine;
   .cc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .cc-chips button { min-height: 38px; padding: 0 12px; border: 1px solid #e3c88e; border-radius: var(--radius-pill); background: var(--color-cream); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .cc-chips button:hover { background: #f1e6cc; }
+  .cc-line { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 8px; font-size: 13.5px; color: #4a4741; text-decoration: underline; text-underline-offset: 3px; }
+  .cc-line b { color: #06a046; }
 
   /* ซ่อนแบบนุ่ม ๆ (ยังอยู่ในหน้า แต่แตะ/โฟกัสไม่ได้) */
   .chat-btn { visibility: visible; }

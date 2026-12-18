@@ -123,6 +123,7 @@ const chatEn = {
   statusLine: 'Our team replies on LINE',
   greetLine: 'Hi! Questions about BetaOil? Message our team on LINE.',
   chips: ['How do I take it?', 'Which set is best value?', 'How do I spot a fake?', 'How long is delivery?'],
+  lineHandoff: 'Talk to our team on LINE',
   askTitle: 'Did not find your answer?',
   askHint: 'Type your question',
   askPlaceholder: 'e.g. how many a day?',
