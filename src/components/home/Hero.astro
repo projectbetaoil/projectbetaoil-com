@@ -9,9 +9,11 @@
 //      - ท้ายวิดีโอจางเป็นสีครีม ต่อเข้าฉาก "3 น้ำมันพืช" พอดี
 import Pic from '@/components/ui/Pic.astro';
 import { product } from '@/data/site';
+import { useLang } from '@/i18n';
 import { unbox, type HeroVideo } from '@/data/home';
 import { heroScrubScript } from '@/lib/inline-scripts.mjs';
 interface Props { video?: HeroVideo | null }
+const { t } = useLang(Astro);
 const video = Astro.props.video === undefined ? unbox.video : Astro.props.video;
 // เฟรมแรกของวิดีโอ (สร้างตอนแปลงไฟล์): /videos/xxx-d.mp4 → /videos/xxx-d-poster.webp
 const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
@@ -24,27 +26,27 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
         <source media="(max-width: 719px)" type="image/avif" srcset={`${poster(video.mobile.mp4)}.avif`} />
         <source media="(max-width: 719px)" srcset={`${poster(video.mobile.mp4)}.webp`} />
         <source type="image/avif" srcset={`${poster(video.desktop.mp4)}.avif`} />
-        <img src={`${poster(video.desktop.mp4)}.webp`} width={video.desktop.w} height={video.desktop.h} alt={unbox.alt} fetchpriority="high" decoding="async" />
+        <img src={`${poster(video.desktop.mp4)}.webp`} width={video.desktop.w} height={video.desktop.h} alt={t(unbox.alt, 'A BetaOil box opened step by step until the yellow softgels show')} fetchpriority="high" decoding="async" />
       </picture>
       <video class="vid" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
       <div class="fade" aria-hidden="true"></div>
       <div class="strip">
-        <h1>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></h1>
-        <p>เลข อย. {product.fdaNumber} · <a class="gen" href="#real">วิธีดูของแท้ ↓</a></p>
+        <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
+        <p>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · <a class="gen" href="#real">{t('วิธีดูของแท้ ↓', 'How to spot a genuine box ↓')}</a></p>
       </div>
       {video.scrub && <>
-        <a class="skip" href={unbox.skipTo}>ข้าม ↓</a>
+        <a class="skip" href={unbox.skipTo}>{t('ข้าม ↓', 'Skip ↓')}</a>
         <ol class="dots" aria-hidden="true">{unbox.steps.map((s) => <li title={s}></li>)}</ol>
-        <p class="hint" aria-hidden="true">เลื่อนลง ↓</p>
+        <p class="hint" aria-hidden="true">{t('เลื่อนลง ↓', 'Scroll down ↓')}</p>
       </>}
     </div>
   </section>
 ) : (
   <section class="hero">
-    <Pic name="hero" w={780} h={376} priority sizes="(max-width: 1170px) 100vw, 1170px" alt="พรีเซนเตอร์ถือกล่อง BetaOil เบต้าออยล์" />
+    <Pic name="hero" w={780} h={376} priority sizes="(max-width: 1170px) 100vw, 1170px" alt={t('พรีเซนเตอร์ถือกล่อง BetaOil เบต้าออยล์', 'Presenter holding a box of BetaOil')} />
     <div class="strip">
-      <h1>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></h1>
-      <p>เลข อย. {product.fdaNumber} · <a class="gen" href="#real">วิธีดูของแท้ ↓</a></p>
+      <h1>{t(<>BetaOil เบต้าออยล์ <span>ซอฟต์เจลน้ำมันพืช 3 ชนิด กับสารสกัดจากข้าว</span></>, <>BetaOil <span>Softgels with 3 plant oils and rice extract</span></>)}</h1>
+      <p>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber} · <a class="gen" href="#real">{t('วิธีดูของแท้ ↓', 'How to spot a genuine box ↓')}</a></p>
     </div>
   </section>
 )}

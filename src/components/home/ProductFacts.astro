@@ -2,20 +2,24 @@
 // แถบข้อมูลสินค้าพื้นเข้ม จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.s-dark)
 // ป้ายมาตรฐาน + ส่วนประกอบ / วิธีรับประทาน / ข้อควรระวัง แบบกดเปิด-ปิด (details ทำงานได้โดยไม่ต้องใช้ JS)
 // ข้อมูลดึงจาก src/data/site.ts และ src/data/ingredients.ts (ตามฉลาก) ไม่ต้องแก้ที่ไฟล์นี้
-import { product } from '@/data/site';
-import { ingredients, others, inactive } from '@/data/ingredients';
+import { siteFor, ingredientsFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { product } = siteFor(lang);
+const { ingredients, others, inactive } = ingredientsFor(lang);
+const mg = t('มก.', 'mg');
 const rows = [...ingredients, ...others].map((i) => ({ name: 'plain' in i ? `${i.name} (${i.plain})` : i.name, mg: i.mg }));
 const shell = inactive.map((i) => i.name).join(' / ');
 const shellMg = inactive.map((i) => i.mg).join(' / ');
 ---
-<section class="facts" aria-label="ข้อมูลผลิตภัณฑ์">
-  <div class="chips"><span>อย. {product.fdaNumber}</span>{product.certifications.map((c) => <span title={c.detail}>{c.name}</span>)}</div>
-  <details><summary>ส่วนประกอบใน 1 แคปซูล (800 มก.)</summary><ul>
-    {rows.map((r) => <li><span>{r.name}</span><span>{r.mg} มก.</span></li>)}
-    <li><span>{shell}</span><span>{shellMg} มก.</span></li>
+<section class="facts" aria-label={t('ข้อมูลผลิตภัณฑ์', 'Product information')}>
+  <div class="chips"><span>{t('อย.', 'Thai FDA')} {product.fdaNumber}</span>{product.certifications.map((c) => <span title={c.detail}>{c.name}</span>)}</div>
+  <details><summary>{t('ส่วนประกอบใน 1 แคปซูล (800 มก.)', 'Ingredients per capsule (800 mg)')}</summary><ul>
+    {rows.map((r) => <li><span>{r.name}</span><span>{r.mg} {mg}</span></li>)}
+    <li><span>{shell}</span><span>{shellMg} {mg}</span></li>
   </ul></details>
-  <details><summary>วิธีรับประทานและการเก็บ</summary><p>{product.dosage} · {product.storage}</p></details>
-  <details><summary>ข้อควรระวัง</summary><ul class="warn">{product.warnings.map((w) => <li>{w}</li>)}</ul></details>
+  <details><summary>{t('วิธีรับประทานและการเก็บ', 'How to take and store')}</summary><p>{product.dosage} · {product.storage}</p></details>
+  <details><summary>{t('ข้อควรระวัง', 'Warnings')}</summary><ul class="warn">{product.warnings.map((w) => <li>{w}</li>)}</ul></details>
 </section>
 <style>
   .facts { position: relative; padding: 13svh 7vw; background: #1c1305; color: #f6ecd0; }

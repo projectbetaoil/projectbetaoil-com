@@ -6,9 +6,13 @@ import ProductHero from '@/components/product/ProductHero.astro';
 import ProductDetails from '@/components/product/ProductDetails.astro';
 import ProductMore from '@/components/product/ProductMore.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
-import { brand, product, SITE_URL } from '@/data/site';
+import { brand, SITE_URL } from '@/data/site';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t, u } = useLang(Astro);
+const { product } = siteFor(lang);
 
-const url = `${SITE_URL}/products/beta-oil/`;
+const url = `${SITE_URL}${u('/products/beta-oil/')}`;
 const priced = product.packs.filter((p) => p.price !== null);
 // หน้าสินค้า: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/บำรุงหัวใจ ทั้งในเนื้อหา title meta alt และ schema
 const productLd = {
@@ -17,22 +21,22 @@ const productLd = {
   '@id': `${url}#product`,
   name: product.name,
   image: ['box', 'pouch', 'blister', 'softgel'].map((n) => new URL(`/images/poster-${n}.webp`, SITE_URL).href),
-  description: 'ผลิตภัณฑ์เสริมอาหารชนิดซอฟต์เจล ประกอบด้วยน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว',
+  description: t('ผลิตภัณฑ์เสริมอาหารชนิดซอฟต์เจล ประกอบด้วยน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว', 'Dietary supplement softgels containing canola oil, olive oil, rice bran oil and rice extract.'),
   brand: { '@type': 'Brand', name: brand.name },
   gtin13: product.gtin13,
   countryOfOrigin: 'TH',
   manufacturer: { '@type': 'Organization', name: product.manufacturer.en, alternateName: product.manufacturer.name },
   url,
-  additionalProperty: [{ '@type': 'PropertyValue', name: 'เลขสารบบอาหาร', value: product.fdaNumber }],
+  additionalProperty: [{ '@type': 'PropertyValue', name: t('เลขสารบบอาหาร', 'Thai FDA food registration number'), value: product.fdaNumber }],
   // ใส่ offers เมื่อมีราคาจริงเท่านั้น และ aggregateRating เมื่อมีรีวิวแสดงบนหน้านี้จริง
   ...(priced.length && {
     offers: priced.map((p) => ({ '@type': 'Offer', name: p.label, price: p.price, priceCurrency: 'THB', availability: 'https://schema.org/InStock', url: `${url}#buy`, seller: { '@id': `${SITE_URL}/#organization` } })),
   }),
 };
 ---
-<Base title="BetaOil ซอฟต์เจลน้ำมันพืชผสมสารสกัดจากข้าว ราคาและส่วนผสม" description="ข้อมูล BetaOil ครบในหน้าเดียว: ส่วนผสมต่อเม็ด เลขสารบบอาหาร วิธีรับประทาน คำเตือน และสั่งซื้อออนไลน์" type="product" hideBuyBar hideChat>
+<Base title={t('BetaOil ซอฟต์เจลน้ำมันพืชผสมสารสกัดจากข้าว ราคาและส่วนผสม', 'BetaOil plant oil softgels with rice extract: price and ingredients')} description={t('ข้อมูล BetaOil ครบในหน้าเดียว: ส่วนผสมต่อเม็ด เลขสารบบอาหาร วิธีรับประทาน คำเตือน และสั่งซื้อออนไลน์', 'Everything about BetaOil on one page: ingredients per softgel, Thai FDA number, how to take it, warnings and online ordering.')} type="product" hideBuyBar hideChat>
   <JsonLd slot="head" data={productLd} />
-  <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} /></div>
+  <div class="wrap pdp-crumbs"><Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }, { name: 'BetaOil', href: '/products/beta-oil/' }]} /></div>
   <ProductHero />
   <div class="wrap">
     <ProductDetails />

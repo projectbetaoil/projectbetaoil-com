@@ -7,8 +7,12 @@ import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import Pic from '@/components/ui/Pic.astro';
-import { ingredients, others, inactive, sources } from '@/data/ingredients';
-import { product, fdaRecord, labReport, awards, brand } from '@/data/site';
+import { siteFor, ingredientsFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t, locale } = useLang(Astro);
+const { ingredients, others, inactive, sources } = ingredientsFor(lang);
+const { product, fdaRecord, labReport, awards, brand } = siteFor(lang);
+const MG = t('มก.', 'mg');
 
 const oilsMg = ingredients.slice(0, 3).reduce((s, i) => s + i.mg, 0); // 509
 const activeMg = [...ingredients, ...others].reduce((s, i) => s + i.mg, 0);
@@ -18,73 +22,79 @@ const totalMg = activeMg + shellMg; // 800
 const maxMg = Math.max(...ingredients.map((i) => i.mg));
 const count = ingredients.length + others.length;
 const pack = product.packs[0];
-const baht = (n: number) => n.toLocaleString('th-TH');
+const baht = (n: number) => n.toLocaleString(locale);
 const buyHref = '/products/beta-oil/#buy';
 // แถบสัดส่วนในเม็ด (สีตามวัตถุดิบ)
 const bar = [
-  { label: 'น้ำมันคาโนลา', mg: ingredients[0].mg, c: 'var(--c-canola)' },
-  { label: 'น้ำมันมะกอก', mg: ingredients[1].mg, c: 'var(--c-olive)' },
-  { label: 'น้ำมันรำข้าว', mg: ingredients[2].mg, c: 'var(--c-rice)' },
-  { label: 'สารสกัดจากข้าว วิตามิน และอื่นๆ', mg: extraMg, c: 'var(--c-extra)' },
-  { label: 'เปลือกซอฟต์เจล', mg: shellMg, c: 'var(--c-shell)' },
+  { label: ingredients[0].short, mg: ingredients[0].mg, c: 'var(--c-canola)' },
+  { label: ingredients[1].short, mg: ingredients[1].mg, c: 'var(--c-olive)' },
+  { label: ingredients[2].short, mg: ingredients[2].mg, c: 'var(--c-rice)' },
+  { label: t('สารสกัดจากข้าว วิตามิน และอื่นๆ', 'Rice extract, vitamins and others'), mg: extraMg, c: 'var(--c-extra)' },
+  { label: t('เปลือกซอฟต์เจล', 'Softgel shell'), mg: shellMg, c: 'var(--c-shell)' },
 ];
-const metals = labReport.results.filter((r) => r.plain === 'โลหะหนัก');
-const germs = labReport.results.filter((r) => r.plain === 'เชื้อแบคทีเรีย');
-const faq = [
+const metals = labReport.results.filter((r) => r.plain === 'โลหะหนัก' || r.plain === 'Heavy metal');
+const germs = labReport.results.filter((r) => r.plain === 'เชื้อแบคทีเรีย' || r.plain === 'Bacteria');
+const halal = product.certifications.find((c) => c.name === 'ฮาลาล' || c.name === 'Halal')?.detail;
+const faq = t([
   { q: 'ทานวันละกี่เม็ด', a: `${product.dosage} (ตามฉลาก)` },
   { q: 'ใครไม่ควรทาน', a: 'เด็กและสตรีมีครรภ์ไม่ควรรับประทาน ผู้มีโรคประจำตัวหรือใช้ยาเป็นประจำ ควรปรึกษาแพทย์หรือเภสัชกรก่อน' },
-  { q: 'เปลือกแคปซูลทำจากอะไร', a: `ทำจาก${inactive.map((i) => i.name).join(' ')} ผลิตภัณฑ์ได้รับเครื่องหมายฮาลาล (${product.certifications.find((c) => c.name === 'ฮาลาล')?.detail})` },
+  { q: 'เปลือกแคปซูลทำจากอะไร', a: `ทำจาก${inactive.map((i) => i.name).join(' ')} ผลิตภัณฑ์ได้รับเครื่องหมายฮาลาล (${halal})` },
   { q: 'เช็กได้อย่างไรว่าเป็นของจริง', a: `ค้นเลข อย. ${fdaRecord.number} ได้ที่เว็บ oryor.com ของ อย. (สถานะ “${fdaRecord.statusShort}” ตรวจเมื่อ ${fdaRecord.checkedAt}) และตรวจรหัสตัวแทนของร้านได้ที่หน้าเกี่ยวกับเรา` },
-];
+], [
+  { q: 'How many capsules a day?', a: `${product.dosage} (as on the label)` },
+  { q: 'Who should not take it?', a: 'Not for children or pregnant women. If you have a medical condition or take medicine regularly, ask a doctor or pharmacist first.' },
+  { q: 'What is the capsule shell made of?', a: `${inactive.map((i) => i.name).join(', ')}. The product carries the halal mark (${halal}).` },
+  { q: 'How can I check it is genuine?', a: `Search for Thai FDA number ${fdaRecord.number} on the Thai FDA website oryor.com (status "${fdaRecord.statusShort}", checked ${fdaRecord.checkedAt}), and verify our dealer ID on the About us page.` },
+]);
 const ld = [
   { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
 ];
 ---
-<Base title="ส่วนผสมของ BetaOil ใน 1 แคปซูลมีอะไรบ้าง" description={`ใน 1 ซอฟต์เจล BetaOil มีน้ำมันพืช 3 ชนิด ${oilsMg} มก. สารสกัดจากข้าว วิตามินซี วิตามินอี รวม ${count} รายการ บอกปริมาณและแหล่งที่มาตามฉลาก`} bodyClass="page-ing">
+<Base title={t('ส่วนผสมของ BetaOil ใน 1 แคปซูลมีอะไรบ้าง', 'BetaOil ingredients: what is in one capsule?')} description={t(`ใน 1 ซอฟต์เจล BetaOil มีน้ำมันพืช 3 ชนิด ${oilsMg} มก. สารสกัดจากข้าว วิตามินซี วิตามินอี รวม ${count} รายการ บอกปริมาณและแหล่งที่มาตามฉลาก`, `One BetaOil softgel contains ${oilsMg} mg of 3 plant oils, rice extract, vitamin C and vitamin E: ${count} items in all, with amounts and sources as on the label.`)} bodyClass="page-ing">
   <JsonLd slot="head" data={ld} />
 
   <div class="ing">
     {/* 1. หัวหน้า: บอกทันทีว่าหน้านี้คืออะไร + หลักฐานสั้นๆ */}
     <section class="hero">
       <div class="wrap hero-in">
-        <Breadcrumbs items={[{ name: 'ส่วนผสม', href: '/ingredients/' }]} />
-        <p class="kicker">เปิดฉลากให้ดูทุกตัว</p>
-        <h1>ใน <em>1 แคปซูล</em><br />BetaOil มีอะไรบ้าง</h1>
-        <p class="lede">น้ำมันพืช 3 ชนิด สารสกัดจากข้าว และวิตามิน รวม {count} รายการ ปริมาณตรงตามฉลากหลังกล่อง</p>
+        <Breadcrumbs items={[{ name: t('ส่วนผสม', 'Ingredients'), href: '/ingredients/' }]} />
+        <p class="kicker">{t('เปิดฉลากให้ดูทุกตัว', 'Every ingredient on the label')}</p>
+        <h1>{t(<>ใน <em>1 แคปซูล</em><br />BetaOil มีอะไรบ้าง</>, <>What is in <em>one capsule</em><br />of BetaOil?</>)}</h1>
+        <p class="lede">{t(`น้ำมันพืช 3 ชนิด สารสกัดจากข้าว และวิตามิน รวม ${count} รายการ ปริมาณตรงตามฉลากหลังกล่อง`, `3 plant oils, rice extract and vitamins: ${count} items in all, in the amounts printed on the back of the box.`)}</p>
         <div class="faces" aria-hidden="true">
           {['wheel-canola-oil', 'wheel-olive-oil', 'wheel-rice-bran-oil', 'wheel-rice-extract', 'wheel-vitamin-c'].map((n, k) => (
             <Pic dir="design/ingredients" name={n} w={160} h={160} sizes="56px" alt="" priority={k < 3} />
           ))}
         </div>
         <ul class="trust">
-          <li><b>อย.</b> {fdaRecord.number}</li>
-          <li><b>ฮาลาล</b></li>
-          <li><b>งานวิจัย วว.</b></li>
-          <li><b>ผลตรวจแล็บ</b> กรมวิทย์ฯ</li>
+          <li><b>{t('อย.', 'Thai FDA')}</b> {fdaRecord.number}</li>
+          <li><b>{t('ฮาลาล', 'Halal')}</b></li>
+          <li><b>{t('งานวิจัย วว.', 'TISTR research')}</b></li>
+          <li><b>{t('ผลตรวจแล็บ', 'Lab tested')}</b> {t('กรมวิทย์ฯ', 'Dept. of Medical Sciences')}</li>
         </ul>
       </div>
     </section>
 
     {/* 2. ภาพรวมในเม็ดเดียว: เข้าใจใน 5 วินาที */}
     <section class="glance wrap" aria-labelledby="g-h">
-      <h2 id="g-h" class="sh">ภาพรวมใน 1 เม็ด <small>({totalMg} มก.)</small></h2>
+      <h2 id="g-h" class="sh">{t('ภาพรวมใน 1 เม็ด', 'One softgel at a glance')} <small>({totalMg} {MG})</small></h2>
       <div class="stats">
-        <p><b>{oilsMg}<small>มก.</small></b>น้ำมันพืช 3 ชนิด</p>
-        <p><b>{extraMg}<small>มก.</small></b>สารสกัดจากข้าว วิตามิน กรดอะมิโน</p>
-        <p><b>1<small>เม็ด</small></b>ต่อวัน ตามฉลาก</p>
+        <p><b>{oilsMg}<small>{MG}</small></b>{t('น้ำมันพืช 3 ชนิด', '3 plant oils')}</p>
+        <p><b>{extraMg}<small>{MG}</small></b>{t('สารสกัดจากข้าว วิตามิน กรดอะมิโน', 'Rice extract, vitamins, amino acids')}</p>
+        <p><b>1<small>{t('เม็ด', 'softgel')}</small></b>{t('ต่อวัน ตามฉลาก', 'a day, as on the label')}</p>
       </div>
-      <div class="bar" role="img" aria-label={`สัดส่วนใน 1 แคปซูล: ${bar.map((b) => `${b.label} ${b.mg} มก.`).join(', ')}`}>
+      <div class="bar" role="img" aria-label={`${t('สัดส่วนใน 1 แคปซูล', 'Share of one capsule')}: ${bar.map((b) => `${b.label} ${b.mg} ${MG}`).join(', ')}`}>
         {bar.map((b) => <i style={`--w:${(b.mg / totalMg) * 100}%;--c:${b.c}`}></i>)}
       </div>
       <ul class="legend">
-        {bar.map((b) => <li style={`--c:${b.c}`}><span>{b.label}</span><b>{b.mg} มก.</b></li>)}
+        {bar.map((b) => <li style={`--c:${b.c}`}><span>{b.label}</span><b>{b.mg} {MG}</b></li>)}
       </ul>
     </section>
 
     {/* 3. ส่วนผสมหลัก 4 ตัว */}
     <section class="main wrap" aria-labelledby="m-h">
-      <h2 id="m-h" class="sh">ส่วนผสมหลัก 4 ตัว</h2>
-      <p class="sub">แต่ละตัวมาจากไหน และมีอะไรอยู่ข้างใน</p>
+      <h2 id="m-h" class="sh">{t('ส่วนผสมหลัก 4 ตัว', '4 main ingredients')}</h2>
+      <p class="sub">{t('แต่ละตัวมาจากไหน และมีอะไรอยู่ข้างใน', 'Where each comes from and what is in it')}</p>
       <div class="cards">
         {ingredients.map((i, k) => (
           <article class={`card c${k}`}>
@@ -94,17 +104,17 @@ const ld = [
             <div class="body">
               <p class="tag">{i.tag}</p>
               <h3><a href={`/ingredients/${i.slug}/`}>{i.short}</a></h3>
-              <p class="en">{i.en}</p>
-              <p class="dose"><b>{i.mg}</b> มก. ต่อเม็ด</p>
+              {t(<p class="en">{i.en}</p>, null)}
+              <p class="dose"><b>{i.mg}</b> {t('มก. ต่อเม็ด', 'mg per softgel')}</p>
               <span class="meter" aria-hidden="true"><i style={`--w:${(i.mg / maxMg) * 100}%`}></i></span>
-              <p class="from"><span>มาจาก</span> {i.from}</p>
+              <p class="from"><span>{t('มาจาก', 'From')}</span> {i.from}</p>
             </div>
             <ul class="facts">
               {i.facts.map((f) => (
-                <li><strong>{f.t}</strong><span>{f.note}{f.src.map((s) => <sup><a href={`#src-${s + 1}`} aria-label={`ที่มา ${s + 1}`}>[{s + 1}]</a></sup>)}</span></li>
+                <li><strong>{f.t}</strong><span>{f.note}{f.src.map((s) => <sup><a href={`#src-${s + 1}`} aria-label={t(`ที่มา ${s + 1}`, `Source ${s + 1}`)}>[{s + 1}]</a></sup>)}</span></li>
               ))}
             </ul>
-            <a class="more" href={`/ingredients/${i.slug}/`}>อ่านเรื่อง{i.short}เพิ่ม<span aria-hidden="true"> →</span></a>
+            <a class="more" href={`/ingredients/${i.slug}/`}>{t(`อ่านเรื่อง${i.short}เพิ่ม`, `More about ${i.short.toLowerCase()}`)}<span aria-hidden="true"> →</span></a>
           </article>
         ))}
       </div>
@@ -113,80 +123,80 @@ const ld = [
     {/* 4. ปุ่มซื้อกลางหน้า: หลังผู้อ่านเห็นส่วนผสมหลักครบ */}
     <section class="wrap">
       <div class="offer">
-        <picture class="obox"><source type="image/avif" srcset="/images/d/box-front.avif 480w, /images/d/box-front@2x.avif 800w" sizes="150px" /><img src="/images/d/box-front.webp" srcset="/images/d/box-front.webp 480w, /images/d/box-front@2x.webp 800w" sizes="150px" width="480" height="374" alt="กล่อง BetaOil 10 แคปซูล" loading="lazy" decoding="async" /></picture>
+        <picture class="obox"><source type="image/avif" srcset="/images/d/box-front.avif 480w, /images/d/box-front@2x.avif 800w" sizes="150px" /><img src="/images/d/box-front.webp" srcset="/images/d/box-front.webp 480w, /images/d/box-front@2x.webp 800w" sizes="150px" width="480" height="374" alt={t('กล่อง BetaOil 10 แคปซูล', 'BetaOil box of 10 capsules')} loading="lazy" decoding="async" /></picture>
         <div class="otext">
-          <p class="otitle">ทั้งหมดนี้รวมอยู่ในเม็ดเดียว</p>
+          <p class="otitle">{t('ทั้งหมดนี้รวมอยู่ในเม็ดเดียว', 'All of this in one softgel')}</p>
           <p class="oprice">
-            {pack.price && <><span class="sr">ราคา</span><b>฿{baht(pack.price)}</b></>}
+            {pack.price && <><span class="sr">{t('ราคา', 'Price')}</span><b>฿{baht(pack.price)}</b></>}
             {pack.compareAt && <s>฿{baht(pack.compareAt)}</s>}
             <small>{pack.label} · {product.packSize.split(' (')[0]}</small>
           </p>
         </div>
         <div class="obtn">
-          <a class="btn buy" href={buyHref}>ซื้อเลย</a>
-          <a class="btn line" href={brand.line.url} rel="noopener">ถามก่อนทาง LINE</a>
+          <a class="btn buy" href={buyHref}>{t('ซื้อเลย', 'Buy now')}</a>
+          <a class="btn line" href={brand.line.url} rel="noopener">{t('ถามก่อนทาง LINE', 'Ask on LINE first')}</a>
         </div>
       </div>
     </section>
 
     {/* 5. ส่วนประกอบเสริม */}
     <section class="extra wrap" aria-labelledby="e-h">
-      <h2 id="e-h" class="sh">ส่วนประกอบเสริมอีก {others.length} ตัว</h2>
+      <h2 id="e-h" class="sh">{t(`ส่วนประกอบเสริมอีก ${others.length} ตัว`, `${others.length} more ingredients`)}</h2>
       <ul class="rows">
         {others.map((o) => (
           <li>
             <Pic dir="design/ingredients" name={o.img} w={160} h={160} sizes="48px" alt="" />
-            <div><strong>{o.title}</strong><span class="real">{o.name}</span><span class="fact">{o.fact}{o.src.map((s) => <sup><a href={`#src-${s + 1}`} aria-label={`ที่มา ${s + 1}`}>[{s + 1}]</a></sup>)}</span></div>
-            <b class="mg">{o.mg}<small> มก.</small></b>
+            <div><strong>{o.title}</strong><span class="real">{o.name}</span><span class="fact">{o.fact}{o.src.map((s) => <sup><a href={`#src-${s + 1}`} aria-label={t(`ที่มา ${s + 1}`, `Source ${s + 1}`)}>[{s + 1}]</a></sup>)}</span></div>
+            <b class="mg">{o.mg}<small> {MG}</small></b>
           </li>
         ))}
       </ul>
       <details class="shell">
-        <summary>เปลือกแคปซูลทำจากอะไร ({shellMg} มก.)</summary>
-        <ul>{inactive.map((s) => <li><span>{s.name} <small>{s.plain}</small></span><b>{s.mg} มก.</b></li>)}</ul>
+        <summary>{t('เปลือกแคปซูลทำจากอะไร', 'What the capsule shell is made of')} ({shellMg} {MG})</summary>
+        <ul>{inactive.map((s) => <li><span>{s.name} <small>{s.plain}</small></span><b>{s.mg} {MG}</b></li>)}</ul>
       </details>
     </section>
 
     {/* 6. หลักฐาน: ตรวจสอบได้ทุกข้อ */}
     <section class="proof" aria-labelledby="p-h">
       <div class="wrap">
-        <h2 id="p-h" class="sh">ตรวจสอบได้ทุกข้อ</h2>
-        <p class="sub">ไม่ต้องเชื่อเรา ดูหลักฐานได้เลย</p>
+        <h2 id="p-h" class="sh">{t('ตรวจสอบได้ทุกข้อ', 'Every claim can be checked')}</h2>
+        <p class="sub">{t('ไม่ต้องเชื่อเรา ดูหลักฐานได้เลย', 'Don\'t just take our word for it. See the evidence.')}</p>
         <div class="tiles">
           <article>
-            <p class="ic" aria-hidden="true">อย.</p>
-            <h3>เลขสารบบอาหาร</h3>
+            <p class="ic" aria-hidden="true">{t('อย.', 'FDA')}</p>
+            <h3>{t('เลขสารบบอาหาร', 'Thai FDA food registration')}</h3>
             <p class="big">{fdaRecord.number}</p>
-            <p>สถานะ <b class="ok">{fdaRecord.statusShort}</b> บนระบบของ อย. (ตรวจเมื่อ {fdaRecord.checkedAt})</p>
+            <p>{t(<>สถานะ <b class="ok">{fdaRecord.statusShort}</b> บนระบบของ อย. (ตรวจเมื่อ {fdaRecord.checkedAt})</>, <>Status <b class="ok">{fdaRecord.statusShort}</b> in the Thai FDA database (checked {fdaRecord.checkedAt})</>)}</p>
           </article>
           <article>
-            <p class="ic" aria-hidden="true">แล็บ</p>
-            <h3>ผลตรวจจากห้องแล็บรัฐ</h3>
-            <p>ตรวจโลหะหนัก {metals.length} ชนิด และเชื้อโรค {germs.length} ชนิด ที่{labReport.lab}</p>
-            <p class="small">ตะกั่ว แคดเมียม สารหนู: ไม่พบ · ปรอท: ต่ำกว่าค่าที่เครื่องวัดได้ · ซาลโมเนลลา: ไม่พบ</p>
+            <p class="ic" aria-hidden="true">{t('แล็บ', 'Lab')}</p>
+            <h3>{t('ผลตรวจจากห้องแล็บรัฐ', 'Government lab results')}</h3>
+            <p>{t(`ตรวจโลหะหนัก ${metals.length} ชนิด และเชื้อโรค ${germs.length} ชนิด ที่${labReport.lab}`, `Tested for ${metals.length} heavy metals and ${germs.length} kinds of bacteria at the ${labReport.lab}`)}</p>
+            <p class="small">{t('ตะกั่ว แคดเมียม สารหนู: ไม่พบ · ปรอท: ต่ำกว่าค่าที่เครื่องวัดได้ · ซาลโมเนลลา: ไม่พบ', 'Lead, cadmium, arsenic: not detected · Mercury: below the detection limit · Salmonella: not detected')}</p>
           </article>
           <article>
-            <p class="ic" aria-hidden="true">วว.</p>
-            <h3>ต่อยอดจากงานวิจัยไทย</h3>
-            <p>สารสกัดจากข้าวพัฒนาจากงานวิจัยของสถาบันวิจัยวิทยาศาสตร์และเทคโนโลยีแห่งประเทศไทย (วว.)</p>
-            <p class="small">รางวัลนวัตกรรม: {awards.map((a) => a.event.split(' (')[0]).join(' · ')}</p>
+            <p class="ic" aria-hidden="true">{t('วว.', 'TISTR')}</p>
+            <h3>{t('ต่อยอดจากงานวิจัยไทย', 'Built on Thai research')}</h3>
+            <p>{t('สารสกัดจากข้าวพัฒนาจากงานวิจัยของสถาบันวิจัยวิทยาศาสตร์และเทคโนโลยีแห่งประเทศไทย (วว.)', 'The rice extract was developed from research by the Thailand Institute of Scientific and Technological Research (TISTR).')}</p>
+            <p class="small">{t('รางวัลนวัตกรรม:', 'Innovation awards:')} {awards.map((a) => a.event.split(' (')[0]).join(' · ')}</p>
           </article>
           <article>
             <p class="ic" aria-hidden="true">ISO</p>
-            <h3>มาตรฐานโรงงานผู้ผลิต</h3>
+            <h3>{t('มาตรฐานโรงงานผู้ผลิต', 'Manufacturing plant standards')}</h3>
             <ul class="chips">{product.certifications.map((c) => <li>{c.name}</li>)}</ul>
-            <p class="small">ผลิตโดย {product.manufacturer.name} · {product.origin}</p>
+            <p class="small">{t('ผลิตโดย', 'Made by')} {product.manufacturer.name} · {product.origin}</p>
           </article>
         </div>
-        <p class="plink"><a href="/certifications/">ดูเอกสารและผลตรวจฉบับเต็ม →</a></p>
+        <p class="plink"><a href="/certifications/">{t('ดูเอกสารและผลตรวจฉบับเต็ม →', 'See full documents and lab results →')}</a></p>
       </div>
     </section>
 
     {/* 7. คำถามที่พบบ่อย + คำเตือนตามกฎ */}
     <section class="faq wrap" aria-labelledby="f-h">
-      <h2 id="f-h" class="sh">ถามบ่อยก่อนสั่ง</h2>
+      <h2 id="f-h" class="sh">{t('ถามบ่อยก่อนสั่ง', 'Common questions before ordering')}</h2>
       {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
-      <aside class="warn" aria-label="คำเตือน">
+      <aside class="warn" aria-label={t('คำเตือน', 'Warnings')}>
         <ul>{product.warnings.slice(0, 3).map((w) => <li>{w}</li>)}</ul>
       </aside>
     </section>
@@ -194,20 +204,20 @@ const ld = [
     {/* 8. ปิดการขาย */}
     <section class="final" aria-labelledby="c-h">
       <div class="wrap fin">
-        <picture class="fimg"><source type="image/avif" srcset="/images/d/box-front.avif 480w, /images/d/box-front@2x.avif 800w" sizes="180px" /><img src="/images/d/box-front.webp" srcset="/images/d/box-front.webp 480w, /images/d/box-front@2x.webp 800w" sizes="180px" width="480" height="374" alt="กล่อง BetaOil" loading="lazy" decoding="async" /></picture>
-        <h2 id="c-h">พร้อมลองแล้วใช่ไหม</h2>
-        <p>วันละ 1 แคปซูล · ส่งตรงจากตัวแทนจำหน่ายที่ถูกต้อง</p>
+        <picture class="fimg"><source type="image/avif" srcset="/images/d/box-front.avif 480w, /images/d/box-front@2x.avif 800w" sizes="180px" /><img src="/images/d/box-front.webp" srcset="/images/d/box-front.webp 480w, /images/d/box-front@2x.webp 800w" sizes="180px" width="480" height="374" alt={t('กล่อง BetaOil', 'BetaOil box')} loading="lazy" decoding="async" /></picture>
+        <h2 id="c-h">{t('พร้อมลองแล้วใช่ไหม', 'Ready to try it?')}</h2>
+        <p>{t('วันละ 1 แคปซูล · ส่งตรงจากตัวแทนจำหน่ายที่ถูกต้อง', '1 capsule a day · shipped directly by an authorized dealer')}</p>
         <div class="obtn">
-          <a class="btn buy" href={buyHref}>{pack.price ? `ซื้อเลย ฿${baht(pack.price)}` : 'ซื้อเลย'}</a>
-          <a class="btn line" href={brand.line.url} rel="noopener">ทัก LINE</a>
+          <a class="btn buy" href={buyHref}>{pack.price ? t(`ซื้อเลย ฿${baht(pack.price)}`, `Buy now ฿${baht(pack.price)}`) : t('ซื้อเลย', 'Buy now')}</a>
+          <a class="btn line" href={brand.line.url} rel="noopener">{t('ทัก LINE', 'Chat on LINE')}</a>
         </div>
       </div>
     </section>
 
     <section class="src wrap" aria-labelledby="s-h">
-      <h2 id="s-h">ที่มาของข้อมูล</h2>
+      <h2 id="s-h">{t('ที่มาของข้อมูล', 'Sources')}</h2>
       <ol>{sources.map((s, k) => <li id={`src-${k + 1}`}><a href={s.url} rel="noopener" target="_blank">{s.title}</a> · {s.publisher}</li>)}</ol>
-      <p>ปริมาณส่วนประกอบตามฉลากหลังกล่อง ข้อมูลวัตถุดิบเป็นความรู้ทั่วไปของวัตถุดิบนั้น ไม่ใช่ผลของผลิตภัณฑ์ · เลขสารบบอาหาร {product.fdaNumber}</p>
+      <p>{t('ปริมาณส่วนประกอบตามฉลากหลังกล่อง ข้อมูลวัตถุดิบเป็นความรู้ทั่วไปของวัตถุดิบนั้น ไม่ใช่ผลของผลิตภัณฑ์ · เลขสารบบอาหาร', 'Amounts are from the back of the box. Raw material facts are general information about each material, not effects of the product · Thai FDA no.')} {product.fdaNumber}</p>
     </section>
   </div>
 </Base>

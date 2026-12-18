@@ -2,7 +2,16 @@
 // ภาพนิ่งก่อน (AVIF/WebP ตามขนาดจอ) -> โหลด 3D เมื่อผู้ใช้แตะเท่านั้น
 // เหตุผล: ตัวแสดง 3D หนัก ~230 KB (บีบแล้ว) + ใช้ CPU มาก ถ้าโหลดเองตอนเปิดหน้า มือถือจะค้างหลายวินาที (Lighthouse TBT 5.7 วิ)
 // สลับโมเดลจริง: เปลี่ยน src เป็นไฟล์ .glb ที่บีบด้วย gltf-transform แล้ว (≤ 2 MB) และเปลี่ยน poster
-import { models } from '@/data/models';
+import { models as modelsTh } from '@/data/models';
+import { useLang } from '@/i18n';
+const { t, en } = useLang(Astro);
+const EN: Record<string, { label: string; alt: string }> = {
+  box: { label: 'Box', alt: 'BetaOil box of 10 capsules' },
+  pouch: { label: 'Pouch', alt: 'BetaOil pouch of 10 capsules' },
+  blister: { label: 'Blister', alt: 'BetaOil blister of 10 softgels' },
+  softgel: { label: 'Softgel', alt: 'A pale yellow oval BetaOil softgel with a seam around it' },
+};
+const models = en ? modelsTh.map((m) => ({ ...m, ...EN[m.id] })) : modelsTh;
 interface Props { only?: string; switcher?: boolean; priority?: boolean }
 const { only = 'box', switcher = false, priority = false } = Astro.props;
 const list = switcher ? models : models.filter((m) => m.id === only);
@@ -15,11 +24,11 @@ const first = list[0];
       <img class="p3d-poster" src={first.poster} srcset={`${first.poster.replace('.webp', '-400.webp')} 400w, ${first.poster} 600w`} sizes="(max-width: 600px) 92vw, 560px" alt={first.alt} width="600" height="600"
         fetchpriority={priority ? 'high' : 'auto'} loading={priority ? 'eager' : 'lazy'} decoding="async" />
     </picture>
-    <button type="button" class="p3d-btn">แตะเพื่อหมุนดูแบบ 3D</button>
+    <button type="button" class="p3d-btn">{t('แตะเพื่อหมุนดูแบบ 3D', 'Tap to view in 3D')}</button>
     <figcaption class="p3d-status" aria-live="polite"></figcaption>
   </figure>
   {switcher && (
-    <div class="p3d-tabs" role="group" aria-label="เลือกมุมมองสินค้า">
+    <div class="p3d-tabs" role="group" aria-label={t('เลือกมุมมองสินค้า', 'Choose a product view')}>
       {list.map((m, i) => (
         <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-src={m.src} data-poster={m.poster} data-alt={m.alt}>{m.label}</button>
       ))}
@@ -28,13 +37,14 @@ const first = list[0];
 </div>
 
 <script>
+  import { tx } from '@/i18n/client';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   async function upgrade(fig: HTMLElement) {
     if (fig.dataset.state) return;
     fig.dataset.state = 'loading';
     const status = fig.querySelector('.p3d-status')!;
-    status.textContent = 'กำลังโหลด 3D…';
+    status.textContent = tx('กำลังโหลด 3D…', 'Loading 3D…');
     fig.dataset.t0 = String(performance.now());
     try {
       await import('@google/model-viewer');
@@ -52,7 +62,7 @@ const first = list[0];
       mv.setAttribute('camera-orbit', '25deg 78deg auto');
       mv.addEventListener('load', () => {
         fig.dataset.state = 'ready';
-        status.textContent = `3D พร้อมใน ${Math.round(performance.now() - Number(fig.dataset.t0))} ms · ลากเพื่อหมุน`;
+        status.textContent = tx(`3D พร้อมใน ${Math.round(performance.now() - Number(fig.dataset.t0))} ms · ลากเพื่อหมุน`, `3D ready in ${Math.round(performance.now() - Number(fig.dataset.t0))} ms · drag to rotate`);
       });
       mv.addEventListener('error', () => { fig.dataset.state = 'failed'; status.textContent = ''; mv.remove(); });
       fig.append(mv);

@@ -1,13 +1,15 @@
 ---
-// /products/ รายการสินค้าทั้งหมด
+// /products/ รายการสินค้าทั้งหมด (ภาษาอังกฤษ: /en/products/)
 import Base from '@/layouts/Base.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import { product } from '@/data/site';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
-<Base title="สินค้าทั้งหมด" description="รวมผลิตภัณฑ์ของ BetaOil พร้อมเลขสารบบอาหารและข้อมูลส่วนผสม">
+<Base title={t('สินค้าทั้งหมด', 'All products')} description={t('รวมผลิตภัณฑ์ของ BetaOil พร้อมเลขสารบบอาหารและข้อมูลส่วนผสม', 'All BetaOil products with Thai FDA registration numbers and ingredient information.')}>
   <div class="wrap">
-    <Breadcrumbs items={[{ name: 'สินค้า', href: '/products/' }]} />
-    <h1>สินค้าทั้งหมด</h1>
-    <div class="grid"><a class="card" href="/products/beta-oil/"><h3>{product.shortName}</h3><p>เลขสารบบอาหาร {product.fdaNumber}</p></a></div>
+    <Breadcrumbs items={[{ name: t('สินค้า', 'Products'), href: '/products/' }]} />
+    <h1>{t('สินค้าทั้งหมด', 'All products')}</h1>
+    <div class="grid"><a class="card" href="/products/beta-oil/"><h3>{product.shortName}</h3><p>{t('เลขสารบบอาหาร', 'Thai FDA no.')} {product.fdaNumber}</p></a></div>
   </div>
 </Base>

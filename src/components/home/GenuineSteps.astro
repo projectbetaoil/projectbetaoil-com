@@ -6,8 +6,13 @@
 // กรอบแดงชี้จุดที่ต่างบนฝั่งของแท้ (ตำแหน่งใน genuineSteps[].ring) · ท้ายฉาก: แผงสรุป + ตรวจเลข อย. + ปุ่มสั่งซื้อ
 // ไม่มี JS / ลดการเคลื่อนไหว = การ์ด 7 ใบเรียงลงมา · ข้อความแก้ที่ src/data/design.ts (genuineSteps, fdaVerify)
 import Pic from '@/components/ui/Pic.astro';
-import { genuineSteps, oryorCheckUrl, fdaVerify } from '@/data/design';
-import { fdaCheckUrl, fdaRecord, product, brand, store } from '@/data/site';
+import { oryorCheckUrl } from '@/data/design';
+import { fdaCheckUrl } from '@/data/site';
+import { designFor, siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { genuineSteps, fdaVerify } = designFor(lang);
+const { fdaRecord, product, brand, store } = siteFor(lang);
 const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
 const n = genuineSteps.length;
 // สัดส่วนกว้าง/สูงของรูป ใช้คำนวณขนาดการ์ดให้พอดีพื้นที่ (กว้าง/สูงจริงของไฟล์)
@@ -20,21 +25,21 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
         <ol class="slides">
           {genuineSteps.map((s, i) => (
             <li class="slide" data-i={i} style={`--ar:${s.fda ? 1.4 : AR[s.img!] ?? 1.7}`}>
-              <div class="card" role="button" tabindex="0" data-zoom={i} aria-label={`ซูมดูรูป จุดที่ ${i + 1} ${s.short}`}>
+              <div class="card" role="button" tabindex="0" data-zoom={i} aria-label={t(`ซูมดูรูป จุดที่ ${i + 1} ${s.short}`, `Zoom in on check ${i + 1}: ${s.short}`)}>
                 {s.fda
-                  ? <Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="(max-width: 719px) 92vw, 640px" alt="หลังกล่อง BETA OIL ตำแหน่งเลข อย." />
-                  : <Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="(max-width: 719px) 92vw, 640px" alt={`เทียบของปลอมกับของแท้: ${s.title} ${s.em}`} />}
+                  ? <Pic dir="design/unbox" name="box-back" w={420} h={300} sizes="(max-width: 719px) 92vw, 640px" alt={t('หลังกล่อง BETA OIL ตำแหน่งเลข อย.', 'Back of the BETA OIL box, where the FDA number is')} />
+                  : <Pic dir="design/genuine" name={s.img!} w={420} h={250} sizes="(max-width: 719px) 92vw, 640px" alt={t(`เทียบของปลอมกับของแท้: ${s.title} ${s.em}`, `Fake vs genuine: ${s.title} ${s.em}`)} />}
                 {s.fda
                   ? <i class="ring" style="left:3.5%;top:91.5%;width:28%;height:7.5%"></i>
                   : s.ring && <i class="ring" style={`left:${s.ring[0]}%;top:${s.ring[1]}%;width:${s.ring[2]}%;height:${s.ring[3]}%`}></i>}
                 <b class="badge" aria-hidden="true">{i + 1}</b>
-                <span class={`zhint${s.fda ? ' zr' : ''}`} aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>แตะเพื่อซูม</span>
+                <span class={`zhint${s.fda ? ' zr' : ''}`} aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>{t('แตะเพื่อซูม', 'Tap to zoom')}</span>
               </div>
               <div class="cap">
-                <i>จุดที่ {i + 1} จาก {n} · {s.short}</i>
+                <i>{t(`จุดที่ ${i + 1} จาก ${n}`, `Check ${i + 1} of ${n}`)} · {s.short}</i>
                 <b>{s.title} <em>{s.em}</em>{s.after && ` ${s.after}`}</b>
                 <span>{s.fda
-                  ? <><button type="button" class="see" data-fda>ดูผลตรวจจาก อย.</button> หรือ <a href={checkUrl} target="_blank" rel="noopener">ตรวจกับ อย. ได้เอง ↗</a></>
+                  ? <><button type="button" class="see" data-fda>{t('ดูผลตรวจจาก อย.', 'See the Thai FDA result')}</button> {t('หรือ', 'or')} <a href={checkUrl} target="_blank" rel="noopener">{t('ตรวจกับ อย. ได้เอง ↗', 'check with the Thai FDA yourself ↗')}</a></>
                   : s.sub}</span>
               </div>
             </li>
@@ -42,8 +47,8 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
         </ol>
       </div>
       <div class="side">
-        <div class="rhead"><small>HOPEFUL | RELIFE · เช็กของแท้ {n} จุด</small><h2 id="real-h">ระวังสินค้าปลอม!</h2><p>พลิกดูทีละจุด ก่อนทานทุกกล่อง</p></div>
-        <nav class="rnav" aria-label="จุดเช็กของแท้">
+        <div class="rhead"><small>HOPEFUL | RELIFE · {t(`เช็กของแท้ ${n} จุด`, `${n} checks for a genuine box`)}</small><h2 id="real-h">{t('ระวังสินค้าปลอม!', 'Beware of fakes!')}</h2><p>{t('พลิกดูทีละจุด ก่อนทานทุกกล่อง', 'Check each point before you open every box')}</p></div>
+        <nav class="rnav" aria-label={t('จุดเช็กของแท้', 'Genuine checks')}>
           {genuineSteps.map((s, i) => <button type="button" data-go={i}><b>{i + 1}</b><span>{s.short}</span></button>)}
         </nav>
         <div class="caps" aria-live="polite"></div>
@@ -56,84 +61,85 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       <div class="recap">
         <div class="rh">
           <span class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <div><p class="lbl">ครบ {n} จุดที่ต้องเช็ก</p><small class="tap"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>แตะแต่ละข้อ เพื่อเปิดดูรูปเทียบของแท้-ของปลอมได้ทันที</small></div>
+          <div><p class="lbl">{t(`ครบ ${n} จุดที่ต้องเช็ก`, `All ${n} points to check`)}</p><small class="tap"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>{t('แตะแต่ละข้อ เพื่อเปิดดูรูปเทียบของแท้-ของปลอมได้ทันที', 'Tap any item to see genuine vs fake photos')}</small></div>
         </div>
-        <ul class="tiles">{genuineSteps.map((s, i) => <li style={`--i:${i}`}><button type="button" data-zoom={i} aria-label={`เปิดดูจุดที่ ${i + 1} ${s.short}`}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>{s.short}</span><em class="vw"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><u>ดูรูป</u></em></button></li>)}</ul>
+        <ul class="tiles">{genuineSteps.map((s, i) => <li style={`--i:${i}`}><button type="button" data-zoom={i} aria-label={t(`เปิดดูจุดที่ ${i + 1} ${s.short}`, `Open check ${i + 1}: ${s.short}`)}><i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>{s.short}</span><em class="vw"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><u>{t('ดูรูป', 'Photo')}</u></em></button></li>)}</ul>
       </div>
 
       <div class="verify">
         <div class="vh">
-          <p class="lbl"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Z" fill="currentColor" opacity=".16"/><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Zm-3.5 9.6 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>เลข อย. ของ BETA OIL</p>
-          <span class="st"><i></i>สถานะ{fdaRecord.statusShort}</span>
+          <p class="lbl"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Z" fill="currentColor" opacity=".16"/><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Zm-3.5 9.6 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>{t('เลข อย. ของ BETA OIL', 'BETA OIL Thai FDA number')}</p>
+          <span class="st"><i></i>{t('สถานะ', 'Status: ')}{fdaRecord.statusShort}</span>
         </div>
         <b class="fda">{product.fdaNumber}</b>
-        <p class="src">ข้อมูลจากระบบ อย. · ตรวจล่าสุด {fdaRecord.checkedAt}</p>
+        <p class="src">{t('ข้อมูลจากระบบ อย. · ตรวจล่าสุด', 'From the Thai FDA database · last checked')} {fdaRecord.checkedAt}</p>
         <div class="acts">
-          <button type="button" class="chk" data-fda>ดูผลตรวจจาก อย. <span aria-hidden="true">→</span></button>
-          <button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button>
+          <button type="button" class="chk" data-fda>{t('ดูผลตรวจจาก อย.', 'See the Thai FDA result')} <span aria-hidden="true">→</span></button>
+          <button type="button" class="copy" data-copy={product.fdaNumber}>{t('คัดลอกเลข', 'Copy number')}</button>
         </div>
         <details>
-          <summary>อยากตรวจเองที่เว็บ อย.? ดูวิธี 3 ขั้น</summary>
-          <ol>{fdaVerify.steps.map((t, i) => <li>{i === 0 ? <a href={checkUrl} target="_blank" rel="noopener">{t} ↗</a> : t}{i === 2 && <small>ผลิตโดย {product.manufacturer.name}</small>}</li>)}</ol>
+          <summary>{t('อยากตรวจเองที่เว็บ อย.? ดูวิธี 3 ขั้น', 'Want to check on the Thai FDA website? 3 steps')}</summary>
+          <ol>{fdaVerify.steps.map((st, i) => <li>{i === 0 ? <a href={checkUrl} target="_blank" rel="noopener">{st} ↗</a> : st}{i === 2 && <small>{t('ผลิตโดย', 'Made by')} {product.manufacturer.name}</small>}</li>)}</ol>
           <p class="other">{fdaVerify.other}</p>
         </details>
       </div>
 
       <div class="cta">
         <Pic class="cbox" dir="design/unbox" name="box-front" w={480} h={343} sizes="200px" alt="" />
-        <p class="ck">ซื้อของแท้</p>
-        <p class="ch">สั่งกับตัวแทน<br />ที่ถูกต้อง</p>
-        <p class="dl"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{store.legalName}<br />รหัสตัวแทน {store.dealerId}</span></p>
-        <a class="buy" href="#order">เลือกชุดและสั่งซื้อ <span aria-hidden="true">→</span></a>
-        <a class="ln" href={brand.line.url} rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>ไม่แน่ใจ ส่งรูปให้เราช่วยดูทาง LINE</a>
+        <p class="ck">{t('ซื้อของแท้', 'Buy genuine')}</p>
+        <p class="ch">{t(<>สั่งกับตัวแทน<br />ที่ถูกต้อง</>, <>Order from an<br />authorized dealer</>)}</p>
+        <p class="dl"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5 10 17 19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{store.legalName}<br />{t('รหัสตัวแทน', 'Dealer ID')} {store.dealerId}</span></p>
+        <a class="buy" href="#order">{t('เลือกชุดและสั่งซื้อ', 'Choose a set and order')} <span aria-hidden="true">→</span></a>
+        <a class="ln" href={brand.line.url} rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5 1.1-.5 5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>{t('ไม่แน่ใจ ส่งรูปให้เราช่วยดูทาง LINE', 'Not sure? Send us a photo on LINE')}</a>
       </div>
     </div>
   </div>
 
-  <dialog class="zoom" aria-label="ซูมดูรายละเอียด" data-src={JSON.stringify(genuineSteps.map((s) => ({ src: s.fda ? '/images/design/unbox/box-back-zoom' : `/images/design/genuine/${s.img}@3x`, t: `${s.title} ${s.em}${s.after ? ` ${s.after}` : ''}`, d: s.sub, fda: !!s.fda, ring: s.fda ? [3.5, 91.5, 28, 7.5] : s.ring, sides: s.sides })))}>
+  <dialog class="zoom" aria-label={t('ซูมดูรายละเอียด', 'Zoom in')} data-src={JSON.stringify(genuineSteps.map((s) => ({ src: s.fda ? '/images/design/unbox/box-back-zoom' : `/images/design/genuine/${s.img}@3x`, t: `${s.title} ${s.em}${s.after ? ` ${s.after}` : ''}`, d: s.sub, fda: !!s.fda, ring: s.fda ? [3.5, 91.5, 28, 7.5] : s.ring, sides: s.sides })))}>
     <div class="zbar">
       <div class="zh"><b class="zt"></b><small class="zd"></small></div>
-      <span class="znav"><button type="button" data-znav="-1" aria-label="จุดก่อนหน้า"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="zc" aria-live="polite"></span><button type="button" data-znav="1" aria-label="จุดถัดไป"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
-      <button type="button" class="x" data-zclose aria-label="ปิด">✕</button>
+      <span class="znav"><button type="button" data-znav="-1" aria-label={t('จุดก่อนหน้า', 'Previous check')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="zc" aria-live="polite"></span><button type="button" data-znav="1" aria-label={t('จุดถัดไป', 'Next check')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+      <button type="button" class="x" data-zclose aria-label={t('ปิด', 'Close')}>✕</button>
     </div>
     <div class="zstage">
-      <button type="button" class="zarr zp" data-znav="-1" aria-label="จุดก่อนหน้า"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button type="button" class="zarr zn" data-znav="1" aria-label="จุดถัดไป"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="zarr zp" data-znav="-1" aria-label={t('จุดก่อนหน้า', 'Previous check')}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="zarr zn" data-znav="1" aria-label={t('จุดถัดไป', 'Next check')}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="zv"><div class="zin"><picture><source type="image/avif" /><img alt="" draggable="false" /></picture><i class="zring"></i><i class="zspot" hidden></i></div></div>
     </div>
     <div class="zctl">
-      <span class="zside"><button type="button" data-zside="0">✕ ของปลอม</button><button type="button" data-zside="1">✓ ของแท้</button></span>
-      <span class="zpm"><button type="button" data-zstep="-1" aria-label="ซูมออก">−</button><button type="button" data-zfit aria-label="ดูทั้งภาพ">ดูทั้งภาพ</button><button type="button" data-zstep="1" aria-label="ซูมเข้า">+</button></span>
-      <small><span class="h-sw">ปัดซ้าย-ขวาเพื่อดูจุดถัดไป · </span>ถ่างนิ้วหรือแตะสองครั้งเพื่อซูม · ลากเพื่อเลื่อนดู</small>
+      <span class="zside"><button type="button" data-zside="0">✕ {t('ของปลอม', 'Fake')}</button><button type="button" data-zside="1">✓ {t('ของแท้', 'Genuine')}</button></span>
+      <span class="zpm"><button type="button" data-zstep="-1" aria-label={t('ซูมออก', 'Zoom out')}>−</button><button type="button" data-zfit aria-label={t('ดูทั้งภาพ', 'Fit to screen')}>{t('ดูทั้งภาพ', 'Fit')}</button><button type="button" data-zstep="1" aria-label={t('ซูมเข้า', 'Zoom in')}>+</button></span>
+      <small><span class="h-sw">{t('ปัดซ้าย-ขวาเพื่อดูจุดถัดไป · ', 'Swipe left or right for the next check · ')}</span>{t('ถ่างนิ้วหรือแตะสองครั้งเพื่อซูม · ลากเพื่อเลื่อนดู', 'Pinch or double-tap to zoom · drag to move around')}</small>
     </div>
   </dialog>
 
   <dialog class="sheet" aria-labelledby="fda-h">
     <div class="sh-in">
-      <button type="button" class="x" data-close aria-label="ปิด">✕</button>
-      <p class="sh-ok"><i>✓</i> พบในฐานข้อมูล อย. · {fdaRecord.statusShort}</p>
-      <h3 id="fda-h">ผลตรวจเลข อย. {fdaRecord.number}</h3>
+      <button type="button" class="x" data-close aria-label={t('ปิด', 'Close')}>✕</button>
+      <p class="sh-ok"><i>✓</i> {t('พบในฐานข้อมูล อย.', 'Found in the Thai FDA database')} · {fdaRecord.statusShort}</p>
+      <h3 id="fda-h">{t('ผลตรวจเลข อย.', 'Thai FDA check for')} {fdaRecord.number}</h3>
       <dl>
-        <dt>สถานะ</dt><dd>{fdaRecord.status}</dd>
-        <dt>ชื่อผลิตภัณฑ์</dt><dd>{fdaRecord.nameTh}<small>{fdaRecord.nameEn}</small></dd>
-        <dt>ประเภท</dt><dd>{fdaRecord.type}</dd>
-        <dt>ผู้รับอนุญาต</dt><dd>{fdaRecord.licensee}</dd>
+        <dt>{t('สถานะ', 'Status')}</dt><dd>{fdaRecord.status}</dd>
+        <dt>{t('ชื่อผลิตภัณฑ์', 'Product name')}</dt><dd>{fdaRecord.nameTh}<small>{fdaRecord.nameEn}</small></dd>
+        <dt>{t('ประเภท', 'Type')}</dt><dd>{fdaRecord.type}</dd>
+        <dt>{t('ผู้รับอนุญาต', 'License holder')}</dt><dd>{fdaRecord.licensee}</dd>
       </dl>
       <figure>
-        <Pic dir="design/fda" name="oryor-result" w={733} h={460} sizes="(max-width: 719px) 92vw, 560px" alt={`หน้าจอผลค้นเลข ${fdaRecord.number} บนเว็บ อย. วันที่ ${fdaRecord.checkedAt}`} />
-        <figcaption>หน้าจอผลค้นจากเว็บ อย. เมื่อ {fdaRecord.checkedAt} · ที่มา {fdaRecord.source}</figcaption>
+        <Pic dir="design/fda" name="oryor-result" w={733} h={460} sizes="(max-width: 719px) 92vw, 560px" alt={t(`หน้าจอผลค้นเลข ${fdaRecord.number} บนเว็บ อย. วันที่ ${fdaRecord.checkedAt}`, `Screenshot of the search result for ${fdaRecord.number} on the Thai FDA website, ${fdaRecord.checkedAt}`)} />
+        <figcaption>{t('หน้าจอผลค้นจากเว็บ อย. เมื่อ', 'Thai FDA search result, captured')} {fdaRecord.checkedAt} · {t('ที่มา', 'Source:')} {fdaRecord.source}</figcaption>
       </figure>
       <div class="sh-acts">
-        <button type="button" class="copy" data-copy={product.fdaNumber}>คัดลอกเลข</button>
-        <a href={checkUrl} target="_blank" rel="noopener">ตรวจซ้ำที่เว็บ อย. ↗</a>
+        <button type="button" class="copy" data-copy={product.fdaNumber}>{t('คัดลอกเลข', 'Copy number')}</button>
+        <a href={checkUrl} target="_blank" rel="noopener">{t('ตรวจซ้ำที่เว็บ อย. ↗', 'Check again on the Thai FDA website ↗')}</a>
       </div>
-      <p class="sh-note">ลิงก์ตรวจซ้ำเปิดในแท็บใหม่ หน้านี้ยังเปิดอยู่</p>
+      <p class="sh-note">{t('ลิงก์ตรวจซ้ำเปิดในแท็บใหม่ หน้านี้ยังเปิดอยู่', 'The link opens in a new tab. This page stays open.')}</p>
     </div>
   </dialog>
 </section>
 
 <script>
   import { reduceMotion, syncHeaderVar, headerH } from '@/lib/motion';
+  import { tx } from '@/i18n/client';
   const sec = document.querySelector<HTMLElement>('[data-real]');
   if (sec) {
     // ปุ่มคัดลอกเลข อย.
@@ -141,7 +147,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       const b = (ev.target as Element).closest<HTMLButtonElement>('[data-copy]');
       if (!b) return;
       const t = b.textContent;
-      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'คัดลอกแล้ว ✓'; } catch { b.textContent = b.dataset.copy!; }
+      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = tx('คัดลอกแล้ว ✓', 'Copied ✓'); } catch { b.textContent = b.dataset.copy!; }
       setTimeout(() => (b.textContent = t), 1800);
     });
     // หน้าต่างซูมรูป: แตะการ์ดเพื่อเปิด · ถ่างนิ้ว / แตะสองครั้ง / ปุ่ม +− · เลื่อนดูด้วยการลาก (scroll ของเบราว์เซอร์เอง ลื่นบนมือถือ)

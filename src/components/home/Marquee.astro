@@ -1,6 +1,8 @@
 ---
 // แถบตัวหนังสือวิ่งสีทอง จากทีมดีไซน์ · ข้อความแก้ที่ src/data/design.ts (marquee)
-import { marquee } from '@/data/design';
+import { designFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { marquee } = designFor(useLang(Astro).lang);
 const line = marquee.map((w) => `${w} ✦ `).join('').repeat(4);
 ---
 <div class="marq" aria-hidden="true"><div>{line}{line}</div></div>

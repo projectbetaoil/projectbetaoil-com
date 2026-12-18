@@ -5,20 +5,25 @@
 // ต่างจากต้นแบบ: ความคืบหน้าการเลื่อนมาจาก GSAP ScrollTrigger (scrub) · วาดเฉพาะตอนฉากอยู่บนจอ (ต้นแบบวาดตลอดเวลา กินแบต)
 //   รูปเป็น AVIF/WebP ขนาดพอดีจอ · ไม่มี JS / ตั้งลดการเคลื่อนไหว = ภาพนิ่ง (กล่อง + น้ำมัน 3 ชนิด)
 // ปรับจังหวะ: ตัวเลขใน seg(a, b) ของฟังก์ชัน draw() คือช่วงของการเลื่อน (0 = เริ่มฉาก, 1 = น้ำมันออกครบ, 1.2 = จบฉาก)
-import { unboxHeads, unboxOils, designImg } from '@/data/design';
+import { designImg } from '@/data/design';
+import { designFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
 import { unboxAnimScript } from '@/lib/inline-scripts.mjs';
 interface Props { orderHref?: string }
 const { orderHref = '#order' } = Astro.props;
+const { lang, t } = useLang(Astro);
+const { unboxHeads, unboxOils } = designFor(lang);
+const mg = t('มก.', 'mg');
 const u = (n: string) => designImg('unbox', n);
 const o = (n: string) => designImg('oils', n);
 // รูปในฉาก: ใส่ src/srcset จริงใน HTML + loading="lazy" ให้เบราว์เซอร์โหลดเองเมื่อใกล้จอ (เดิมรอ JS สลับ data-srcset ตอนผู้ใช้เลื่อน
 // ทำให้ iPhone บางครั้งไม่โหลด และเม็ดลอยใช้ src="data:," ซึ่ง Safari แสดงเป็นไอคอนรูปเสีย) · JS แค่ปรับ sizes ให้พอดีขนาดที่วาดจริง
 const pic = (b: string, w: number, h: number, alt = '') => ({ b, w, h, alt });
 const imgs = {
-  blister: pic(u('blister-y'), 380, 606, 'แผง BETA OIL'), hole: pic(u('blister-empty'), 380, 606),
-  splash: pic(u('oil-splash'), 560, 532, 'น้ำมันพุ่งออกจากเม็ด'),
+  blister: pic(u('blister-y'), 380, 606, t('แผง BETA OIL', 'BETA OIL blister')), hole: pic(u('blister-empty'), 380, 606),
+  splash: pic(u('oil-splash'), 560, 532, t('น้ำมันพุ่งออกจากเม็ด', 'Oil bursting out of a softgel')),
   halfL: pic(u('gel-half-left'), 190, 265), halfR: pic(u('gel-half-right'), 190, 268),
-  cap: pic(u('gel'), 380, 238, 'เม็ดซอฟเจล'), cap2: pic(u('gel'), 380, 238),
+  cap: pic(u('gel'), 380, 238, t('เม็ดซอฟเจล', 'Softgel')), cap2: pic(u('gel'), 380, 238),
 };
 // sizes เริ่มต้น (JS ปรับให้พอดีขนาดที่วาดจริงทีหลัง) · รูปโหลดเองแบบ lazy ของเบราว์เซอร์ ไม่ต้องรอ JS
 const SZ = '(max-width: 719px) 60vw, 380px';
@@ -29,7 +34,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 <link rel="preload" as="image" href="/images/design/box3d/front-1654.webp" type="image/webp" media="(min-width: 720px)" fetchpriority="high" />
 <link rel="preload" as="image" href="/images/design/box3d/front-n.webp" type="image/webp" />
 <link rel="preload" as="image" href="/images/design/box3d/front-r.webp" type="image/webp" />
-<section class="ubx" data-ubx aria-label="แกะดูข้างในกล่อง BETA OIL" >
+<section class="ubx" data-ubx aria-label={t('แกะดูข้างในกล่อง BETA OIL', 'Look inside the BETA OIL box')} >
   {/* ใส่ .anim ทันทีที่ HTML ส่วนนี้มาถึง (ไม่ต้องรอสคริปต์หลักหรือ HTML ทั้งหน้า) ภาพแรกเป็นฉากกล่องเลย ไม่โผล่ภาพนิ่งก่อน */}
   <script is:inline set:html={unboxAnimScript} />
   <div class="stage">
@@ -39,7 +44,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     <div class="scene poster-on">
       {/* ภาพกล่อง 3D ท่าแรก (เรนเดอร์จากโมเดล 3D เดียวกัน) ขึ้นทันทีตอนเปิดหน้า ระหว่างรอตัว 3D จริงโหลด แล้วสลับแบบภาพตรงกันพอดี */}
       <picture class="poster" aria-hidden="true"><source type="image/avif" srcset="/images/design/box3d/poster-sm.avif 720w, /images/design/box3d/poster.avif 1040w" sizes="(max-width: 719px) 102vw, 624px" /><img src="/images/design/box3d/poster.webp" srcset="/images/design/box3d/poster-sm.webp 720w, /images/design/box3d/poster.webp 1040w" sizes="(max-width: 719px) 102vw, 624px" width="1040" height="800" alt="" fetchpriority="high" /></picture>
-      <div class="box" role="img" aria-label="กล่อง BETA OIL"></div>
+      <div class="box" role="img" aria-label={t('กล่อง BETA OIL', 'BETA OIL box')}></div>
     </div>
     <div class="o" id="ubx-blister">
       <picture><source type="image/avif" srcset={L(imgs.blister).avif} sizes={SZ} /><img src={`${imgs.blister.b}.webp`} srcset={L(imgs.blister).webp} sizes={SZ} loading="lazy" alt={imgs.blister.alt} width={imgs.blister.w} height={imgs.blister.h} decoding="async" /></picture>
@@ -51,19 +56,19 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     <div class="o half"><picture><source type="image/avif" srcset={L(imgs.halfL).avif} sizes={SZ} /><img src={`${imgs.halfL.b}.webp`} srcset={L(imgs.halfL).webp} sizes={SZ} loading="lazy" alt={imgs.halfL.alt} width={imgs.halfL.w} height={imgs.halfL.h} decoding="async" /></picture></div>
     <div class="o half"><picture><source type="image/avif" srcset={L(imgs.halfR).avif} sizes={SZ} /><img src={`${imgs.halfR.b}.webp`} srcset={L(imgs.halfR).webp} sizes={SZ} loading="lazy" alt={imgs.halfR.alt} width={imgs.halfR.w} height={imgs.halfR.h} decoding="async" /></picture></div>
     <div class="o" id="ubx-cap"><picture><source type="image/avif" srcset={L(imgs.cap).avif} sizes={SZ} /><img src={`${imgs.cap.b}.webp`} srcset={L(imgs.cap).webp} sizes={SZ} loading="lazy" alt={imgs.cap.alt} width={imgs.cap.w} height={imgs.cap.h} decoding="async" /></picture></div>
-    {unboxOils.map((x) => <div class="tag"><b>{x.name}</b><span>{x.mg} มก.</span></div>)}
+    {unboxOils.map((x) => <div class="tag"><b>{x.name}</b><span>{x.mg} {mg}</span></div>)}
     <div class="o" id="ubx-cap2"><picture><source type="image/avif" srcset={L(imgs.cap2).avif} sizes={SZ} /><img src={`${imgs.cap2.b}.webp`} srcset={L(imgs.cap2).webp} sizes={SZ} loading="lazy" alt={imgs.cap2.alt} width={imgs.cap2.w} height={imgs.cap2.h} decoding="async" /></picture></div>
     <div class="grab" aria-hidden="true"></div>
-    <div class="spin" aria-hidden="true">⟲ ลากเพื่อหมุนกล่อง</div>
-    <a class="cta" href={orderHref}>สั่งซื้อ BETA OIL</a>
-    <div class="hint" aria-hidden="true">เลื่อนลง ↓</div>
+    <div class="spin" aria-hidden="true">⟲ {t('ลากเพื่อหมุนกล่อง', 'Drag to turn the box')}</div>
+    <a class="cta" href={orderHref}>{t('สั่งซื้อ BETA OIL', 'Order BETA OIL')}</a>
+    <div class="hint" aria-hidden="true">{t('เลื่อนลง ↓', 'Scroll down ↓')}</div>
 
     {/* ภาพนิ่ง (ไม่มี JS / ลดการเคลื่อนไหว) */}
     <div class="still">
-      <h2><b>BETA OIL</b><span>1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก</span></h2>
-      <picture><source type="image/avif" srcset={`${u('box-front')}.avif 480w, ${u('box-front@3x')}.avif 720w`} sizes="(max-width: 719px) 80vw, 480px" /><img src={`${u('box-front')}.webp`} srcset={`${u('box-front')}.webp 480w, ${u('box-front@3x')}.webp 720w`} sizes="(max-width: 719px) 80vw, 480px" width="480" height="343" alt="กล่อง BETA OIL" loading="lazy" decoding="async" /></picture>
-      <ul>{unboxOils.map((x) => <li><b>{x.name}</b><span>{x.mg} มก.</span></li>)}</ul>
-      <a class="order" href={orderHref}>สั่งซื้อ BETA OIL</a>
+      <h2><b>BETA OIL</b><span>{t('1 กล่อง 10 แคปซูล · 3 น้ำมันหลัก', '1 box, 10 capsules · 3 main oils')}</span></h2>
+      <picture><source type="image/avif" srcset={`${u('box-front')}.avif 480w, ${u('box-front@3x')}.avif 720w`} sizes="(max-width: 719px) 80vw, 480px" /><img src={`${u('box-front')}.webp`} srcset={`${u('box-front')}.webp 480w, ${u('box-front@3x')}.webp 720w`} sizes="(max-width: 719px) 80vw, 480px" width="480" height="343" alt={t('กล่อง BETA OIL', 'BETA OIL box')} loading="lazy" decoding="async" /></picture>
+      <ul>{unboxOils.map((x) => <li><b>{x.name}</b><span>{x.mg} {mg}</span></li>)}</ul>
+      <a class="order" href={orderHref}>{t('สั่งซื้อ BETA OIL', 'Order BETA OIL')}</a>
     </div>
   </div>
 </section>

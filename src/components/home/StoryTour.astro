@@ -8,7 +8,11 @@
 // ไม่มี JS / ลดการเคลื่อนไหว = 4 บทเรียงลงมาเป็นภาพนิ่ง
 import Pic from '@/components/ui/Pic.astro';
 import Laurel from './Laurel.astro';
-import { tour, awards } from '@/data/design';
+import { designFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { tour, awards } = designFor(lang);
+const mg = t(' มก.', ' mg');
 const { peptide, research, oils, who } = tour;
 const chapters = [peptide, research, oils, who];
 // คำในเครื่องหมายคำพูดท้ายย่อหน้า (“เปปไทด์”) ไม่ให้ถูกตัดครึ่งบรรทัด
@@ -17,7 +21,7 @@ const pText = peptide.text.split('“');
 const oilColors = ['#d9780f', '#5f7d24', '#6b2c4f'];
 let acc = 0;
 const oilItems = oils.list.map((l, i) => {
-  const m = l.match(/^(.*?)\s*(\d+)\s*มก\.?$/);
+  const m = l.match(/^(.*?)\s*(\d+)\s*(?:มก\.?|mg)$/);
   const mg = m ? Number(m[2]) : 0, start = acc; acc += mg;
   return { name: m ? m[1] : l, mg, start, i, c: oilColors[i % 3] };
 });
@@ -41,18 +45,18 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   return `left:${(40 + r(i, 1.7) * 56).toFixed(1)}%;width:${z.toFixed(1)}px;height:${z.toFixed(1)}px;--t:${(6 + r(i, 5.3) * 6).toFixed(2)}s;--d:${(-r(i, 7.9) * 12).toFixed(2)}s;--x:${((r(i, 9.1) - 0.5) * 120).toFixed(0)}px`;
 });
 ---
-<section class="tour" data-tour aria-label="ที่มาของ BETA OIL">
+<section class="tour" data-tour aria-label={t('ที่มาของ BETA OIL', 'The story of BETA OIL')}>
   <div class="pin" style={`background:${peptide.bg}`}>
     <div class="ch field" data-bg={peptide.bg}>
       <div class="paddy"></div>
       <div class="glow" aria-hidden="true"></div>
       <div class="rise" aria-hidden="true">{sparks.map((s) => <i style={s}></i>)}</div>
-      <div class="obj"><div class="halo" aria-hidden="true"></div><div class="bob"><Pic dir="design/story" name="black-rice" w={440} h={436} sizes="(max-width: 800px) 88vw, 44vw" alt="สารสกัดจากข้าวสีนิล" /></div></div>
+      <div class="obj"><div class="halo" aria-hidden="true"></div><div class="bob"><Pic dir="design/story" name="black-rice" w={440} h={436} sizes="(max-width: 800px) 88vw, 44vw" alt={t('สารสกัดจากข้าวสีนิล', 'Riceberry rice extract')} /></div></div>
       <div class="txt">
         <small class="rv">{peptide.kicker}</small>
         <h2><span class="ln"><span class="rv">{peptide.title}</span></span><span class="ln"><i class="rv">{peptide.em}</i></span></h2>
         <p class="rv">{pText[0]}{pText[1] && <span class="nw">“{pText[1]}</span>}</p>
-        <ol class="flow rv" aria-label="ขั้นตอนจากข้าวสู่เปปไทด์"><li>ข้าวสีนิล</li><li>รำข้าว</li><li>เปปไทด์</li></ol>
+        <ol class="flow rv" aria-label={t('ขั้นตอนจากข้าวสู่เปปไทด์', 'From rice to peptides')}><li>{t('ข้าวสีนิล', 'Riceberry rice')}</li><li>{t('รำข้าว', 'Rice bran')}</li><li>{t('เปปไทด์', 'Peptides')}</li></ol>
       </div>
     </div>
     <div class="ch res" data-bg={research.bg}>
@@ -78,15 +82,15 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
           <circle class="track" cx="50" cy="50" r="46" />
           {oilItems.map((o) => <circle class="seg" cx="50" cy="50" r="46" pathLength={oils.total} style={`--len:${o.mg - 5};--off:${-o.start};--c:${o.c};--dl:${o.i * 0.18 + 0.15}s`} />)}
         </svg>
-        {oilLabels.map((o) => <span class="tag" style={`left:${o.x}%;top:${o.y}%;--c:${o.c};--dl:${o.i * 0.18 + 0.7}s`} aria-hidden="true">{o.mg}<small> มก.</small></span>)}
+        {oilLabels.map((o) => <span class="tag" style={`left:${o.x}%;top:${o.y}%;--c:${o.c};--dl:${o.i * 0.18 + 0.7}s`} aria-hidden="true">{o.mg}<small>{mg}</small></span>)}
         <div class="pool" aria-hidden="true"></div>
-        <div class="bob"><img class="spinc" src="/images/design/unbox/gel@3x.webp" alt="เม็ดซอฟเจล" width="570" height="357" loading="lazy" decoding="async" /></div>
+        <div class="bob"><img class="spinc" src="/images/design/unbox/gel@3x.webp" alt={t('เม็ดซอฟเจล', 'Softgel')} width="570" height="357" loading="lazy" decoding="async" /></div>
       </div>
       <div class="txt">
         <small class="rv">{oils.kicker}</small>
         <h2><span class="ln"><span class="rv">{oils.title}</span></span> <span class="ln"><i class="rv">{oils.em}</i></span></h2>
-        <ul class="legend rv">{oilItems.map((o) => <li style={`--c:${o.c};--w:${(o.mg / oils.total).toFixed(3)};--dl:${o.i * 0.12 + 0.45}s`}><i></i><span>{o.name}</span><b>{o.mg}<small> มก.</small></b><em aria-hidden="true"></em></li>)}</ul>
-        <div class="total rv"><span>รวมในเม็ดเดียว</span><b><span class="num">{oils.total}</span><small> มก.</small></b></div>
+        <ul class="legend rv">{oilItems.map((o) => <li style={`--c:${o.c};--w:${(o.mg / oils.total).toFixed(3)};--dl:${o.i * 0.12 + 0.45}s`}><i></i><span>{o.name}</span><b>{o.mg}<small>{mg}</small></b><em aria-hidden="true"></em></li>)}</ul>
+        <div class="total rv"><span>{t('รวมในเม็ดเดียว', 'Total in one softgel')}</span><b><span class="num">{oils.total}</span><small>{mg}</small></b></div>
         <p class="rv">{oils.text}</p>
       </div>
     </div>
@@ -94,7 +98,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
       <div class="obj">
         <div class="halo" aria-hidden="true"></div>
         <div class="pool" aria-hidden="true"></div>
-        <div class="bob"><Pic dir="design/unbox" name="box-front" w={480} h={343} sizes="(max-width: 800px) 60vw, 44vw" alt="กล่อง BETA OIL" /></div>
+        <div class="bob"><Pic dir="design/unbox" name="box-front" w={480} h={343} sizes="(max-width: 800px) 60vw, 44vw" alt={t('กล่อง BETA OIL', 'BETA OIL box')} /></div>
       </div>
       <div class="txt">
         <small class="rv">{who.kicker}</small>

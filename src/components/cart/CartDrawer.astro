@@ -6,35 +6,37 @@ import Icon from '@/components/ui/Icon.astro';
 import PromoField from '@/components/cart/PromoField.astro';
 import { catalog } from '@/data/catalog';
 import { product } from '@/data/site';
-const extras = catalog.flatMap((p) => p.variants.filter((v) => v.price != null).map((v) => ({ ...v, name: p.name })));
-const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
+import { useLang } from '@/i18n';
+const { t, en, locale } = useLang(Astro);
+const extras = catalog.flatMap((p) => p.variants.filter((v) => v.price != null).map((v) => ({ ...v, label: en ? v.labelEn : v.label, name: p.name })));
+const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
 ---
 <dialog class="cd" data-cart-drawer aria-labelledby="cd-h">
   <div class="cd-panel" data-cd-panel>
     <div class="cd-grab" data-cd-drag aria-hidden="true"><span></span></div>
     <header class="cd-head" data-cd-drag>
-      <h2 id="cd-h">ตะกร้าสินค้า <span class="cd-n" data-cd-n></span></h2>
-      <button type="button" class="cd-x" data-cd-close aria-label="ปิดตะกร้า"><Icon name="x" size={22} /></button>
+      <h2 id="cd-h">{t('ตะกร้าสินค้า', 'Your cart')} <span class="cd-n" data-cd-n></span></h2>
+      <button type="button" class="cd-x" data-cd-close aria-label={t('ปิดตะกร้า', 'Close cart')}><Icon name="x" size={22} /></button>
     </header>
 
     <div class="cd-body">
       <div class="cd-empty" data-cd-empty hidden>
         <div class="cd-empty-ic" aria-hidden="true"><Icon name="shopping-bag" size={40} stroke={1.6} /></div>
-        <p class="cd-empty-h">ตะกร้ายังว่างอยู่</p>
-        <p class="cd-empty-p">เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย</p>
-        <a class="btn buy" href="/#order" data-cd-shop>เลือกชุดสินค้า</a>
+        <p class="cd-empty-h">{t('ตะกร้ายังว่างอยู่', 'Your cart is empty')}</p>
+        <p class="cd-empty-p">{t('เลือกชุดที่เหมาะกับคุณ แล้วกดปุ่มตะกร้าได้เลย', 'Choose a set that suits you, then tap the cart button.')}</p>
+        <a class="btn buy" href="/#order" data-cd-shop>{t('เลือกชุดสินค้า', 'Choose a set')}</a>
       </div>
       <ul class="cl-list" data-cd-lines></ul>
 
       <section class="cd-extra" data-cd-extra aria-labelledby="cd-x-h" hidden>
-        <h3 id="cd-x-h">เพิ่มชุดอื่น</h3>
+        <h3 id="cd-x-h">{t('เพิ่มชุดอื่น', 'Add another set')}</h3>
         <ul>
           {extras.map((v) => (
             <li data-sku={v.sku}>
               <img src={`/images/d/${v.image}.webp`} alt="" width="56" height="56" loading="lazy" decoding="async" />
               <span class="x-name">{v.label}</span>
               <span class="x-price">{baht(v.price!)}</span>
-              <button type="button" class="x-add" data-cd-add={v.sku} aria-label={`ใส่ตะกร้า ${v.name} ${v.label}`}><Icon name="plus" size={18} stroke={2.2} /></button>
+              <button type="button" class="x-add" data-cd-add={v.sku} aria-label={t(`ใส่ตะกร้า ${v.name} ${v.label}`, `Add ${v.name} ${v.label} to cart`)}><Icon name="plus" size={18} stroke={2.2} /></button>
             </li>
           ))}
         </ul>
@@ -44,14 +46,14 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     <footer class="cd-foot" data-cd-foot hidden>
       <PromoField compact />
       <dl class="sum">
-        <div><dt>ยอดสินค้า</dt><dd data-sum-sub></dd></div>
-        <div class="disc" data-sum-disc hidden><dt>ส่วนลด <small data-sum-dcode></small></dt><dd data-sum-damt></dd></div>
-        <div><dt>ค่าจัดส่ง</dt><dd data-sum-ship></dd></div>
-        <div class="tot"><dt>ยอดรวม</dt><dd data-sum-total></dd></div>
+        <div><dt>{t('ยอดสินค้า', 'Subtotal')}</dt><dd data-sum-sub></dd></div>
+        <div class="disc" data-sum-disc hidden><dt>{t('ส่วนลด', 'Discount')} <small data-sum-dcode></small></dt><dd data-sum-damt></dd></div>
+        <div><dt>{t('ค่าจัดส่ง', 'Shipping')}</dt><dd data-sum-ship></dd></div>
+        <div class="tot"><dt>{t('ยอดรวม', 'Total')}</dt><dd data-sum-total></dd></div>
       </dl>
-      <a class="btn buy cd-go" href="/checkout/">ไปชำระเงิน<Icon name="arrow-right" size={20} stroke={2.2} /></a>
-      <button type="button" class="cd-more" data-cd-close>เลือกซื้อต่อ</button>
-      <p class="cd-trust"><Icon name="shield-check" size={16} />สินค้าแท้จากตัวแทนจำหน่าย · เลข อย. {product.fdaNumber}</p>
+      <a class="btn buy cd-go" href="/checkout/">{t('ไปชำระเงิน', 'Checkout')}<Icon name="arrow-right" size={20} stroke={2.2} /></a>
+      <button type="button" class="cd-more" data-cd-close>{t('เลือกซื้อต่อ', 'Keep shopping')}</button>
+      <p class="cd-trust"><Icon name="shield-check" size={16} />{t('สินค้าแท้จากตัวแทนจำหน่าย · เลข อย.', 'Genuine product from an authorized dealer · Thai FDA no.')} {product.fdaNumber}</p>
     </footer>
   </div>
   <div class="cd-toast" data-cd-toast role="status" aria-live="polite"></div>
@@ -61,6 +63,7 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
   import { rows, count, add, onChange, baht } from '@/lib/cart';
   import { totals, get as promo, onPromoChange, restore as restorePromo } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
+  import { tx } from '@/i18n/client';
 
   const dlg = document.querySelector<HTMLDialogElement>('[data-cart-drawer]')!;
   const panel = dlg.querySelector<HTMLElement>('[data-cd-panel]')!;
@@ -75,7 +78,7 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     clearTimeout(tt);
     toastEl.replaceChildren(Object.assign(document.createElement('span'), { textContent: msg }));
     if (undo) {
-      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'เลิกทำ' });
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: tx('เลิกทำ', 'Undo') });
       b.addEventListener('click', () => { undo(); toastEl.classList.remove('on'); });
       toastEl.append(b);
     }
@@ -94,11 +97,11 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     let shown = 0;
     extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; });
     extra.hidden = r.length === 0 || shown === 0;
-    $('[data-sum-sub]').textContent = sub == null ? 'รอราคา' : baht(sub);
-    $('[data-sum-ship]').textContent = ship == null ? 'ร้านแจ้งยืนยัน' : ship === 0 ? 'ส่งฟรี' : baht(ship);
-    $('[data-sum-total]').textContent = total == null ? 'รอราคา' : baht(total);
+    $('[data-sum-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
+    $('[data-sum-ship]').textContent = ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship);
+    $('[data-sum-total]').textContent = total == null ? tx('รอราคา', 'Price pending') : baht(total);
     $('[data-sum-disc]').hidden = pr.status !== 'applied';
-    if (pr.status === 'applied') { $('[data-sum-dcode]').textContent = pr.code; $('[data-sum-damt]').textContent = discount ? `−${baht(discount)}` : 'ส่งฟรี'; }
+    if (pr.status === 'applied') { $('[data-sum-dcode]').textContent = pr.code; $('[data-sum-damt]').textContent = discount ? `−${baht(discount)}` : tx('ส่งฟรี', 'Free shipping'); }
     // ป้ายจำนวนบนปุ่มตะกร้า (หัวเว็บ) และแถบปุ่มล่างจอ
     document.querySelectorAll<HTMLElement>('[data-cart-count]').forEach((b) => {
       b.textContent = n > 99 ? '99+' : String(n); b.hidden = n === 0;
@@ -106,7 +109,7 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     });
     document.querySelectorAll<HTMLAnchorElement>('[data-buybar-buy]').forEach((a) => {
       if (n) a.dataset.cartOpen = ''; else delete a.dataset.cartOpen;
-      a.textContent = n ? `ดูตะกร้า (${n})` : 'ซื้อเลย';
+      a.textContent = n ? tx(`ดูตะกร้า (${n})`, `View cart (${n})`) : tx('ซื้อเลย', 'Buy now');
     });
     if (detail.added) {
       const li = ul.querySelector<HTMLElement>(`li[data-sku="${CSS.escape(String(detail.added))}"]`);
@@ -147,8 +150,8 @@ const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
     const t = e.target as Element;
     if (t === dlg || t.closest('[data-cd-close]')) close(); // แตะพื้นหลังมืดเพื่อปิด
     const addBtn = t.closest<HTMLElement>('[data-cd-add]');
-    if (addBtn) { add(addBtn.dataset.cdAdd!, 1); toast('เพิ่มลงตะกร้าแล้ว'); }
-    if (t.closest('[data-cd-shop]') && location.pathname === '/') close();
+    if (addBtn) { add(addBtn.dataset.cdAdd!, 1); toast(tx('เพิ่มลงตะกร้าแล้ว', 'Added to cart')); }
+    if (t.closest('[data-cd-shop]') && (location.pathname === '/' || location.pathname === '/en/')) close();
   });
 
   // ปุ่มตะกร้าบนหัวเว็บ + ปุ่ม "ดูตะกร้า" ล่างจอ

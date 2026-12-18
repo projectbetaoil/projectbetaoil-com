@@ -3,7 +3,12 @@
 // ใช้ง่าย: แตะรูปในวงล้อ หรือแตะปุ่มชื่อ 9 ปุ่ม → กรอบทองย้ายไปชิ้นนั้น ตรงกลางบอกปริมาณ (มก.) การ์ดบอกว่ามาจากอะไร
 // เบา: วงล้อนิ่ง ไม่หมุนรูป ไม่มีแอนิเมชันวนซ้ำ ขยับแค่กรอบทอง (หมุนทั้งชั้นด้วย GPU) และการ์ดจางเข้า
 // ไม่มี JS = วงล้อนิ่ง + การ์ดเรียงครบ 9 ใบ · ข้อความแก้ที่ src/data/design.ts (wheel)
-import { wheel, wheelColors, wheelGroups } from '@/data/design';
+import { wheelColors } from '@/data/design';
+import { designFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { wheel, wheelGroups } = designFor(lang);
+const mgU = t('มก.', 'mg');
 const C = 200, R = 194, r = 104, N = wheel.length, STEP = 360 / N, gap = 2.4, RC = 9;
 const rad = (d: number) => d * Math.PI / 180;
 const P = (a: number, rr: number) => `${(C + rr * Math.cos(a)).toFixed(2)} ${(C + rr * Math.sin(a)).toFixed(2)}`;
@@ -21,7 +26,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 ---
 <section class="nine" data-wheel aria-labelledby="nine-h">
   <div class="nwrap">
-    <div class="nh"><small>BETA OIL</small><h2 id="nine-h">ซอฟเจล 1 เม็ด รวม <i>9 สารสกัด</i></h2><p class="nhint" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg>แตะรูปในวงล้อ เพื่อดูทีละชนิด</p></div>
+    <div class="nh"><small>BETA OIL</small><h2 id="nine-h">{t(<>ซอฟเจล 1 เม็ด รวม <i>9 สารสกัด</i></>, <>One softgel, <i>9 ingredients</i></>)}</h2><p class="nhint" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg>{t('แตะรูปในวงล้อ เพื่อดูทีละชนิด', 'Tap the wheel to see each one')}</p></div>
     <div class="ngrid">
       <div class="nleft">
         <div class="nbox">
@@ -47,8 +52,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
           <span class="ntap" aria-hidden="true" style={`left:${(segs[1].cx / 4).toFixed(1)}%;top:${(segs[1].cy / 4).toFixed(1)}%`}><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg></span>
           <div class="ncore" aria-hidden="true">
             <img class="ngel" src="/images/design/unbox/gel.webp" srcset="/images/design/unbox/gel.webp 380w, /images/design/unbox/gel@3x.webp 570w" sizes="25vw" width="380" height="238" alt="" loading="lazy" decoding="async" />
-            <div class="nmgs">{segs.map((s) => <p data-i={s.i}><b>{s.mg}</b><span>มก.</span></p>)}</div>
-            <small>ใน 1 เม็ด</small>
+            <div class="nmgs">{segs.map((s) => <p data-i={s.i}><b>{s.mg}</b><span>{mgU}</span></p>)}</div>
+            <small>{t('ใน 1 เม็ด', 'per softgel')}</small>
           </div>
         </div>
       </div>
@@ -57,18 +62,18 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
           {segs.map((s) => (
             <article class="ncard" data-i={s.i} style={`--c:${s.color}`}>
               <div class="ntop"><span class="ntag">{s.tag}</span></div>
-              <h3>{s.name}<span class="nmg">{s.mg} มก.</span></h3>
+              <h3>{s.name}<span class="nmg">{s.mg} {mgU}</span></h3>
               <p>{s.note}</p>
-              {s.href && <a href={s.href}>รู้จัก{s.name}เพิ่มเติม<span aria-hidden="true"> →</span></a>}
+              {s.href && <a href={s.href}>{t(`รู้จัก${s.name}เพิ่มเติม`, `More about ${s.name.toLowerCase()}`)}<span aria-hidden="true"> →</span></a>}
             </article>
           ))}
         </div>
         <div class="nstep">
-          <button type="button" class="prev" aria-label="สารก่อนหน้า"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <button type="button" class="prev" aria-label={t('สารก่อนหน้า', 'Previous ingredient')}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
           <p><span class="nnum"><b class="ncount">01</b> / {pad2(N)}</span><span class="ndots" aria-hidden="true">{segs.map((s) => <i style={`--c:${s.color}`}></i>)}</span></p>
-          <button type="button" class="next" aria-label="สารถัดไป">ถัดไป<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+          <button type="button" class="next" aria-label={t('สารถัดไป', 'Next ingredient')}>{t('ถัดไป', 'Next')}<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
         </div>
-        <p class="nfoot">ปริมาณต่อ 1 แคปซูลตามฉลาก · <a href="/ingredients/">ดูส่วนประกอบทั้งหมด</a></p>
+        <p class="nfoot">{t('ปริมาณต่อ 1 แคปซูลตามฉลาก', 'Amount per capsule, as on the label')} · <a href="/ingredients/">{t('ดูส่วนประกอบทั้งหมด', 'See all ingredients')}</a></p>
       </div>
     </div>
   </div>

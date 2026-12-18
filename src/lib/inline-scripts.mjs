@@ -13,7 +13,7 @@ export const heroScrubScript = "(function(){var s=document.querySelector('[data-
 export const unboxAnimScript = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.currentScript.parentElement.classList.add('anim')";
 
 // โหลดหน้าถัดไปล่วงหน้า (speculation rules)
-export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account)/*' } }] }, eagerness: 'moderate' }] });
+export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account)/*' } }, { not: { href_matches: '/en/(cart|checkout|account)/*' } }] }, eagerness: 'moderate' }] });
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
 export const inlineScriptHashes = [vhScript, heroScrubScript, unboxAnimScript, speculationRules].map(sha);

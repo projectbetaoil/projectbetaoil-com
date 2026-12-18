@@ -7,9 +7,14 @@ import JsonLd from '@/components/seo/JsonLd.astro';
 import ChatSlot from '@/components/layout/ChatSlot.astro';
 import CartDrawer from '@/components/cart/CartDrawer.astro';
 // ฟอนต์ไทยตัวหลัก 2 ไฟล์ (ตัวเนื้อหา + หัวข้อ) โหลดล่วงหน้า ตัวอักษรจะไม่กระพริบ/กระโดด
-import bodyFont from '@fontsource/prompt/files/prompt-thai-400-normal.woff2?url';
-import headFont from '@fontsource/prompt/files/prompt-thai-700-normal.woff2?url';
-import { brand, store, nav, footerLinks, SITE_URL } from '@/data/site';
+import bodyFontTh from '@fontsource/prompt/files/prompt-thai-400-normal.woff2?url';
+import headFontTh from '@fontsource/prompt/files/prompt-thai-700-normal.woff2?url';
+// หน้าอังกฤษโหลดฟอนต์ตัวอักษรอังกฤษล่วงหน้าแทน
+import bodyFontEn from '@fontsource/prompt/files/prompt-latin-400-normal.woff2?url';
+import headFontEn from '@fontsource/prompt/files/prompt-latin-700-normal.woff2?url';
+import { SITE_URL } from '@/data/site';
+import { siteFor } from '@/i18n/data';
+import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
 import { vhScript, speculationRules } from '@/lib/inline-scripts.mjs';
 
 interface Props {
@@ -23,10 +28,19 @@ interface Props {
   bodyClass?: string;
 }
 const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, hideChat = false, bodyClass } = Astro.props;
+const { lang, t, u } = useLang(Astro);
+const { brand, store, nav, footerLinks } = siteFor(lang);
+const [bodyFont, headFont] = lang === 'en' ? [bodyFontEn, headFontEn] : [bodyFontTh, headFontTh];
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
-const fullTitle = Astro.url.pathname === '/' ? title : `${title} | ${brand.name}`;
-const ogImage = new URL(image, SITE_URL).href;
 const path = Astro.url.pathname;
+const fullTitle = stripLang(path) === '/' ? title : `${title} | ${brand.name}`;
+const ogImage = new URL(image, SITE_URL).href;
+// ภาษา: hreflang บอก Google ว่าหน้านี้มีอีกภาษาที่ URL ไหน (เฉพาะหน้าที่มีครบ 2 ภาษาและไม่ได้ noindex)
+const twin = hasTwin(path) && !/\/404\/?$/.test(path); // หน้า 404 ปุ่มภาษาไปหน้าแรก
+const alternates = twin && !noindex ? (['th', 'en'] as const).map((l) => ({ l, href: new URL(localize(path, l), SITE_URL).href })) : [];
+// ปุ่มสลับภาษา: หน้าที่ยังมีแค่ภาษาไทย (บทความ) ปุ่ม EN พาไปหน้าแรกภาษาอังกฤษ
+const other = lang === 'th' ? 'en' : 'th';
+const switchHref = twin ? localize(path, other) : localize('/', other);
 
 const orgLd = {
   '@context': 'https://schema.org',
@@ -38,10 +52,10 @@ const orgLd = {
   sameAs: brand.sameAs,
   // TODO: legalName, taxID, address, contactPoint เมื่อได้ข้อมูลบริษัทจริง
 };
-const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: store.name, url: `${SITE_URL}/`, inLanguage: 'th-TH', publisher: { '@id': `${SITE_URL}/#organization` } };
+const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: store.name, url: `${SITE_URL}/`, inLanguage: ['th-TH', 'en-US'], publisher: { '@id': `${SITE_URL}/#organization` } };
 ---
 <!doctype html>
-<html lang="th">
+<html lang={htmlLang[lang]}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -52,10 +66,13 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
+  {alternates.map((a) => <link rel="alternate" hreflang={a.l} href={a.href} />)}
+  {alternates.length > 0 && <link rel="alternate" hreflang="x-default" href={alternates[0].href} />}
   {noindex && <meta name="robots" content="noindex, follow" />}
   <meta property="og:type" content={type === 'product' ? 'product' : type} />
   <meta property="og:site_name" content={brand.name} />
-  <meta property="og:locale" content="th_TH" />
+  <meta property="og:locale" content={ogLocale[lang]} />
+  {alternates.length > 0 && <meta property="og:locale:alternate" content={ogLocale[other]} />}
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
@@ -74,12 +91,13 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
 <body id="top" class={bodyClass}>
   <header class="site">
     <div class="wrap top">
-      <a href="/" class="home"><img src={store.logo} alt={`${store.name} ตัวแทนจำหน่าย BetaOil`} width="132" height="34" /></a>
-      <a class="hbtn dealer" href="/about/">✓ <span>ตรวจ<span class="long">สอบ</span>ตัวแทน</span></a>
-      <a class="hbtn cart" href="/cart/" data-cart-open><Icon name="shopping-bag" size={18} />ตะกร้า<span class="hbadge" data-cart-count hidden></span></a>
+      <a href="/" class="home"><img src={store.logo} alt={t(`${store.name} ตัวแทนจำหน่าย BetaOil`, `${store.name}, BetaOil dealer`)} width="132" height="34" /></a>
+      <a class="hbtn dealer" href="/about/">✓ <span>{t(<>ตรวจ<span class="long">สอบ</span>ตัวแทน</>, <>Verify<span class="long"> dealer</span></>)}</span></a>
+      <a class="hbtn lang" href={switchHref} hreflang={other} lang={other} aria-label={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย')}><Icon name="languages" size={16} />{t('EN', 'ไทย')}</a>
+      <a class="hbtn cart" href="/cart/" data-cart-open><Icon name="shopping-bag" size={18} /><span class="lbl">{t('ตะกร้า', 'Cart')}</span><span class="hbadge" data-cart-count hidden></span></a>
     </div>
-    <nav aria-label="เมนูหลัก" class="wrap">
-      {nav.map((n) => <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
+    <nav aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
+      {nav.map((n) => <a href={n.href} aria-current={stripLang(path).startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
     </nav>
   </header>
   <main>
@@ -91,20 +109,20 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       <div class="fcols">
         <div>
           <p>{brand.company.address}</p>
-          <p>เลขประจำตัวผู้เสียภาษี {brand.company.taxId}</p>
+          <p>{t('เลขประจำตัวผู้เสียภาษี', 'Tax ID')} {brand.company.taxId}</p>
         </div>
         <div>
-          <p>โทร {brand.company.phone}<br />{brand.company.email}</p>
+          <p>{t('โทร', 'Tel.')} {brand.company.phone}<br />{brand.company.email}</p>
         </div>
-        <nav aria-label="ลิงก์ท้ายเว็บ" class="links">{footerLinks.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+        <nav aria-label={t('ลิงก์ท้ายเว็บ', 'Footer links')} class="links">{footerLinks.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
       </div>
-      <p class="small">{store.name} เป็น{store.role} BetaOil เป็นชื่อผลิตภัณฑ์ของเจ้าของแบรนด์ · © {new Date().getFullYear()} {store.name} · <a href="#top">กลับขึ้นด้านบน</a></p>
+      <p class="small">{t(<>{store.name} เป็น{store.role} BetaOil เป็นชื่อผลิตภัณฑ์ของเจ้าของแบรนด์</>, <>{store.name} is an {store.role}. BetaOil is a product name owned by the brand owner.</>)} · © {new Date().getFullYear()} {store.name} · <a class="lang-f" href={switchHref} hreflang={other} lang={other}>{t('English', 'ภาษาไทย')}</a> · <a href="#top">{t('กลับขึ้นด้านบน', 'Back to top')}</a></p>
     </div>
   </footer>
   {!hideBuyBar && (
     <div class="buybar">
-      <a class="btn line" href={brand.line.url} rel="noopener">ทัก LINE</a>
-      <a class="btn buy" href="/#order" data-buybar-buy>ซื้อเลย</a>
+      <a class="btn line" href={brand.line.url} rel="noopener">{t('ทัก LINE', 'Chat on LINE')}</a>
+      <a class="btn buy" href="/#order" data-buybar-buy>{t('ซื้อเลย', 'Buy now')}</a>
     </div>
   )}
   {!hideChat && <ChatSlot />}

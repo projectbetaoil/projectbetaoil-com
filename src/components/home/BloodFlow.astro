@@ -8,7 +8,10 @@
 // - ข้อความ: bloodInfo / bloodIntro ใน src/data/design.ts
 // ⚠ อย.: ฉากนี้ผูกสินค้ากับหลอดเลือด คงไว้ตามที่เจ้าของงานสั่ง ให้ทีมตรวจก่อนเปิดเว็บจริง
 import Pic from '@/components/ui/Pic.astro';
-import { flow, bloodInfo, bloodIntro, bloodGoalNote } from '@/data/design';
+import { designFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { flow, bloodInfo, bloodIntro, bloodGoalNote } = designFor(lang);
 
 // วงแหวนหัวฟอสโฟลิพิดรอบอนุภาคไขมัน (ใช้ในภาพประกอบ LDL / HDL)
 const heads = (cx: number, cy: number, r: number, n: number, d: number) =>
@@ -24,7 +27,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   <div class="stage">
     <i class="stk" aria-hidden="true"></i>
     <div class="band">
-      <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt="ภาพจำลองเส้นเลือด" class="vessel" />
+      <Pic dir="design/flow" name="vessel" w={900} h={506} sizes="100vw" alt={t('ภาพจำลองเส้นเลือด', 'Illustration of a blood vessel')} class="vessel" />
       <canvas class="c2" aria-hidden="true"></canvas>
       <canvas class="c3" aria-hidden="true"></canvas>
       <div class="ring" aria-hidden="true" hidden><span class="rl"></span></div>
@@ -35,17 +38,17 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
 
     <div class="ui">
       <div class="bar">
-      <div class="tabs" role="tablist" aria-label="ดูทีละอย่าง">
+      <div class="tabs" role="tablist" aria-label={t('ดูทีละอย่าง', 'Show one at a time')}>
         {bloodInfo.map((b) => (
           <button type="button" role="tab" data-k={b.key} aria-selected="false" aria-controls={`bi-${b.key}`}>
             <i class={`sw sw-${b.key}`} style={`--c:${b.color}`}></i>{b.tab}
           </button>
         ))}
       </div>
-      <button type="button" class="auto" aria-pressed="true" aria-label="สลับให้ดูอัตโนมัติ" title="เปิด/ปิด สลับให้ดูอัตโนมัติ">
+      <button type="button" class="auto" aria-pressed="true" aria-label={t('สลับให้ดูอัตโนมัติ', 'Cycle automatically')} title={t('เปิด/ปิด สลับให้ดูอัตโนมัติ', 'Turn automatic cycling on or off')}>
         <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
         <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor"/></svg>
-        <span class="al">อัตโนมัติ</span>
+        <span class="al">{t('อัตโนมัติ', 'Auto')}</span>
       </button>
       </div>
       <div class="info">
@@ -87,7 +90,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
               <p class="px">{b.text}</p>
               <p class="goal">{b.goal}{b.key !== 'rbc' && <small>{bloodGoalNote}</small>}</p>
               <small class="lg">{b.legend}</small>
-              <small class="src">ที่มา: {b.src.map((r, i) => <>{i > 0 && ' · '}<a href={r.url} target="_blank" rel="noopener">{r.name}</a></>)}</small>
+              <small class="src">{t('ที่มา:', 'Sources:')} {b.src.map((r, i) => <>{i > 0 && ' · '}<a href={r.url} target="_blank" rel="noopener">{r.name}</a></>)}</small>
               <div class="links">
                 {'href' in b && <a href={b.href}>{b.link} →</a>}
               </div>

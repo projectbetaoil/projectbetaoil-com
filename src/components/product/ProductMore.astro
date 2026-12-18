@@ -5,20 +5,27 @@
 import Icon from '@/components/ui/Icon.astro';
 import Disclaimer from '@/components/ui/Disclaimer.astro';
 import { brand, product } from '@/data/site';
-import { faq } from '@/data/faq';
-import { reviewCases } from '@/data/reviewGlobe';
+import { faq as faqTh } from '@/data/faq';
+import { reviewCases, provinceEn } from '@/data/reviewGlobe';
+import { faqFor } from '@/i18n/data';
+import { provinceNameEn } from '@/i18n/provinces-en';
+import { useLang } from '@/i18n';
+const { lang, t, en } = useLang(Astro);
+const { faq } = faqFor(lang);
+const provName = (p: string) => (en ? provinceNameEn[p] ?? provinceEn[p] ?? p : p);
 
 const withPhoto = reviewCases.filter((c) => !c.nophoto);
 const provinces = new Set(reviewCases.map((c) => c.province));
 const faces = withPhoto.slice(0, 7);
-const topProv = [...provinces].slice(0, 8);
+const topProv = [...provinces].slice(0, 8).map(provName);
 // คำถามที่ช่วยตัดสินใจซื้อก่อน แล้วตามด้วยข้อมูลสินค้า (ไม่เอาคำตอบที่ยังรอข้อมูล และคำถามเรื่องไขมัน)
 const order = ['ต้องสมัคร', 'เก็บเงินปลายทาง', '1 กล่องมีกี่', 'รับประทานอย่างไร', 'ใครไม่ควร', 'ร่วมกับยา', 'ตรวจสอบเลข อย.', 'ฮาลาล', 'อายุกี่ปี', 'ผลิตที่ไหน'];
-const qs = order.map((k) => faq.find((f) => f.q.includes(k))).filter((f): f is (typeof faq)[number] => !!f && !f.a.startsWith('รอข้อมูล') && !f.q.includes('ไขมัน'));
+// เลือกจากฉบับไทย แล้วหยิบข้อเดียวกัน (ตำแหน่งเดียวกัน) จากภาษาที่แสดง
+const qs = order.map((k) => faqTh.findIndex((f) => f.q.includes(k))).filter((i) => i >= 0 && !faqTh[i].a.startsWith('รอข้อมูล') && !faqTh[i].q.includes('ไขมัน')).map((i) => faq[i]);
 const steps = [
-  { icon: 'shopping-bag', t: 'เลือกชุด ใส่ตะกร้า', s: 'เลือกจำนวนกล่องที่ต้องการ' },
-  { icon: 'clipboard-list', t: 'กรอกชื่อและที่อยู่', s: 'ไม่ต้องสมัครสมาชิก' },
-  { icon: 'hand-coins', t: 'เลือกวิธีชำระเงิน', s: 'โอน/พร้อมเพย์ หรือเก็บเงินปลายทาง' },
+  { icon: 'shopping-bag', t: t('เลือกชุด ใส่ตะกร้า', 'Choose a set, add to cart'), s: t('เลือกจำนวนกล่องที่ต้องการ', 'Pick how many boxes you want') },
+  { icon: 'clipboard-list', t: t('กรอกชื่อและที่อยู่', 'Enter your name and address'), s: t('ไม่ต้องสมัครสมาชิก', 'No account needed') },
+  { icon: 'hand-coins', t: t('เลือกวิธีชำระเงิน', 'Choose how to pay'), s: t('โอน/พร้อมเพย์ หรือเก็บเงินปลายทาง', 'Bank transfer / PromptPay or cash on delivery') },
 ] as const;
 ---
 <section class="pm pm-proof" aria-labelledby="pm-proof">
@@ -28,19 +35,19 @@ const steps = [
       <span class="more">+{reviewCases.length - faces.length}</span>
     </div>
     <div class="proof-t">
-      <p class="pm-eyebrow">เรื่องจากลูกค้า</p>
-      <h2 id="pm-proof">ลูกค้า <b class="num">{reviewCases.length}</b> คน จาก <b class="num">{provinces.size}</b> จังหวัด เล่าประสบการณ์ไว้</h2>
-      <ul class="prov">{topProv.map((p) => <li><Icon name="map-pin" size={14} />{p}</li>)}<li class="etc">และอีก {provinces.size - topProv.length} จังหวัด</li></ul>
-      <a class="pm-btn ghost" href="/reviews/">อ่านเรื่องจากลูกค้า <Icon name="arrow-right" size={18} /></a>
-      <p class="note">ประสบการณ์ของแต่ละคนแตกต่างกัน</p>
+      <p class="pm-eyebrow">{t('เรื่องจากลูกค้า', 'Customer stories')}</p>
+      <h2 id="pm-proof">{t(<>ลูกค้า <b class="num">{reviewCases.length}</b> คน จาก <b class="num">{provinces.size}</b> จังหวัด เล่าประสบการณ์ไว้</>, <><b class="num">{reviewCases.length}</b> customers from <b class="num">{provinces.size}</b> provinces have shared their experience</>)}</h2>
+      <ul class="prov">{topProv.map((p) => <li><Icon name="map-pin" size={14} />{p}</li>)}<li class="etc">{t(`และอีก ${provinces.size - topProv.length} จังหวัด`, `and ${provinces.size - topProv.length} more provinces`)}</li></ul>
+      <a class="pm-btn ghost" href="/reviews/">{t('อ่านเรื่องจากลูกค้า', 'Read customer stories (Thai)')} <Icon name="arrow-right" size={18} /></a>
+      <p class="note">{t('ประสบการณ์ของแต่ละคนแตกต่างกัน', 'Individual experiences vary.')}</p>
     </div>
   </div>
 </section>
 
 <section class="pm" aria-labelledby="pm-how">
   <header class="pm-head">
-    <p class="pm-eyebrow">สั่งซื้อง่าย</p>
-    <h2 id="pm-how">สั่งซื้อได้ใน 3 ขั้นตอน</h2>
+    <p class="pm-eyebrow">{t('สั่งซื้อง่าย', 'Easy ordering')}</p>
+    <h2 id="pm-how">{t('สั่งซื้อได้ใน 3 ขั้นตอน', 'Order in 3 steps')}</h2>
   </header>
   <ol class="steps">
     {steps.map((s, i) => (
@@ -52,16 +59,16 @@ const steps = [
     ))}
   </ol>
   <ul class="assure">
-    <li><a href="/shipping/"><Icon name="truck" size={22} /><span><b>การจัดส่ง</b><small>วิธีจัดส่งและค่าส่ง</small></span><Icon name="chevron-right" size={20} /></a></li>
-    <li><a href="/returns/"><Icon name="undo-2" size={22} /><span><b>การคืนสินค้า</b><small>เงื่อนไขการคืนและเปลี่ยน</small></span><Icon name="chevron-right" size={20} /></a></li>
-    <li><a href="/privacy/"><Icon name="shield-check" size={22} /><span><b>ข้อมูลส่วนตัวของคุณ</b><small>อ่านนโยบายความเป็นส่วนตัว (PDPA)</small></span><Icon name="chevron-right" size={20} /></a></li>
+    <li><a href="/shipping/"><Icon name="truck" size={22} /><span><b>{t('การจัดส่ง', 'Shipping')}</b><small>{t('วิธีจัดส่งและค่าส่ง', 'Delivery methods and fees')}</small></span><Icon name="chevron-right" size={20} /></a></li>
+    <li><a href="/returns/"><Icon name="undo-2" size={22} /><span><b>{t('การคืนสินค้า', 'Returns')}</b><small>{t('เงื่อนไขการคืนและเปลี่ยน', 'Return and exchange conditions')}</small></span><Icon name="chevron-right" size={20} /></a></li>
+    <li><a href="/privacy/"><Icon name="shield-check" size={22} /><span><b>{t('ข้อมูลส่วนตัวของคุณ', 'Your personal data')}</b><small>{t('อ่านนโยบายความเป็นส่วนตัว (PDPA)', 'Read our privacy policy (PDPA)')}</small></span><Icon name="chevron-right" size={20} /></a></li>
   </ul>
 </section>
 
 <section class="pm" aria-labelledby="pm-faq">
   <header class="pm-head">
-    <p class="pm-eyebrow">ก่อนตัดสินใจ</p>
-    <h2 id="pm-faq">คำถามที่พบบ่อย</h2>
+    <p class="pm-eyebrow">{t('ก่อนตัดสินใจ', 'Before you decide')}</p>
+    <h2 id="pm-faq">{t('คำถามที่พบบ่อย', 'Frequently asked questions')}</h2>
   </header>
   <div class="faq">
     {qs.map((f) => (
@@ -71,7 +78,7 @@ const steps = [
       </details>
     ))}
   </div>
-  <p class="faq-more">ไม่เจอคำตอบ? <a href="/faq/">ดูคำถามทั้งหมด</a> หรือ <a href={brand.line.url} rel="noopener">ถามเราทาง LINE</a></p>
+  <p class="faq-more">{t('ไม่เจอคำตอบ?', 'Can\'t find your answer?')} <a href="/faq/">{t('ดูคำถามทั้งหมด', 'See all questions')}</a> {t('หรือ', 'or')} <a href={brand.line.url} rel="noopener">{t('ถามเราทาง LINE', 'ask us on LINE')}</a></p>
 </section>
 
 <section class="pm-end" aria-labelledby="pm-end">
@@ -80,11 +87,11 @@ const steps = [
     <img src="/images/product/box-3-hero-480.webp" alt="" width="480" height="480" loading="lazy" decoding="async" />
   </picture>
   <div>
-    <h2 id="pm-end">พร้อมสั่ง {product.name.split(' ')[0]} แล้วหรือยัง</h2>
-    <p>เลือกจำนวนกล่องที่ต้องการ ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก</p>
+    <h2 id="pm-end">{t(`พร้อมสั่ง ${product.name.split(' ')[0]} แล้วหรือยัง`, `Ready to order ${product.name.split(' ')[0]}?`)}</h2>
+    <p>{t('เลือกจำนวนกล่องที่ต้องการ ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก', 'Choose how many boxes you want. The more you buy, the less each box costs.')}</p>
     <div class="end-btns">
-      <a class="pm-btn" href="#buy" data-goto-buy><Icon name="shopping-bag" size={20} />เลือกชุดและสั่งซื้อ</a>
-      <a class="pm-btn ghost" href={brand.line.url} rel="noopener"><Icon name="message-circle" size={20} />ถามทาง LINE</a>
+      <a class="pm-btn" href="#buy" data-goto-buy><Icon name="shopping-bag" size={20} />{t('เลือกชุดและสั่งซื้อ', 'Choose a set and order')}</a>
+      <a class="pm-btn ghost" href={brand.line.url} rel="noopener"><Icon name="message-circle" size={20} />{t('ถามทาง LINE', 'Ask on LINE')}</a>
     </div>
   </div>
 </section>

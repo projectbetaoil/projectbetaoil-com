@@ -3,6 +3,8 @@
 import { rows, setQty, remove, restore, baht, MAX_QTY, type Row } from '@/lib/cart';
 
 import { icon } from '@/lib/icons';
+import { tx, isEn, lp } from '@/i18n/client';
+const vLabel = (r: Row) => (isEn() ? r.variant.labelEn : r.variant.label);
 export const icons = { minus: icon('minus', 18), plus: icon('plus', 18), trash: icon('trash-2', 17) };
 
 const make = (r: Row) => {
@@ -21,26 +23,26 @@ const make = (r: Row) => {
       <output aria-live="polite"></output>
       <button type="button" data-act="inc">${icons.plus}</button>
     </div>
-    <button type="button" class="cl-del" data-act="del">${icons.trash}<span>ลบ</span></button>`;
+    <button type="button" class="cl-del" data-act="del">${icons.trash}<span>${tx('ลบ', 'Remove')}</span></button>`;
   return li;
 };
 
 const fill = (li: HTMLLIElement, r: Row) => {
-  const name = `${r.product.name} ${r.variant.label}`;
+  const name = `${r.product.name} ${vLabel(r)}`;
   const img = li.querySelector('img')!;
   const src = `/images/d/${r.variant.image}.webp`;
   if (img.getAttribute('src') !== src) img.src = src;
-  li.querySelector<HTMLAnchorElement>('.cl-img')!.href = r.product.url;
-  const a = li.querySelector<HTMLAnchorElement>('.cl-name a')!; a.href = r.product.url; a.textContent = r.product.name;
-  li.querySelector('.cl-var')!.textContent = r.variant.label;
-  li.querySelector('.cl-unit')!.textContent = r.variant.price == null ? 'รอราคา' : `${baht(r.variant.price)} / ชุด`;
+  li.querySelector<HTMLAnchorElement>('.cl-img')!.href = lp(r.product.url);
+  const a = li.querySelector<HTMLAnchorElement>('.cl-name a')!; a.href = lp(r.product.url); a.textContent = r.product.name;
+  li.querySelector('.cl-var')!.textContent = vLabel(r);
+  li.querySelector('.cl-unit')!.textContent = r.variant.price == null ? tx('รอราคา', 'Price pending') : `${baht(r.variant.price)} / ${tx('ชุด', 'set')}`;
   li.querySelector('.cl-total')!.textContent = r.lineTotal == null ? '–' : baht(r.lineTotal);
   li.querySelector('output')!.textContent = String(r.qty);
-  li.querySelector('.step')!.setAttribute('aria-label', `จำนวน ${name}`);
+  li.querySelector('.step')!.setAttribute('aria-label', tx(`จำนวน ${name}`, `Quantity of ${name}`));
   const dec = li.querySelector<HTMLButtonElement>('[data-act=dec]')!, inc = li.querySelector<HTMLButtonElement>('[data-act=inc]')!;
-  dec.disabled = r.qty <= 1; dec.setAttribute('aria-label', `ลดจำนวน ${name}`);
-  inc.disabled = r.qty >= MAX_QTY; inc.setAttribute('aria-label', `เพิ่มจำนวน ${name}`);
-  li.querySelector('[data-act=del]')!.setAttribute('aria-label', `ลบ ${name} ออกจากตะกร้า`);
+  dec.disabled = r.qty <= 1; dec.setAttribute('aria-label', tx(`ลดจำนวน ${name}`, `Decrease ${name}`));
+  inc.disabled = r.qty >= MAX_QTY; inc.setAttribute('aria-label', tx(`เพิ่มจำนวน ${name}`, `Increase ${name}`));
+  li.querySelector('[data-act=del]')!.setAttribute('aria-label', tx(`ลบ ${name} ออกจากตะกร้า`, `Remove ${name} from cart`));
 };
 
 export const renderLines = (ul: HTMLUListElement, list = rows()) => {
@@ -70,7 +72,7 @@ export const bindLines = (ul: HTMLUListElement, toast: (msg: string, undo?: () =
       li.classList.add('out');
       const go = () => {
         const gone = remove(sku);
-        if (gone) toast(`ลบ ${r.variant.label} แล้ว`, () => restore(gone.line, gone.index));
+        if (gone) toast(tx(`ลบ ${r.variant.label} แล้ว`, `Removed ${r.variant.labelEn}`), () => restore(gone.line, gone.index));
         next?.focus({ preventScroll: true });
       };
       matchMedia('(prefers-reduced-motion: reduce)').matches ? go() : setTimeout(go, 180);

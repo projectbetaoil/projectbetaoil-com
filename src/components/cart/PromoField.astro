@@ -4,31 +4,34 @@
 import Icon from '@/components/ui/Icon.astro';
 interface Props { compact?: boolean }
 const { compact = false } = Astro.props;
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
 <div class:list={['promo', { compact }]} data-promo>
   <button type="button" class="pr-tog" aria-expanded="false" data-pr-tog>
     <Icon name="ticket-percent" size={18} />
-    <span>มีโค้ดส่วนลด?</span>
+    <span>{t('มีโค้ดส่วนลด?', 'Have a discount code?')}</span>
     <Icon name="chevron-down" size={16} />
   </button>
   <div class="pr-form" data-pr-form hidden>
     <div class="pr-row">
-      <input type="text" data-pr-in aria-label="โค้ดส่วนลด" placeholder="กรอกโค้ดส่วนลด" maxlength="24"
+      <input type="text" data-pr-in aria-label={t('โค้ดส่วนลด', 'Discount code')} placeholder={t('กรอกโค้ดส่วนลด', 'Enter discount code')} maxlength="24"
         autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" />
-      <button type="button" class="pr-go" data-pr-go><span>ใช้โค้ด</span><i aria-hidden="true"></i></button>
+      <button type="button" class="pr-go" data-pr-go><span>{t('ใช้โค้ด', 'Apply')}</span><i aria-hidden="true"></i></button>
     </div>
     <p class="pr-msg" data-pr-msg role="status" aria-live="polite" hidden></p>
   </div>
   <div class="pr-chip" data-pr-chip hidden>
     <span class="pr-ic"><Icon name="ticket-percent" size={18} /></span>
     <span class="pr-t"><b data-pr-code></b><small data-pr-note></small></span>
-    <button type="button" class="pr-x" data-pr-x aria-label="ลบโค้ดส่วนลด"><Icon name="x" size={16} /></button>
+    <button type="button" class="pr-x" data-pr-x aria-label={t('ลบโค้ดส่วนลด', 'Remove discount code')}><Icon name="x" size={16} /></button>
   </div>
 </div>
 
 <script>
   import { apply, clear, get, onPromoChange, errorText } from '@/lib/promo';
   import { baht } from '@/lib/cart';
+  import { tx } from '@/i18n/client';
 
   const paint = (el: HTMLElement) => {
     const s = get();
@@ -43,8 +46,8 @@ const { compact = false } = Astro.props;
     if (s.status === 'none') return;
     el.querySelector('[data-pr-code]')!.textContent = s.code;
     el.querySelector('[data-pr-note]')!.textContent = s.status === 'applied'
-      ? (s.quote.free_shipping ? 'ส่งฟรี' : `ลด ${baht(s.quote.discount)}`)
-      : 'ร้านตรวจสอบและหักส่วนลดให้ตอนยืนยันยอดทาง LINE';
+      ? (s.quote.free_shipping ? tx('ส่งฟรี', 'Free shipping') : tx(`ลด ${baht(s.quote.discount)}`, `${baht(s.quote.discount)} off`))
+      : tx('ร้านตรวจสอบและหักส่วนลดให้ตอนยืนยันยอดทาง LINE', 'The store checks the code and applies the discount when confirming your order on LINE');
   };
 
   document.querySelectorAll<HTMLElement>('[data-promo]').forEach((el) => {
@@ -62,7 +65,7 @@ const { compact = false } = Astro.props;
     input.addEventListener('input', () => { if (!msg.hidden) say(''); });
     const submit = async () => {
       if (go.disabled) return;
-      if (!input.value.trim()) { say('กรอกโค้ดส่วนลดก่อน'); input.focus(); return; }
+      if (!input.value.trim()) { say(tx('กรอกโค้ดส่วนลดก่อน', 'Please enter a discount code')); input.focus(); return; }
       go.disabled = true; el.classList.add('busy');
       const r = await apply(input.value);
       go.disabled = false; el.classList.remove('busy');

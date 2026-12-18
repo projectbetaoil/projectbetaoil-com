@@ -3,20 +3,23 @@
 import { getCollection } from 'astro:content';
 const list = (await getCollection('articles')).sort((a, b) => +b.data.published - +a.data.published).slice(0, 3);
 const fmt = (d: Date) => d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
 <section class="arts" aria-labelledby="arts-h">
-  <h2 id="arts-h" class="sr">บทความ</h2>
+  <h2 id="arts-h" class="sr">{t('บทความ', 'Articles (in Thai)')}</h2>
+  {t(null, <p class="thnote">Our health articles are written in Thai.</p>)}
   <ul>
     {list.map((a) => (
-      <li>
+      <li lang={t(undefined, "th")}>
         <p class="meta"><span>{a.data.topic}</span> {fmt(a.data.published)}</p>
         <h3><a href={`/articles/${a.id}/`}>{a.data.title}</a></h3>
         <p class="d">{a.data.description}</p>
-        <a class="more" href={`/articles/${a.id}/`} aria-hidden="true" tabindex="-1">อ่านเรื่องนี้ →</a>
+        <a class="more" href={`/articles/${a.id}/`} aria-hidden="true" tabindex="-1">{t('อ่านเรื่องนี้ →', 'Read (Thai) →')}</a>
       </li>
     ))}
   </ul>
-  <p class="all"><a href="/articles/">ดูบทความทั้งหมด</a></p>
+  <p class="all"><a href="/articles/">{t('ดูบทความทั้งหมด', 'See all articles (Thai)')}</a></p>
 </section>
 <style>
   .arts { padding: 20px 12px 8px; background: #fff; }
@@ -29,6 +32,7 @@ const fmt = (d: Date) => d.toLocaleDateString('th-TH', { day: 'numeric', month: 
   .d { margin: 0; font-size: 12px; color: #555; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .more { font-size: 12px; color: var(--color-link); font-weight: 600; text-decoration: none; }
   .all { text-align: center; font-size: 14px; }
+  .thnote { margin: 0 0 12px; text-align: center; font-size: 14px; color: #555; }
   @media (min-width: 720px) {
     .arts { max-width: 1120px; margin-inline: auto; padding: 40px 24px 16px; }
     ul { gap: 24px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }

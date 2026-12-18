@@ -20,8 +20,10 @@ import Shop from '@/components/home/Shop.astro';                       // 10 เ
 import MoreProducts from '@/components/home/MoreProducts.astro';       //   (ซ่อน) สินค้าอื่น
 import Articles from '@/components/home/Articles.astro';               // 11 บทความล่าสุด 3 เรื่อง
 import Faq from '@/components/home/Faq.astro';                         // 12 คำถามที่พบบ่อย
+import { useLang } from '@/i18n';
+const { t, en } = useLang(Astro);
 ---
-<Base title="BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย" description="BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย" hideBuyBar bodyClass="page-home">
+<Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} hideBuyBar bodyClass="page-home">
   <Hero />
   <UnboxScene />
   <GenuineSteps />
@@ -30,7 +32,8 @@ import Faq from '@/components/home/Faq.astro';                         // 12 ค
   <BloodFlow />
   <Marquee />
   <ProductFacts />
-  <ReviewGlobe />
+  {/* ลูกโลกรีวิวเป็นเรื่องเล่าภาษาไทยของลูกค้า หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ ดู /en/reviews/ */}
+  {!en && <ReviewGlobe />}
   <BodyMap />
   <Shop />
   <MoreProducts />

@@ -8,15 +8,19 @@
 //  - มือถือ: แถบซื้อติดล่างจอตลอด (ชุด ราคา จำนวน ใส่ตะกร้า) · คอม: 2 คอลัมน์ ภาพติดอยู่ด้านซ้ายขณะเลื่อน
 // ⚠ กฎ อย.: ห้ามใส่คำว่าลดไขมัน/คอเลสเตอรอล/รักษา ในข้อความส่วนนี้ · ไม่แสดงดาวรีวิว/ยอดขายจนกว่าจะมีข้อมูลจริง
 import Icon from '@/components/ui/Icon.astro';
-import { product, store, brand } from '@/data/site';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
 import { models } from '@/data/models';
 import { skuOf } from '@/data/catalog';
 import Product3D from '@/components/product/Product3D.astro';
 
+const { lang, t, en, locale } = useLang(Astro);
+const { product, store, brand } = siteFor(lang);
 const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null; // ราคา 1 กล่อง ใช้คิดส่วนที่ประหยัด
 const first = packs[0];
-const baht = (n: number) => `฿${n.toLocaleString('th-TH')}`;
+const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
+const boxesT = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
 const perBox = (p: (typeof packs)[number]) => Math.round(p.price! / p.boxes);
 const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 0);
 const best = packs.reduce((a, b) => (perBox(b) < perBox(a) ? b : a)); // ราคาต่อกล่องต่ำสุด
@@ -30,14 +34,14 @@ const shot = (name: string) => ({
 const SIZES = '(min-width: 960px) 560px, 100vw';
 const boxShot = (n: number) => `box-${Math.min(n, 3)}`;
 const views = [
-  { id: 'pouch', label: 'ซอง', alt: models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
-  { id: 'blister', label: 'แผง', alt: models.find((m) => m.id === 'blister')?.alt ?? 'แผง BetaOil' },
-  { id: 'softgel', label: 'เม็ด', alt: models.find((m) => m.id === 'softgel')?.alt ?? 'ซอฟต์เจล BetaOil' },
+  { id: 'pouch', label: t('ซอง', 'pouch'), alt: en ? 'BetaOil pouch of 10 capsules' : models.find((m) => m.id === 'pouch')?.alt ?? 'ซอง BetaOil' },
+  { id: 'blister', label: t('แผง', 'blister'), alt: en ? 'BetaOil blister of 10 softgels' : models.find((m) => m.id === 'blister')?.alt ?? 'แผง BetaOil' },
+  { id: 'softgel', label: t('เม็ด', 'softgel'), alt: en ? 'A pale yellow oval BetaOil softgel with a seam around it' : models.find((m) => m.id === 'softgel')?.alt ?? 'ซอฟต์เจล BetaOil' },
 ];
 const facts = [
-  { icon: 'badge-check', t: 'มีเลข อย.', s: product.fdaNumber },
-  { icon: 'package', t: 'กล่องละ 10 แคปซูล', s: 'แคปซูลละ 800 มก.' },
-  { icon: 'pill', t: 'วันละ 1 แคปซูล', s: 'หลังอาหาร' },
+  { icon: 'badge-check', t: t('มีเลข อย.', 'Thai FDA registered'), s: product.fdaNumber },
+  { icon: 'package', t: t('กล่องละ 10 แคปซูล', '10 capsules per box'), s: t('แคปซูลละ 800 มก.', '800 mg per capsule') },
+  { icon: 'pill', t: t('วันละ 1 แคปซูล', '1 capsule a day'), s: t('หลังอาหาร', 'After a meal') },
 ] as const;
 ---
 <section class="ph" data-ph aria-labelledby="ph-title">
@@ -45,16 +49,16 @@ const facts = [
     <!-- ภาพสินค้า: ปัดดูได้ -->
     <div class="ph-media">
       <div class="ph-gal" data-gal>
-        <div class="ph-track" data-track tabindex="0" aria-roledescription="แกลเลอรี" aria-label="ภาพสินค้า ปัดซ้ายขวาเพื่อดูภาพถัดไป">
-          <figure class="ph-slide" data-slide aria-label="ชุดที่เลือก">
+        <div class="ph-track" data-track tabindex="0" aria-roledescription={t('แกลเลอรี', 'gallery')} aria-label={t('ภาพสินค้า ปัดซ้ายขวาเพื่อดูภาพถัดไป', 'Product photos. Swipe left or right for the next photo')}>
+          <figure class="ph-slide" data-slide aria-label={t('ชุดที่เลือก', 'Selected set')}>
             {packs.map((p, i) => { const sh = shot(boxShot(p.boxes)); return (
               <div class="ph-stack" data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
                 <picture>
                   <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
-                  <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`} width="1000" height="1000" decoding="async"
+                  <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`)} width="1000" height="1000" decoding="async"
                     loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
                 </picture>
-                {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{p.boxes} กล่อง</b>}
+                {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{boxesT(p.boxes)}</b>}
               </div>
             ); })}
           </figure>
@@ -67,13 +71,13 @@ const facts = [
             </figure>
           ); })}
         </div>
-        <button type="button" class="ph-3d" data-open-3d aria-haspopup="dialog"><Icon name="rotate-3d" size={20} stroke={2} /><span>หมุนดู 3D</span></button>
-        <button type="button" class="ph-nav prev" data-nav="-1" aria-label="ภาพก่อนหน้า"><Icon name="chevron-left" size={22} /></button>
-        <button type="button" class="ph-nav next" data-nav="1" aria-label="ภาพถัดไป"><Icon name="chevron-right" size={22} /></button>
+        <button type="button" class="ph-3d" data-open-3d aria-haspopup="dialog"><Icon name="rotate-3d" size={20} stroke={2} /><span>{t('หมุนดู 3D', 'View in 3D')}</span></button>
+        <button type="button" class="ph-nav prev" data-nav="-1" aria-label={t('ภาพก่อนหน้า', 'Previous photo')}><Icon name="chevron-left" size={22} /></button>
+        <button type="button" class="ph-nav next" data-nav="1" aria-label={t('ภาพถัดไป', 'Next photo')}><Icon name="chevron-right" size={22} /></button>
       </div>
-      <div class="ph-dots" role="group" aria-label="เลือกภาพ">
-        {['กล่อง', ...views.map((v) => v.label)].map((l, i) => (
-          <button type="button" data-dot={i} aria-label={`ภาพ${l}`} aria-current={i === 0 ? 'true' : undefined}>
+      <div class="ph-dots" role="group" aria-label={t('เลือกภาพ', 'Choose a photo')}>
+        {[t('กล่อง', 'box'), ...views.map((v) => v.label)].map((l, i) => (
+          <button type="button" data-dot={i} aria-label={t(`ภาพ${l}`, `Photo: ${l}`)} aria-current={i === 0 ? 'true' : undefined}>
             <img src={`/images/product/${i === 0 ? 'box-1' : views[i - 1].id}-hero-480.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" />
             <span>{l}</span>
           </button>
@@ -83,25 +87,25 @@ const facts = [
 
     <!-- ชื่อ จุดเด่น เลือกชุด ราคา -->
     <div class="ph-side">
-      <p class="ph-eyebrow"><span>ผลิตภัณฑ์เสริมอาหาร</span><span>ซอฟต์เจล</span></p>
+      <p class="ph-eyebrow"><span>{t('ผลิตภัณฑ์เสริมอาหาร', 'Dietary supplement')}</span><span>{t('ซอฟต์เจล', 'Softgel')}</span></p>
       <h1 id="ph-title" class="ph-title">{product.name}</h1>
       <ul class="ph-facts">
         {facts.map((f) => <li><Icon name={f.icon} size={20} /><span><b>{f.t}</b><small>{f.s}</small></span></li>)}
       </ul>
 
       <form id="buy" class="ph-buy" data-ph-buy>
-        <div class="ph-label"><span id="ph-packs">เลือกชุด</span><small class="lb-d">ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก</small><small class="lb-m" aria-hidden="true">ปัดดูชุดใหญ่ →</small></div>
+        <div class="ph-label"><span id="ph-packs">{t('เลือกชุด', 'Choose a set')}</span><small class="lb-d">{t('ยิ่งซื้อมาก ราคาต่อกล่องยิ่งถูก', 'The more you buy, the less each box costs')}</small><small class="lb-m" aria-hidden="true">{t('ปัดดูชุดใหญ่ →', 'Swipe for bigger sets →')}</small></div>
         <div class="ph-packs" role="radiogroup" aria-labelledby="ph-packs">
           {packs.map((p, i) => (
             <button type="button" role="radio" class="ph-pack" aria-checked={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
-              data-i={i} data-short={`${p.boxes} กล่อง`} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)}
-              aria-label={`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`}>
+              data-i={i} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)}
+              aria-label={t(`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${caps(p.boxes)} capsules, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
               <span class="pk-r" aria-hidden="true"></span>
               <img class="pk-img" src={`/images/product/${boxShot(p.boxes)}-hero-480.webp`} alt="" width="480" height="480" loading="lazy" decoding="async" />
-              <span class="pk-n"><b>{p.boxes} กล่อง</b><small>{caps(p.boxes)} แคปซูล</small></span>
-              <span class="pk-p"><b>{baht(p.price!)}</b>{p.compareAt ? <small><s>{baht(p.compareAt)}</s></small> : <small>กล่องละ {baht(perBox(p))}</small>}</span>
-              {save(p) > 0 && <span class="pk-save"><span class="sv-l">ประหยัด </span>{baht(save(p))}</span>}
-              {p === best && packs.length > 2 && <span class="pk-tag">คุ้มที่สุด</span>}
+              <span class="pk-n"><b>{boxesT(p.boxes)}</b><small>{caps(p.boxes)} {t('แคปซูล', 'capsules')}</small></span>
+              <span class="pk-p"><b>{baht(p.price!)}</b>{p.compareAt ? <small><s>{baht(p.compareAt)}</s></small> : <small>{t('กล่องละ', 'per box')} {baht(perBox(p))}</small>}</span>
+              {save(p) > 0 && <span class="pk-save"><span class="sv-l">{t('ประหยัด ', 'Save ')}</span>{baht(save(p))}</span>}
+              {p === best && packs.length > 2 && <span class="pk-tag">{t('คุ้มที่สุด', 'Best value')}</span>}
             </button>
           ))}
         </div>
@@ -110,51 +114,51 @@ const facts = [
           <div class="ph-price-row">
             <p class="ph-pname" data-pname>{first.label}</p>
             <p class="ph-price"><span data-o-price>{baht(first.price!)}</span>{first.compareAt && <s data-was>{baht(first.compareAt)}</s>}</p>
-            <p class="ph-per"><span data-o-per>ตกกล่องละ {baht(perBox(first))}</span><b class="ph-save" data-o-save hidden></b></p>
+            <p class="ph-per"><span data-o-per>{t('ตกกล่องละ', 'Per box')} {baht(perBox(first))}</span><b class="ph-save" data-o-save hidden></b></p>
           </div>
           <div class="ph-actions" data-main-cta>
-            <div class="ph-qty" role="group" aria-label="จำนวนชุด">
-              <button type="button" data-q="-1" aria-label="ลดจำนวน" disabled><Icon name="minus" size={18} stroke={2.2} /></button>
+            <div class="ph-qty" role="group" aria-label={t('จำนวนชุด', 'Number of sets')}>
+              <button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')} disabled><Icon name="minus" size={18} stroke={2.2} /></button>
               <output data-qty aria-live="polite">1</output>
-              <button type="button" data-q="1" aria-label="เพิ่มจำนวน"><Icon name="plus" size={18} stroke={2.2} /></button>
+              <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}><Icon name="plus" size={18} stroke={2.2} /></button>
             </div>
             <button type="submit" class="ph-cta" data-cta data-state="idle">
-              <span class="c-idle"><Icon name="shopping-bag" size={22} />ใส่ตะกร้า</span>
+              <span class="c-idle"><Icon name="shopping-bag" size={22} />{t('ใส่ตะกร้า', 'Add to cart')}</span>
               <span class="c-busy" aria-hidden="true"><i></i></span>
-              <span class="c-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>เพิ่มแล้ว</span>
+              <span class="c-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{t('เพิ่มแล้ว', 'Added')}</span>
             </button>
           </div>
         </div>
 
         <ul class="ph-trust">
-          <li><Icon name="shield-check" size={20} /><span><b>สินค้าแท้</b><small>ตัวแทนจำหน่าย {store.name}</small></span></li>
-          <li><Icon name="hand-coins" size={20} /><span><b>เก็บเงินปลายทางได้</b><small>หรือโอน/พร้อมเพย์</small></span></li>
-          <li><Icon name="clipboard-list" size={20} /><span><b>ไม่ต้องสมัครสมาชิก</b><small><a href="/shipping/">ดูการจัดส่ง</a></small></span></li>
-          <li><Icon name="message-circle" size={20} /><span><b>มีคำถามก่อนซื้อ?</b><small><a href={brand.line.url} rel="noopener">ถามเราทาง LINE</a></small></span></li>
+          <li><Icon name="shield-check" size={20} /><span><b>{t('สินค้าแท้', 'Genuine product')}</b><small>{t('ตัวแทนจำหน่าย', 'Dealer:')} {store.name}</small></span></li>
+          <li><Icon name="hand-coins" size={20} /><span><b>{t('เก็บเงินปลายทางได้', 'Cash on delivery')}</b><small>{t('หรือโอน/พร้อมเพย์', 'or bank transfer / PromptPay')}</small></span></li>
+          <li><Icon name="clipboard-list" size={20} /><span><b>{t('ไม่ต้องสมัครสมาชิก', 'No account needed')}</b><small><a href="/shipping/">{t('ดูการจัดส่ง', 'Shipping info')}</a></small></span></li>
+          <li><Icon name="message-circle" size={20} /><span><b>{t('มีคำถามก่อนซื้อ?', 'Questions before you buy?')}</b><small><a href={brand.line.url} rel="noopener">{t('ถามเราทาง LINE', 'Ask us on LINE')}</a></small></span></li>
         </ul>
       </form>
     </div>
   </div>
 
   <!-- แถบซื้อติดล่างจอ (มือถือ/แท็บเล็ต) แสดงตลอด -->
-  <div class="ph-bar" data-ph-bar aria-label="สั่งซื้อ" role="group">
-    <span class="b-t"><span data-bar-name>{`${first.boxes} กล่อง`}</span><b data-bar-price>{baht(first.price!)}</b></span>
-    <div class="ph-qty b-qty" role="group" aria-label="จำนวนชุด">
-      <button type="button" data-q="-1" aria-label="ลดจำนวน" disabled><Icon name="minus" size={16} stroke={2.4} /></button>
+  <div class="ph-bar" data-ph-bar aria-label={t('สั่งซื้อ', 'Order')} role="group">
+    <span class="b-t"><span data-bar-name>{boxesT(first.boxes)}</span><b data-bar-price>{baht(first.price!)}</b></span>
+    <div class="ph-qty b-qty" role="group" aria-label={t('จำนวนชุด', 'Number of sets')}>
+      <button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')} disabled><Icon name="minus" size={16} stroke={2.4} /></button>
       <output data-qty aria-live="polite">1</output>
-      <button type="button" data-q="1" aria-label="เพิ่มจำนวน"><Icon name="plus" size={16} stroke={2.4} /></button>
+      <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}><Icon name="plus" size={16} stroke={2.4} /></button>
     </div>
-    <button type="button" class="b-cta" data-bar-cta data-state="idle"><span class="b-l"><Icon name="shopping-bag" size={18} />ใส่ตะกร้า</span><b class="b-p" data-bar-price>{baht(first.price!)}</b></button>
+    <button type="button" class="b-cta" data-bar-cta data-state="idle"><span class="b-l"><Icon name="shopping-bag" size={18} />{t('ใส่ตะกร้า', 'Add to cart')}</span><b class="b-p" data-bar-price>{baht(first.price!)}</b></button>
   </div>
 
   <div class="ph-toast" data-ph-toast role="status" aria-live="polite">
     <i aria-hidden="true"></i><span data-toast-text></span>
-    <button type="button" data-cart-open>ดูตะกร้า</button>
+    <button type="button" data-cart-open>{t('ดูตะกร้า', 'View cart')}</button>
   </div>
 
-  <dialog class="ph-3d-dlg" data-3d-dlg aria-label="หมุนดูสินค้าแบบ 3D">
+  <dialog class="ph-3d-dlg" data-3d-dlg aria-label={t('หมุนดูสินค้าแบบ 3D', 'View the product in 3D')}>
     <div class="d-in">
-      <button type="button" class="d-x" data-3d-close aria-label="ปิด"><Icon name="x" size={22} /></button>
+      <button type="button" class="d-x" data-3d-close aria-label={t('ปิด', 'Close')}><Icon name="x" size={22} /></button>
       <Product3D switcher />
     </div>
   </dialog>
@@ -162,13 +166,14 @@ const facts = [
 
 <script>
   import { add } from '@/lib/cart';
+  import { tx, isEn } from '@/i18n/client';
 
   const root = document.querySelector<HTMLElement>('[data-ph]');
   if (root) {
     const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const $$ = <T extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const baht = (n: number) => `฿${Math.round(n).toLocaleString('th-TH')}`;
+    const baht = (n: number) => `฿${Math.round(n).toLocaleString(isEn() ? 'en-US' : 'th-TH')}`;
     const packs = $$<HTMLButtonElement>('.ph-pack');
     const stacks = $$('[data-stack]');
     const qtyOuts = $$<HTMLOutputElement>('[data-qty]');
@@ -243,9 +248,9 @@ const facts = [
       }
       // ราคา
       roll($('[data-o-price]'), Number(a.dataset.price), Number(b.dataset.price), baht);
-      $('[data-o-per]').textContent = `ตกกล่องละ ${baht(Number(b.dataset.per))}`;
+      $('[data-o-per]').textContent = tx(`ตกกล่องละ ${baht(Number(b.dataset.per))}`, `Per box ${baht(Number(b.dataset.per))}`);
       const sv = Number(b.dataset.save);
-      const save = $('[data-o-save]'); save.hidden = sv <= 0; save.textContent = `ประหยัด ${baht(sv)}`;
+      const save = $('[data-o-save]'); save.hidden = sv <= 0; save.textContent = tx(`ประหยัด ${baht(sv)}`, `Save ${baht(sv)}`);
       const was = root.querySelector<HTMLElement>('[data-was]'); if (was) was.hidden = next !== 0;
       $('[data-pname]').textContent = b.dataset.label!;
       $('[data-bar-name]').textContent = b.dataset.short!;
@@ -303,7 +308,7 @@ const facts = [
         add(b.dataset.sku!, n);
         cta.dataset.state = 'done'; barCta.dataset.state = 'done';
         $('[data-toast-text]').innerHTML = '';
-        $('[data-toast-text]').append('อัปเดตตะกร้าแล้ว ', Object.assign(document.createElement('small'), { textContent: `${b.dataset.label} × ${n}` }));
+        $('[data-toast-text]').append(tx('อัปเดตตะกร้าแล้ว ', 'Cart updated '), Object.assign(document.createElement('small'), { textContent: `${b.dataset.label} × ${n}` }));
         clearTimeout(tt); toast.classList.add('on');
         tt = window.setTimeout(() => toast.classList.remove('on'), 3800);
         setQty(1);
@@ -490,6 +495,7 @@ const facts = [
     .pk-save { grid-area: s; margin-top: 3px; padding: 0 6px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
     .pk-save .sv-l { display: none; }
     .pk-save::before { content: 'ลด '; font-weight: 500; }
+    :global(html[lang='en']) .pk-save::before { content: 'Save '; }
     .pk-tag { top: -9px; left: 10px; right: auto; padding: 0 8px; border-radius: 99px; background: #1d1611; font-size: 10.5px; line-height: 18px; font-weight: 600; box-shadow: none; }
 
     .ph-facts { grid-template-columns: 1fr 1fr; margin-top: 8px; }
@@ -507,6 +513,7 @@ const facts = [
     .b-p { display: inline; font-variant-numeric: tabular-nums; }
     .b-cta[data-state='done'] .b-l { font-size: 0; }
     .b-cta[data-state='done'] .b-l::after { content: 'เพิ่มแล้ว ✓'; font-size: 17px; }
+    :global(html[lang='en']) .b-cta[data-state='done'] .b-l::after { content: 'Added ✓'; }
     .b-cta[data-state='done'] .b-l :global(svg) { display: none; }
   }
   @container (max-width: 360px) {

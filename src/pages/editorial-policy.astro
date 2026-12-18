@@ -1,14 +1,17 @@
 ---
-// /editorial-policy/ นโยบายบรรณาธิการ (วิธีเขียนและตรวจบทความ)
+// /editorial-policy/ นโยบายบรรณาธิการ (วิธีเขียนและตรวจบทความ) (ภาษาอังกฤษ: /en/editorial-policy/)
 import Page from '@/components/layout/Page.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
 ---
-<Page title="นโยบายบรรณาธิการ" description="BetaOil เขียน ตรวจ และอัปเดตบทความสุขภาพอย่างไร ใครเป็นผู้ตรวจทาน และอ้างอิงแหล่งข้อมูลจากที่ใด" path="/editorial-policy/" >
-<h2>บทความเขียนอย่างไร</h2>
-<p>บทความความรู้ทุกบทมีผู้เขียนและผู้ตรวจทานที่ระบุชื่อ ผู้ตรวจทานเป็นเภสัชกรหรือนักโภชนาการที่มีใบประกอบวิชาชีพ</p>
-<h2>แหล่งอ้างอิง</h2>
-<p>เราอ้างอิงหน่วยงานรัฐ สมาคมวิชาชีพ และงานวิจัยที่ตีพิมพ์ และลิงก์ไปยังต้นฉบับท้ายบทความทุกบท</p>
-<h2>การแยกเนื้อหาความรู้ออกจากการขาย</h2>
-<p>บทความความรู้ไม่กล่าวอ้างว่าผลิตภัณฑ์ใดป้องกันหรือรักษาโรค และไม่วางปุ่มสั่งซื้อในเนื้อหาเรื่องโรค</p>
-<h2>การอัปเดต</h2>
-<p>บทความหลักทบทวนทุก 6 ถึง 12 เดือน วันที่อัปเดตจะเปลี่ยนเมื่อแก้เนื้อหาจริงเท่านั้น</p>
+<Page title={t('นโยบายบรรณาธิการ', 'Editorial policy')} description={t('BetaOil เขียน ตรวจ และอัปเดตบทความสุขภาพอย่างไร ใครเป็นผู้ตรวจทาน และอ้างอิงแหล่งข้อมูลจากที่ใด', 'How BetaOil writes, reviews and updates health articles, who reviews them and which sources we cite.')} path="/editorial-policy/" >
+<h2>{t('บทความเขียนอย่างไร', 'How articles are written')}</h2>
+<p>{t('บทความความรู้ทุกบทมีผู้เขียนและผู้ตรวจทานที่ระบุชื่อ ผู้ตรวจทานเป็นเภสัชกรหรือนักโภชนาการที่มีใบประกอบวิชาชีพ', 'Every article names its author and reviewer. Reviewers are licensed pharmacists or nutritionists.')}</p>
+<h2>{t('แหล่งอ้างอิง', 'Sources')}</h2>
+<p>{t('เราอ้างอิงหน่วยงานรัฐ สมาคมวิชาชีพ และงานวิจัยที่ตีพิมพ์ และลิงก์ไปยังต้นฉบับท้ายบทความทุกบท', 'We cite government agencies, professional associations and published research, and link to the original sources at the end of every article.')}</p>
+<h2>{t('การแยกเนื้อหาความรู้ออกจากการขาย', 'Keeping health information separate from sales')}</h2>
+<p>{t('บทความความรู้ไม่กล่าวอ้างว่าผลิตภัณฑ์ใดป้องกันหรือรักษาโรค และไม่วางปุ่มสั่งซื้อในเนื้อหาเรื่องโรค', 'Articles do not claim that any product prevents or treats disease, and we do not place buy buttons in content about diseases.')}</p>
+<h2>{t('การอัปเดต', 'Updates')}</h2>
+<p>{t('บทความหลักทบทวนทุก 6 ถึง 12 เดือน วันที่อัปเดตจะเปลี่ยนเมื่อแก้เนื้อหาจริงเท่านั้น', 'Main articles are reviewed every 6 to 12 months. The updated date changes only when the content actually changes.')}</p>
+{t(null, <p>Our articles are currently written in Thai.</p>)}
 </Page>

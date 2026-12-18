@@ -72,7 +72,19 @@ export function totals() {
   return { sub, ship, discount, total: sub == null ? null : Math.max(0, sub - discount + (ship ?? 0)) };
 }
 
-export const errorText = (e: PromoError, min?: number) => ({
+const EN_ERR: Record<PromoError, string> = {
+  format: 'Codes use English letters, numbers and hyphens (-) only, 3–20 characters',
+  not_found: 'Code not found. Please check the spelling',
+  not_started: 'This code is not active yet',
+  expired: 'This code has expired',
+  used_up: 'This code has been fully redeemed',
+  not_applicable: 'This code does not apply to the items in your cart',
+  min_subtotal: 'Your order has not reached this code\'s minimum',
+  network: 'Could not check the code. Please try again',
+};
+export const errorText = (e: PromoError, min?: number) => (typeof document !== 'undefined' && document.documentElement.lang === 'en')
+  ? (e === 'min_subtotal' && min ? `Spend ฿${min.toLocaleString('en-US')} on eligible items to use this code` : EN_ERR[e])
+  : ({
   format: 'โค้ดใช้ได้เฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข และขีด (-) ยาว 3–20 ตัว',
   not_found: 'ไม่พบโค้ดนี้ ลองตรวจตัวสะกดอีกครั้ง',
   not_started: 'โค้ดนี้ยังไม่ถึงวันเริ่มใช้',
