@@ -343,3 +343,38 @@ comp.kaffir = () => { const g = new THREE.Group(); const w = kaffirWhole(); w.po
 comp.kaffirhalf = () => { const g = new THREE.Group(); const h = kaffirHalf(); h.rotation.set(.55, 0, -.2); g.add(h); return g; };
 comp.kaffirleaf = () => { const g = new THREE.Group(); const L = kaffirLeaf(); L.rotation.set(-.3, .3, -.6); g.add(L); return g; };
 window.names = Object.keys(comp);
+
+// ================= v5: vitamin C powder + molecule =================
+function powderHeap() { const g = new THREE.Group();
+  const prof = []; for (let i = 0; i <= 40; i++) { const t = i / 40; const r = 1.6 * (1 - t) + .001; prof.push(new THREE.Vector2(r, 1.05 * (1 - Math.pow(r / 1.6, 1.6)))); }
+  const heapGeo = new THREE.LatheGeometry(prof, 96); const p = heapGeo.attributes.position; const v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vnoise(v.x * 4, v.y * 4, v.z * 4); p.setY(i, v.y + (n - .5) * .08 * Math.min(1, v.y * 3)); } heapGeo.computeVertexNormals();
+  const heapTex = canvasTex(256, 256, (gg, w, h) => { gg.fillStyle = '#f4f2ec'; gg.fillRect(0, 0, w, h); for (let i = 0; i < 8000; i++) { gg.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.8)' : 'rgba(200,198,190,.35)'; gg.fillRect(rnd() * w, rnd() * h, 1, 1); } });
+  heapTex.t.wrapS = heapTex.t.wrapT = THREE.RepeatWrapping; heapTex.t.repeat.set(4, 2);
+  const hb = canvasTex(256, 256, (gg, w, h) => { gg.fillStyle = '#808080'; gg.fillRect(0, 0, w, h); for (let i = 0; i < 6000; i++) { gg.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.5)'; gg.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); } }, false);
+  const hn = normalFromHeight(hb.c, 3); hn.wrapS = hn.wrapT = THREE.RepeatWrapping; hn.repeat.set(4, 2);
+  const heap = new THREE.Mesh(heapGeo, new THREE.MeshPhysicalMaterial({ map: heapTex.t, normalMap: hn, roughness: .7, sheen: .6, sheenColor: new THREE.Color('#ffffff') })); g.add(heap);
+  // crystals on surface + scattered
+  const cg = new THREE.OctahedronGeometry(.05, 0); cg.scale(1, 1.8, .7);
+  const cm = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .12, metalness: 0, transmission: 0, clearcoat: 1, specularIntensity: 1, sheen: .5 });
+  const N = 420, inst = new THREE.InstancedMesh(cg, cm, N); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) { const a = rnd() * Math.PI * 2; let r, y; if (i < 340) { r = Math.sqrt(rnd()) * 1.55; y = 1.05 * (1 - Math.pow(r / 1.6, 1.6)) + .01; } else { r = 1.6 + rnd() * .9; y = .02; }
+    e.set(rnd() * 3, rnd() * 3, rnd() * 3); q.setFromEuler(e); const s = .5 + rnd() * 1.1; m4.compose(V(Math.cos(a) * r, y, Math.sin(a) * r), q, V(s, s, s)); inst.setMatrixAt(i, m4); }
+  g.add(inst); return g; }
+function ascorbicMolecule() { const g = new THREE.Group();
+  const CM = new THREE.MeshPhysicalMaterial({ color: '#3a3a3c', roughness: .25, clearcoat: 1 }), OM = new THREE.MeshPhysicalMaterial({ color: '#e0322a', roughness: .22, clearcoat: 1 }), HM = new THREE.MeshPhysicalMaterial({ color: '#f5f5f2', roughness: .25, clearcoat: 1 }), BM = new THREE.MeshPhysicalMaterial({ color: '#c9c9c4', roughness: .3, metalness: .2, clearcoat: .8 });
+  const A = { C1: V(0, 1, 0), C2: V(-.95, .31, .05), C3: V(-.59, -.81, 0), C4: V(.59, -.81, -.05), O5: V(.95, .31, 0), O1: V(0, 2.25, 0), O2: V(-2.15, .72, .2), O3: V(-1.3, -1.95, .1), C5: V(1.35, -1.95, .45), O6: V(2.6, -1.5, .9), C6: V(1.25, -3.35, -.2), O7: V(2.3, -4.15, 0) };
+  const H = { H2: V(-2.6, 1.55, .3), H3: V(-2.2, -1.75, .4), H6: V(3.15, -2.2, 1.2), H7: V(2.05, -5.0, .4), H4: V(.75, -.9, -1.05), H5: V(1.1, -1.85, 1.5) };
+  const bond = (a, b, off = 0) => { const d = b.clone().sub(a); const c = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, d.length(), 16), BM); c.position.copy(a).add(b).multiplyScalar(.5); c.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+    if (off) { const perp = V(-d.y, d.x, 0).normalize().multiplyScalar(off); c.position.add(perp); } g.add(c); };
+  [['C1', 'C2'], ['C3', 'C4'], ['C4', 'O5'], ['O5', 'C1'], ['C2', 'O2'], ['C3', 'O3'], ['C4', 'C5'], ['C5', 'O6'], ['C5', 'C6'], ['C6', 'O7']].forEach(([a, b]) => bond(A[a], A[b]));
+  [['C1', 'O1'], ['C2', 'C3']].forEach(([a, b]) => { bond(A[a], A[b], .1); bond(A[a], A[b], -.1); });
+  [['O2', 'H2'], ['O3', 'H3'], ['O6', 'H6'], ['O7', 'H7'], ['C4', 'H4'], ['C5', 'H5']].forEach(([a, b]) => bond(A[a], H[b]));
+  for (const [k, p] of Object.entries(A)) { const s = new THREE.Mesh(new THREE.SphereGeometry(k[0] === 'O' ? .34 : .36, 48, 32), k[0] === 'O' ? OM : CM); s.position.copy(p); g.add(s); }
+  for (const p of Object.values(H)) { const s = new THREE.Mesh(new THREE.SphereGeometry(.22, 32, 24), HM); s.position.copy(p); g.add(s); }
+  return g; }
+function woodDish() { const prof = [[0, -.32], [1.5, -.32], [2.05, -.05], [2.15, .12], [2.0, .12], [1.85, -.02], [1.4, -.2], [0, -.2]].map(([x, y]) => new THREE.Vector2(x, y));
+  const t = canvasTex(512, 128, (gg, w, h) => { gg.fillStyle = '#a86e3c'; gg.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { gg.strokeStyle = rnd() > .5 ? 'rgba(90,50,20,.35)' : 'rgba(200,150,100,.3)'; gg.lineWidth = 1 + rnd() * 2; gg.beginPath(); const y = rnd() * h; gg.moveTo(0, y); for (let x = 0; x < w; x += 16) gg.lineTo(x, y + Math.sin(x * .02 + i) * 4); gg.stroke(); } });
+  return new THREE.Mesh(new THREE.LatheGeometry(prof, 96), new THREE.MeshPhysicalMaterial({ map: t.t, roughness: .55, clearcoat: .4 })); }
+comp.powder = () => { const g = new THREE.Group(); const d = woodDish(); g.add(d); const h = powderHeap(); h.position.y = -.2; g.add(h); g.rotation.x = .42; return g; };
+comp.vcmol = () => { const g = ascorbicMolecule(); g.rotation.set(.3, .5, .15); return g; };
+window.names = Object.keys(comp);
