@@ -95,7 +95,10 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
       front ^= 1;
       const a = bgs[front], b = bgs[front ^ 1];
       a.style.backgroundImage = `url(/images/design/ingredients/${bgSrcs[i]}${imgSuffix}.webp)`;
-      a.classList.remove('pre'); a.classList.add('on'); b.classList.remove('on');
+      // ชั้นใหม่เริ่มจากด้านล่าง (ไม่มีทรานซิชัน) แล้วเลื่อนขึ้นมาทับ ชั้นเดิมเลื่อนขึ้นต่อและจางหาย
+      a.classList.remove('pre', 'out', 'on'); a.classList.add('below'); void a.offsetHeight;
+      a.classList.remove('below'); a.classList.add('on');
+      if (b.classList.contains('on')) { b.classList.remove('on'); b.classList.add('out'); }
     };
     let loaded = false, pendingBg = -1;
     const show = (i: number) => {
@@ -147,12 +150,14 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 <style>
   .nine { position: relative; isolation: isolate; background: radial-gradient(120% 80% at 50% 0, #fffdf6, #f3e9cf 80%); color: #4a3a17; padding: 28px 16px 32px; overflow: hidden; }
   /* พื้นหลังเปลี่ยนตามสารที่เลือก: รูปสารนั้นขยายเต็มส่วน (รูปเล็กจึงนุ่มเหมือนเบลอเอง ไม่ต้องใช้ filter) + ชั้นครีมทับให้อ่านง่าย
-     เปลี่ยนแบบจางเข้า + ซูมออกช้าๆ ครั้งเดียวต่อการกด (opacity/transform บน GPU ไม่วนซ้ำ) */
+     เปลี่ยนแบบเลื่อนขึ้นมาจากด้านล่าง (ชั้นเดิมเลื่อนขึ้นต่อแล้วจางหาย) ครั้งเดียวต่อการกด (opacity/transform บน GPU ไม่วนซ้ำ) */
   .nbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-  .nbg i { will-change: opacity, transform; position: absolute; inset: -6%; background: center / cover no-repeat; opacity: 0; transform: scale(1.12); transition: opacity .8s ease, transform 1.6s cubic-bezier(.22, 1, .36, 1); }
-  .nbg i.on { opacity: 1; transform: scale(1); }
-  .nbg i.pre { opacity: .001; } /* วาดชั้นถัดไปไว้ล่วงหน้า กดครั้งแรกจะไม่กระตุก */
-  .nbg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 75% at 50% 42%, rgb(255 251 238 / .9), rgb(255 248 230 / .78) 55%, rgb(250 240 214 / .62)); }
+  .nbg i { will-change: opacity, transform; position: absolute; inset: -6%; background: center / cover no-repeat; opacity: 0; transform: translateY(100%); transition: opacity .6s ease, transform .9s cubic-bezier(.22, 1, .36, 1); }
+  .nbg i.on { opacity: 1; transform: none; }
+  .nbg i.out { opacity: 0; transform: translateY(-25%); }
+  .nbg i.below { transition: none; opacity: .5; transform: translateY(100%); }
+  .nbg i.pre { opacity: .001; transform: none; } /* วาดชั้นถัดไปไว้ล่วงหน้า กดครั้งแรกจะไม่กระตุก */
+  .nbg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(120% 75% at 50% 42%, rgb(255 251 238 / .9), rgb(255 248 230 / .78) 55%, rgb(250 240 214 / .62)); }
   @media (prefers-reduced-motion: reduce) { .nbg i { transition: opacity .3s; transform: none; } }
   .nwrap { max-width: 1040px; margin: 0 auto; }
   .nh { text-align: center; }
