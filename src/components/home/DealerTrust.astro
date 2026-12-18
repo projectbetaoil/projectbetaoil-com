@@ -1,0 +1,191 @@
+---
+// "ก่อนสั่งกับเรา" ตามไฟล์ดีไซน์ Website Beta Oil.pdf: HOPEFUL x RELIFE (เราคือใคร) → เช็กบัตรตัวแทน → สินค้ามี อย.
+// ข้อมูลทั้งหมดดึงจาก src/data/site.ts (store.dealerId, store.appointment, store.dealerCheckUrl, store.dealerVideoUrl, product.fdaNumber, fdaRecord)
+// ⚠ ดีไซน์เขียนว่า "ร้านนี้ดูแลโดยบริษัท โฮปฟูล เวลเนส จำกัด" แต่ผู้ขายคือ รีไลฟ์ โซลูชั่นส์ จึงใช้ชื่อเรา (ดู docs/DESIGN-HANDOFF.md)
+// ⚠ ชื่อผู้ถือบัตรยังไม่ยืนยัน (ในดีไซน์ไม่ตรงกับรูปบัตร): แสดงเมื่อใส่ store.appointment.holder แล้วเท่านั้น
+// ⚠ ปุ่ม "ตรวจรหัสกับโฮปฟูล" แสดงเมื่อใส่ store.dealerCheckUrl แล้ว · การ์ดวิดีโอกดเล่นได้เมื่อใส่ store.dealerVideoUrl
+// ⚠ กฎ อย.: ส่วนนี้พูดแค่ตัวแทน บริษัท และเลข อย. ไม่มีคำอ้างสรรพคุณ
+import Pic from '@/components/ui/Pic.astro';
+import { oryorCheckUrl } from '@/data/design';
+import { fdaCheckUrl } from '@/data/site';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+const { lang, t } = useLang(Astro);
+const { store, product, fdaRecord, brand } = siteFor(lang);
+const ap = store.appointment;
+const checkUrl = fdaCheckUrl ?? oryorCheckUrl;
+const ext = { target: '_blank', rel: 'noopener' };
+---
+<section class="trust" id="dealer" aria-labelledby="co-h" data-trust>
+  <div class="co">
+    <div class="co-art">
+      <Pic name="company" w={780} h={460} sizes="(max-width: 1119px) 100vw, 1120px" alt={t('ผู้บริหาร HOPEFUL และ RELIFE หน้าอาคารบริษัท', 'HOPEFUL and RELIFE executives in front of the company buildings')} />
+    </div>
+    <div class="co-txt">
+      <h2 id="co-h" class="sr">HOPEFUL x RELIFE · {store.legalName}</h2>
+      <p>{t(
+        <>เป็นตัวแทนจำหน่ายและพาร์ทเนอร์อย่างเป็นทางการ ด้านการตลาดออนไลน์และอีคอมเมิร์ซ <span class="nb">ให้กับแบรนด์ HOPEFUL (โฮปฟูล)</span></>,
+        <>Official dealer and online marketing and e-commerce partner of the HOPEFUL brand</>,
+      )}</p>
+    </div>
+  </div>
+
+  <div class="gold">
+    <div class="deal">
+      <Pic class="boxes" name="dealer-boxes" w={420} h={390} sizes="(max-width: 719px) 48vw, 460px" alt={t('กล่อง ซอง และแผงซอฟต์เจล BETA OIL', 'BETA OIL box, pouch and softgel blister')} />
+      <div class="head">
+        <h2 id="dealer-h">{t('ก่อนสั่งกับเรา', 'Before you order')}</h2>
+        <p class="badge">{t('เช็กบัตรตัวแทนได้', 'Check our dealer card')}</p>
+        <p class="lead">{t(`ร้านนี้ดูแลโดย ${store.legalName} ดูบัตรตัวแทนด้านล่าง หรือคัดลอกรหัสไปเช็กกับโฮปฟูลได้เลย`, `This shop is run by ${store.legalName}. See our dealer card below, or copy the code and check it with HOPEFUL.`)}</p>
+        <div class="code">
+          <span><small>{t('รหัสตัวแทนของเรา', 'Our dealer ID')}</small><b>{store.dealerId}</b></span>
+          <button type="button" data-copy={store.dealerId}>{t('คัดลอกรหัส', 'Copy ID')}</button>
+        </div>
+        {store.dealerCheckUrl && <>
+          <a class="pill blue" href={store.dealerCheckUrl} {...ext}>{t('ตรวจรหัสกับโฮปฟูล ↗', 'Check the ID with HOPEFUL ↗')}</a>
+          <p class="hint">{t(`พอเปิดหน้าเว็บแล้ว ให้พิมพ์หรือวาง ${store.dealerId} ในช่องค้นหา`, `On that page, type or paste ${store.dealerId} into the search box`)}</p>
+        </>}
+        <a class="page" href={brand.line.url} rel="noopener">{t('อยากเช็กเพจที่กำลังคุยอยู่? ถามเราทาง LINE', 'Not sure about a page you are chatting with? Ask us on LINE')}</a>
+      </div>
+    </div>
+
+    <div class="proof">
+      <figure class="card">
+        <Pic name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 44vw, 360px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} />
+        <figcaption>
+          {ap.holder && <span class="holder">{t('ผู้ถือบัตร', 'Card holder')} <b>{ap.holder}</b></span>}
+          <span class="letter">
+            <Pic class="ltr" name="dealer-letter" w={136} h={197} sizes="40px" alt={t(`หนังสือแต่งตั้งตัวแทนจำหน่าย ปี ${ap.year}`, `Dealer appointment letter ${ap.year}`)} />
+            <span><b>{t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}</b>{ap.period}</span>
+          </span>
+          <small class="note">{store.dealerProof}</small>
+        </figcaption>
+      </figure>
+      {store.dealerVideoUrl
+        ? <a class="video" href={store.dealerVideoUrl} {...ext} aria-label={t('ดูคลิป ซื้อกับรีไลฟ์ (เปิดแท็บใหม่)', 'Watch the clip: buying from Relife (opens a new tab)')}><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 50vw, 420px" alt="" /></a>
+        : <figure class="video soon"><Pic name="dealer-video" w={416} h={240} sizes="(max-width: 719px) 50vw, 420px" alt="" /><figcaption>{t('คลิปจากเรา เร็วๆ นี้', 'Video coming soon')}</figcaption></figure>}
+    </div>
+
+    <div class="fda-wrap">
+      <h2 class="fda-h" id="fda-h2">{t(<>สินค้ามี อย<i>.</i></>, <>Thai FDA registered<i>.</i></>)}</h2>
+      <a class="pill gold-pill" href={checkUrl} {...ext}>{t('เช็คผ่านเว็บไซต์ด้วยตัวเอง ↗', 'Check on the Thai FDA website ↗')}</a>
+      <div class="fda-card">
+        <Pic name="fda" w={680} h={224} class="fda-art" sizes="(max-width: 719px) 100vw, 760px" alt={t(`หน้าข้อมูลผลิตภัณฑ์เลข ${product.fdaNumber} ในระบบตรวจสอบของ อย. กับแผงซอฟต์เจล BetaOil`, `The Thai FDA product page for ${product.fdaNumber}, with a BetaOil softgel blister`)} />
+        <table class="fda">
+          <thead><tr><th scope="col">{t('ประเภทผลิตภัณฑ์', 'Product type')}</th><th scope="col">{t('ใบสำคัญ/ใบอนุญาต', 'Registration no.')}</th><th scope="col">{t('ชื่อผลิตภัณฑ์ ไทย-อังกฤษ', 'Product name (TH / EN)')}</th></tr></thead>
+          <tbody><tr><td>{t('อาหาร (สบ.5/สบ.7)', 'Food (Sor.Bor.5/7)')}</td><td class="no">{product.fdaNumber}</td><td>{fdaRecord.nameTh} / {fdaRecord.nameEn}</td></tr></tbody>
+        </table>
+      </div>
+      <p class="src">{t('สถานะในระบบ อย.', 'Status in the Thai FDA database:')} {fdaRecord.statusShort} · {t('ตรวจล่าสุด', 'last checked')} {fdaRecord.checkedAt}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { tx } from '@/i18n/client';
+  document.querySelector('[data-trust]')?.addEventListener('click', async (ev) => {
+    const b = (ev.target as Element).closest<HTMLButtonElement>('[data-copy]');
+    if (!b) return;
+    const label = b.textContent;
+    try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = tx('คัดลอกแล้ว ✓', 'Copied ✓'); } catch { b.textContent = b.dataset.copy!; }
+    setTimeout(() => { b.textContent = label; }, 2200);
+  });
+</script>
+
+<style>
+  .trust { --blue: #3d6fe0; --red: #d23a2a; background: #f1ece6; overflow: hidden; }
+  .trust :global(img) { display: block; width: 100%; height: auto; }
+  .nb { white-space: nowrap; }
+
+  /* ---------- HOPEFUL x RELIFE ---------- */
+  .co { position: relative; container-type: inline-size; }
+  .co-txt { padding: 4px 18px 18px; text-align: center; }
+  .co-txt p { margin: 0 auto; max-width: 36ch; font-size: 14px; line-height: 1.6; color: #3a3530; }
+
+  /* ---------- ก่อนสั่งกับเรา (พื้นทอง) ---------- */
+  .gold { background: linear-gradient(180deg, #e8c78c 0%, #eed3a2 40%, #f3dfba 75%, #f6e7cc 100%); padding: 26px 14px 30px; }
+  .deal { display: grid; grid-template-columns: 37% 1fr; align-items: center; gap: 6px; }
+  .boxes { display: block; margin-left: -34px; width: calc(100% + 34px); filter: drop-shadow(0 14px 18px rgb(110 70 10 / .25)); }
+  .head { position: relative; z-index: 1; text-align: center; display: grid; justify-items: center; }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: clamp(28px, 8.4vw, 48px); line-height: 1.1; color: #2b2622; font-weight: 800; letter-spacing: -.01em; }
+  .badge { margin: 6px 0 8px; padding: 3px 12px; border-radius: 4px; background: linear-gradient(90deg, #a8742a, #c99545); color: #fff; font-weight: 700; font-size: clamp(14px, 4.2vw, 20px); }
+  .lead { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: #3a3530; }
+  .code { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; max-width: 330px; padding: 8px 8px 8px 12px; background: #fff; border-radius: 14px; box-shadow: 0 3px 10px rgb(110 70 10 / .14); }
+  .code span { display: grid; text-align: left; }
+  .code small { font-size: 11px; color: #6b665d; }
+  .code b { font-size: clamp(20px, 5.9vw, 34px); line-height: 1.05; color: #2b2622; letter-spacing: .02em; font-weight: 800; }
+  .code button { flex: none; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1.5px solid #2b2622; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #2b2622; cursor: pointer; }
+  .code button:active { transform: scale(.96); }
+  .pill.blue { margin-top: 10px; min-height: 40px; padding: 0 16px; background: var(--blue); color: #fff; font-size: 14px; border-radius: 8px; }
+  .hint { margin: 6px 0 0; font-size: 11.5px; color: #3a3530; }
+  .page { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+
+  .proof { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; align-items: center; margin-top: 18px; }
+  .card { margin: 0; padding: 8px; background: #fff; border-radius: 14px; box-shadow: 0 3px 12px rgb(110 70 10 / .16); }
+  .card :global(img) { border-radius: 8px; }
+  .card figcaption { display: grid; gap: 6px; margin-top: 8px; font-size: 12px; color: #3a3530; }
+  .holder b { color: #2b2622; }
+  .letter { display: flex; align-items: center; gap: 8px; }
+  .ltr { flex: none; width: 34px; }
+  .ltr :global(img) { border-radius: 2px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
+  .letter > span { display: grid; font-size: 11px; color: #6b665d; line-height: 1.35; }
+  .letter b { color: var(--red); font-size: 12.5px; }
+  .note { font-size: 10px; line-height: 1.45; color: #6b665d; }
+  .video { display: block; margin: 0; position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 3px 12px rgb(0 0 0 / .18); }
+  .video :global(img) { border-radius: 10px; }
+  a.video:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .soon figcaption { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 3px 10px; border-radius: 99px; background: rgb(0 0 0 / .62); color: #fff; font-size: 11px; white-space: nowrap; }
+
+  /* ---------- สินค้ามี อย. ---------- */
+  .fda-wrap { margin-top: 28px; display: grid; justify-items: start; }
+  .fda-h i { font-style: normal; color: var(--red); }
+  .gold-pill { margin-top: 6px; min-height: 34px; padding: 0 14px; font-size: 12.5px; border-radius: 8px; background: linear-gradient(90deg, #a8742a, #d6a85a); color: #fff; box-shadow: 0 3px 8px rgb(120 80 20 / .3); }
+  .fda-card { width: 100%; margin-top: 12px; }
+  .fda-art { display: block; margin-inline: -14px; width: calc(100% + 28px); }
+  .fda { position: relative; width: 100%; margin-top: -10px; border-collapse: separate; border-spacing: 0; font-size: 11.5px; line-height: 1.45; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 14px rgb(40 60 140 / .16); }
+  .fda th { background: var(--blue); color: #fff; font-weight: 600; text-align: left; padding: 9px 8px; vertical-align: bottom; }
+  .fda td { padding: 9px 8px; vertical-align: top; color: #2b2622; }
+  .fda .no { white-space: nowrap; font-weight: 700; }
+  .src { margin: 8px 0 0; font-size: 11px; color: #6b665d; }
+
+  @media (max-width: 374px) {
+    .deal { grid-template-columns: 34% 1fr; }
+    .code b { font-size: 21px; }
+    .fda { font-size: 10.5px; }
+  }
+
+  /* แท็บเล็ต: ข้อความบริษัทวางบนรูป ฝั่งซ้ายใต้โลโก้ · ส่วนอื่นกว้างสุด 720px */
+  @media (min-width: 720px) {
+    .co { max-width: 1280px; margin-inline: auto; }
+    .co-txt { position: absolute; left: 8.6%; top: 37%; width: 40%; padding: 0; text-align: left; }
+    .co-txt p { margin: 0; max-width: none; font-size: clamp(14px, 1.9cqw, 22px); }
+    .gold { padding: 44px 24px 52px; }
+    .deal, .proof, .fda-wrap { max-width: 720px; margin-inline: auto; }
+    .boxes { margin-left: 0; width: 100%; }
+    .ltr { width: 44px; }
+    .lead { font-size: 15px; max-width: 36ch; }
+    .code small { font-size: 13px; }
+    .code button { min-height: 44px; padding: 0 16px; font-size: 15px; }
+    .page, .hint { font-size: 14px; }
+    .card figcaption { font-size: 14px; }
+    .letter > span { font-size: 13px; }
+    .letter b { font-size: 15px; }
+    .note { font-size: 12px; }
+    .fda-wrap { justify-items: center; text-align: center; }
+    .fda-art { margin-inline: 0; width: 100%; }
+    .fda { font-size: 14px; }
+    .fda th, .fda td { padding: 12px 14px; text-align: left; }
+    .src { font-size: 13px; }
+  }
+
+  /* คอม: บัตร + กล่อง ซ้าย | หัวข้อ + รหัส ขวา แล้วบล็อก อย. ตรงกลางด้านล่าง */
+  @media (min-width: 1024px) {
+    .gold { padding: 64px 32px 72px; }
+    .deal { max-width: 980px; grid-template-columns: 1fr 1.1fr; gap: 40px; }
+    .proof { max-width: 820px; }
+    .boxes { width: 86%; justify-self: center; }
+    .proof { grid-template-columns: 1fr 1.2fr; gap: 28px; margin-top: 36px; }
+    .fda-wrap { max-width: 860px; margin-top: 56px; }
+    .lead { font-size: 16px; }
+  }
+</style>

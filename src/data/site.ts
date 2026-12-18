@@ -30,6 +30,8 @@ export const store = {
   logo: '/images/d/relife-logo.webp',
   // ลิงก์ตรวจรหัสตัวแทนบนเว็บผู้จัดจำหน่าย (ปุ่ม "ตรวจรหัสกับโฮปฟูล" ในดีไซน์) TODO: ขอลิงก์จริง
   dealerCheckUrl: null as string | null,
+  // คลิปยืนยันตัวแทน (การ์ดวิดีโอข้างบัตรตัวแทนบนหน้าแรก) ใส่ลิงก์ YouTube/TikTok เมื่อได้ไฟล์ แล้วรูปจะกดเล่นได้ TODO: รอคลิป
+  dealerVideoUrl: null as string | null,
   // ชื่อผู้ถือบัตร/หนังสือแต่งตั้ง: ในดีไซน์ชื่อไม่ตรงกับรูปบัตรเดิม รอยืนยัน
   appointment: { year: '2569', period: '1 มกราคม – 31 ธันวาคม 2569', holder: null as string | null, letterNo: null as string | null },
   // ประกาศจากผู้จัดจำหน่ายว่าเราเป็นตัวแทนที่ถูกต้อง (มีรูปบุคคลและเบอร์โทร: รอเจ้าของอนุมัติก่อนขึ้นรูป)
