@@ -53,8 +53,8 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
               {save(p) > 0 && <p class="sv">{t(`ประหยัด ${money(save(p))} เทียบกับซื้อทีละกล่อง`, `Save ${money(save(p))} vs. single boxes`)}</p>}
             </div>
             <picture class="pv" aria-hidden="true">
-              <source type="image/avif" srcset={`${img(p.boxes)}-480.avif 480w, ${img(p.boxes)}-800.avif 800w`} sizes="(min-width: 900px) 220px, 130px" />
-              <img src={`${img(p.boxes)}-480.webp`} srcset={`${img(p.boxes)}-480.webp 480w, ${img(p.boxes)}-800.webp 800w`} sizes="(min-width: 900px) 220px, 130px" width="480" height="480" alt="" loading="lazy" decoding="async" />
+              <source type="image/avif" srcset={`${img(p.boxes)}-480.avif 480w, ${img(p.boxes)}-800.avif 800w`} sizes="(min-width: 1024px) 320px, (min-width: 720px) 220px, 130px" />
+              <img src={`${img(p.boxes)}-480.webp`} srcset={`${img(p.boxes)}-480.webp 480w, ${img(p.boxes)}-800.webp 800w`} sizes="(min-width: 1024px) 320px, (min-width: 720px) 220px, 130px" width="480" height="480" alt="" loading="lazy" decoding="async" />
             </picture>
           </div>
         ))}
@@ -109,6 +109,15 @@ const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/pr
       track('select_item', { pack_boxes: Number(r.dataset.boxes), items: [itemOf(r.value, Number(r.dataset.price))] });
     });
     paint();
+    // ภาพกองกล่องของทุกชุด: เริ่มโหลดตั้งแต่ผู้ใช้เลื่อนมาใกล้ส่วนนี้ (ล่วงหน้าราว 1.5 จอ) รวมภาพชุดที่ยังซ่อนอยู่ด้วย
+    // เดิมเป็น loading="lazy" อย่างเดียว: มือถือเริ่มโหลดภาพตอนส่วนนี้โผล่บนจอแล้ว และภาพชุดอื่นเริ่มโหลดตอนแตะเลือก ภาพจึงขึ้นช้า
+    // (ภาพซ่อนอยู่ใน hidden ถ้าเป็น lazy เบราว์เซอร์จะไม่โหลดจนกว่าจะเห็น เปลี่ยนเป็น eager จึงโหลดไว้ก่อนได้ รวมราว 110 KB)
+    const pre = new IntersectionObserver((es) => {
+      if (!es.some((x) => x.isIntersecting)) return;
+      f.querySelectorAll<HTMLImageElement>('.dt img').forEach((im) => (im.loading = 'eager'));
+      pre.disconnect();
+    }, { rootMargin: '150% 0px' });
+    pre.observe(f);
     f.addEventListener('submit', (e) => {
       e.preventDefault();
       const r = sel(), qty = Number(out.value), price = Number(r.dataset.price);

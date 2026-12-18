@@ -57,10 +57,13 @@ const facts = [
           <figure class="ph-slide" data-slide aria-label={t('ชุดที่เลือก', 'Selected set')}>
             {packs.map((p, i) => { const sh = shot(boxShot(p.boxes)); return (
               <div class:list={['ph-stack', p.boxes > 1 && 'ph-stack--n']} data-stack={i} style={i ? 'opacity:0;visibility:hidden' : undefined}>
+                {/* ภาพชุดแรกโหลดทันที (ภาพหลักของหน้า) · ภาพชุดอื่นซ่อนอยู่ จึงเก็บที่อยู่ไว้ใน data-* ก่อน
+                    ไม่ให้แย่งเน็ตกับภาพหลักตอนเปิดหน้าบนมือถือ (เดิมโหลดพร้อมกัน 5 ภาพ ภาพหลักขึ้นช้าสุด)
+                    สคริปต์ด้านล่างใส่ที่อยู่จริงเมื่อหน้าโหลดเสร็จ หรือทันทีที่แตะเลือกชุดนั้น */}
                 <picture>
-                  <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
-                  <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width="1000" height="1000" decoding="async"
-                    loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} />
+                  <source type="image/avif" srcset={i === 0 ? sh.avif : undefined} data-srcset={i === 0 ? undefined : sh.avif} sizes={SIZES} />
+                  <img src={i === 0 ? sh.src : undefined} srcset={i === 0 ? sh.webp : undefined} data-src={i === 0 ? undefined : sh.src} data-srcset={i === 0 ? undefined : sh.webp} sizes={SIZES} alt={p.boxes === 1 ? t(`BetaOil ${p.label} พร้อมส่วนผสม ดอกคาโนลา มะกอก และรวงข้าว`, `BetaOil ${p.label} with canola flowers, olives and rice`) : t(`BetaOil ${p.label} กล่องเรียงเป็นชั้นครบ ${p.boxes} กล่อง`, `BetaOil ${p.label}: ${p.boxes} boxes stacked`)} width="1000" height="1000" decoding="async"
+                    loading="eager" fetchpriority={i === 0 ? 'high' : undefined} />
                 </picture>
                 {p.boxes > 1 && <b class="ph-count" aria-hidden="true">×{boxesT(p.boxes)}</b>}
               </div>
@@ -68,9 +71,10 @@ const facts = [
           </figure>
           {views.map((v) => { const sh = shot(v.id); return (
             <figure class="ph-slide" data-slide aria-label={v.label}>
+              {/* ภาพถัดไปในแกลเลอรี (ซอง แผง เม็ด): โหลดหลังภาพหลัก หรือทันทีที่เริ่มปัด/กดดู (เหมือนภาพชุดด้านบน) */}
               <picture>
-                <source type="image/avif" srcset={sh.avif} sizes={SIZES} />
-                <img src={sh.src} srcset={sh.webp} sizes={SIZES} alt={v.alt} width="1000" height="1000" loading="lazy" decoding="async" />
+                <source type="image/avif" data-srcset={sh.avif} sizes={SIZES} />
+                <img data-src={sh.src} data-srcset={sh.webp} sizes={SIZES} alt={v.alt} width="1000" height="1000" loading="lazy" decoding="async" />
               </picture>
             </figure>
           ); })}
@@ -105,7 +109,7 @@ const facts = [
               data-i={i} data-short={boxesT(p.boxes)} data-sku={skuOf(product.slug, p.boxes)} data-label={p.label} data-price={p.price} data-per={perBox(p)} data-save={save(p)}
               aria-label={t(`${p.boxes} กล่อง ${caps(p.boxes)} แคปซูล ราคา ${baht(p.price!)} ตกกล่องละ ${baht(perBox(p))}${save(p) > 0 ? ` ประหยัด ${baht(save(p))}` : ''}`, `${boxesT(p.boxes)}, ${caps(p.boxes)} capsules, ${baht(p.price!)}, ${baht(perBox(p))} per box${save(p) > 0 ? `, save ${baht(save(p))}` : ''}`)}>
               <span class="pk-r" aria-hidden="true"></span>
-              <img class="pk-img" src={`/images/product/${boxShot(p.boxes)}-hero-240.webp`} alt="" width="240" height="240" loading="lazy" decoding="async" />
+              <img class="pk-img" src={`/images/product/${boxShot(p.boxes)}-hero-240.webp`} alt="" width="240" height="240" loading="lazy" decoding="async" fetchpriority="low" />
               <span class="pk-n"><b>{boxesT(p.boxes)}</b><small>{caps(p.boxes)} {t('แคปซูล', 'capsules')}</small></span>
               <span class="pk-p"><b>{baht(p.price!)}</b>{p.compareAt ? <small><s>{baht(p.compareAt)}</s></small> : <small>{t('กล่องละ', 'per box')} {baht(perBox(p))}</small>}</span>
               {save(p) > 0 && <span class="pk-save"><span class="sv-l">{t('ประหยัด ', 'Save ')}</span>{baht(save(p))}</span>}
@@ -185,6 +189,17 @@ const facts = [
     let cur = 0;
     let qty = 1;
     const show = (el: HTMLElement, on: boolean) => { el.style.opacity = on ? '1' : '0'; el.style.visibility = on ? 'visible' : 'hidden'; };
+    // ภาพชุดที่ยังไม่ได้โหลด: ย้ายที่อยู่จาก data-* ไปใส่จริง (ดูหมายเหตุที่ markup)
+    const wakeIn = (el?: Element) => el?.querySelectorAll<HTMLImageElement | HTMLSourceElement>('[data-srcset]').forEach((e) => {
+      e.srcset = e.dataset.srcset!; delete e.dataset.srcset;
+      if (e instanceof HTMLImageElement && e.dataset.src) { e.src = e.dataset.src; delete e.dataset.src; }
+    });
+    const wake = (i: number) => wakeIn(stacks[i]);
+    const wakeAll = () => wakeIn(root);
+    // โหลดภาพชุดอื่นไว้ล่วงหน้าหลังภาพหลักขึ้นแล้ว จะได้สลับชุดได้ทันทีไม่ต้องรอ
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const later = () => (ric ? ric(wakeAll, { timeout: 1500 }) : setTimeout(wakeAll, 300));
+    document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
 
     // ---------- แกลเลอรี: ปัด (scroll-snap) · จุด/รูปย่อ · ลูกศร (คอม) ----------
     const track = $('[data-track]');
@@ -201,6 +216,9 @@ const facts = [
       root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!.disabled = i === 0;
       root.querySelector<HTMLButtonElement>('[data-nav="1"]')!.disabled = i === slides.length - 1;
     };
+    // เริ่มปัด/กดดูภาพถัดไปก่อนหน้าโหลดเสร็จ: โหลดภาพแกลเลอรีทันที
+    track.addEventListener('scroll', wakeAll, { once: true, passive: true });
+    root.querySelectorAll('[data-dot], [data-nav]').forEach((b) => b.addEventListener('pointerdown', wakeAll, { once: true, passive: true }));
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(slides.indexOf(e.target as HTMLElement)); }), { root: track, threshold: 0.6 });
     slides.forEach((s) => io.observe(s));
     root.querySelector<HTMLButtonElement>('[data-nav="-1"]')!.disabled = true;
@@ -227,6 +245,7 @@ const facts = [
     // ---------- เลือกชุด ----------
     const pick = (next: number, focus = false) => {
       if (next === cur) return;
+      wake(next);
       const prev = cur; cur = next;
       const a = packs[prev], b = packs[next];
       packs.forEach((p, i) => { p.setAttribute('aria-checked', String(i === next)); p.tabIndex = i === next ? 0 : -1; });
@@ -260,7 +279,10 @@ const facts = [
       $('[data-bar-name]').textContent = b.dataset.short!;
       setQty(1);
     };
-    packs.forEach((p, i) => p.addEventListener('click', () => pick(i)));
+    packs.forEach((p, i) => {
+      p.addEventListener('click', () => pick(i));
+      p.addEventListener('pointerdown', () => wake(i), { passive: true }); // เริ่มโหลดตั้งแต่นิ้วแตะ ก่อนปล่อยนิ้ว
+    });
     // ลูกศรขึ้น/ลง/ซ้าย/ขวา เลือกชุด (radiogroup)
     $('.ph-packs').addEventListener('keydown', (e) => {
       const k = (e as KeyboardEvent).key;
