@@ -5,12 +5,11 @@
    ช่วงภาพบริษัทถึงเช็กของแท้ไล่สีเป็นสีน้ำผึ้งแล้วกลับเป็นครีม (ลูกค้าเลือกแบบนี้จากพรีวิว 3 แบบ ดูประวัติ git) */
 
 /* ---------- ส่วนร่วม ---------- */
-/* รอยต่อพื้นครีม ↔ ส่วนสีเข้ม: เส้นโค้งคมเหมือนขอบฟ้า มีเส้นทองบางๆ ตามขอบ (ไม่ไล่สีครีมเข้าสีเข้ม ซึ่งจะออกมาเป็นสีเทาขุ่น)
-   .up = ส่วนสีเข้มโค้งขึ้นมาจากด้านล่าง (ก่อนฉากเส้นเลือด) · .down = ส่วนสีเข้มโค้งปิดลงไปด้านล่าง (หลังข้อมูลผลิตภัณฑ์) */
-body.page-home .seam.arc { position: relative; height: clamp(48px, 7vw, 112px); background: var(--cv); overflow: hidden; }
-body.page-home .seam.arc::before { content: ''; position: absolute; left: -10%; right: -10%; height: 200%; background: var(--d); }
-body.page-home .seam.up::before { top: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-shadow: 0 -2px 0 rgb(224 181 77 / .55), 0 -18px 40px -10px rgb(224 181 77 / .35); }
-body.page-home .seam.down::before { bottom: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; box-shadow: 0 2px 0 rgb(224 181 77 / .55), 0 18px 40px -10px rgb(90 62 10 / .25); }
+/* รอยต่อพื้นครีม ↔ ส่วนสีเข้ม: ไล่ผ่านสีทองแล้วค่อยเป็นน้ำตาลเข้ม เหมือนแสงเย็นเข้าสู่กลางคืน (แบบเดียวกับทางเข้าฉากทุ่งข้าว)
+   ไม่ไล่ครีมเข้าดำตรงๆ ซึ่งจะออกมาเป็นสีเทาขุ่น · .dusk-in = ก่อนฉากเส้นเลือด (ดำ) · .dusk-out = หลังข้อมูลผลิตภัณฑ์ (น้ำตาลเข้ม) */
+body.page-home .seam { height: clamp(140px, 18vw, 260px); }
+body.page-home .seam.dusk-in { background: linear-gradient(180deg, var(--cv) 0%, #f6e2b6 18%, #e7bd6e 38%, #a8742a 58%, #4a2c0a 80%, #000 100%); }
+body.page-home .seam.dusk-out { background: linear-gradient(180deg, #1c1305 0%, #4a2c0a 20%, #a8742a 44%, #e7bd6e 64%, #f6e2b6 82%, var(--cv) 100%); }
 body.page-home .nine { background: radial-gradient(70% 60% at 50% 45%, #fffbf1, var(--cv) 75%); }
 body.page-home .rg { background: radial-gradient(80% 60% at 50% 50%, #fffdf8, var(--cv) 80%); }
 .page-home footer.site { background: var(--cv); border-top-color: rgb(59 35 20 / .1); }
@@ -41,3 +40,10 @@ body.page-home .rg-intro { background: transparent; }
 body.page-home .rg-intro::before { -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 body.page-home .rg-intro::after { background: linear-gradient(transparent, var(--cv)); }
 
+
+/* วงล้อ 9 สารสกัด: ภาพพื้นหลังจางลงที่ขอบล่าง ไม่เป็นขอบตัด */
+body.page-home .nine .nbg.nbg { -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent); mask-image: linear-gradient(180deg, #000 72%, transparent); }
+/* หัวส่วนรีวิว: ไม่ใช้พื้นเบลอจากรูปลูกค้า (ทำให้เป็นคราบเทาดำรอบรูป) ใช้แสงทองนุ่มๆ แทน */
+body.page-home .rg-intro::before { filter: none; opacity: 1; background: radial-gradient(45% 60% at 30% 55%, rgb(240 210 150 / .45), transparent 70%), radial-gradient(40% 50% at 75% 50%, rgb(255 236 200 / .5), transparent 70%); }
+/* วันละ 1 แคปซูล (คอม): ภาพเจ้าของผลิตภัณฑ์ชัดเต็มที่ จางแค่ขอบบนสุดนิดเดียว */
+@media (min-width: 720px) { body.page-home .htk.htk-photo .htk-pic.htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 3%); mask-image: linear-gradient(180deg, transparent 0, #000 3%); } }
