@@ -4,7 +4,7 @@
 // - ใช้ทันทีตอนฉากใกล้เข้าจอ (รูปเดียว ~16 KB) · เครื่องที่ไหว 3D จะสลับเป็นฉาก 3D เมื่อโหลดเสร็จ
 // - ตำแหน่ง ขนาด ความเร็ว และโหมด (เลือก / จาง / LDL เกาะผนัง) คิดแบบเดียวกับฉาก 3D
 import type { Mode } from './bloodScene';
-import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
+import { bloodProfile, plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
 
 const ATLAS = '/images/design/flow/particles.webp';
 const CELL = 128, FILL = 0.69; // รัศมี 1 หน่วยในรูปแต่ละช่อง = 69% ของครึ่งช่อง (ดู renderSprites)
@@ -14,14 +14,14 @@ const VH = 2 * 20 * Math.tan((15 * Math.PI) / 180), CAMZ = 20;
 type G = 'rbc' | 'ldl' | 'hdl' | 'tg';
 type P = { g: G; i: number; x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; wz: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number; sx?: number; sy?: number; sr?: number };
 
-export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
+export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolean; strong: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
   const c = canvas.getContext('2d')!;
   const img = new Image(); img.decoding = 'async'; img.src = ATLAS;
   img.onload = () => { if (!running) draw(0); };
 
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-  const n = { rbc: mobile ? 18 : 56, ldl: mobile ? 7 : 15, hdl: mobile ? 5 : 12, tg: mobile ? 4 : 7 }; // ตรงกับฉาก 3D (bloodScene.ts)
+  const P = bloodProfile(mobile, opt.strong), n = P.n; // ตรงกับฉาก 3D (bloodScene.ts)
   const size = { rbc: [0.9, 1.1], ldl: [0.6, 0.68], hdl: [0.4, 0.46], tg: [0.85, 1.05] } as Record<G, number[]>;
   const speed = { rbc: 1, ldl: 0.8, hdl: 0.9, tg: 0.7 };
   const ps: P[] = [];
@@ -75,7 +75,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (pqE < 0.004) return;
     const ss = sites(), sp = span(), vis = Math.min(1, (VW / 2 + 0.5) / sp), rB = half * (mobile ? 0.09 : 0.08);
     const key = `${ss[0].x}|${VW.toFixed(2)}|${half.toFixed(3)}`;
-    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, mobile ? 150 : 640); }
+    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, P.beads); }
     const q = Math.round(pqE * 30) / 30; // ตอนคราบโต วาดภาพพักใหม่แค่ 30 ขั้น (ไม่ใช่ทุกเฟรม) ให้มือถือเบา
     const d = Math.min(devicePixelRatio, 2), ok = `${key}|${q}|${W}x${H}`;
     if (!off) off = document.createElement('canvas');

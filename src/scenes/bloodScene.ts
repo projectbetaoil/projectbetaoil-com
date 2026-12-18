@@ -10,7 +10,7 @@ import {
   PMREMGenerator, Fog, Mesh, DoubleSide, MeshBasicMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, BufferGeometry, BufferAttribute, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace, MathUtils,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
+import { bloodProfile, plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
 import { dprCap } from '@/lib/quality';
 
 export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
@@ -107,11 +107,13 @@ export function renderSprites() {
   return canvas.toDataURL('image/png');
 }
 
-export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
+export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boolean; strong: boolean; still: boolean; onFocus?: (x: number, y: number, r: number, on: boolean) => void }) {
   const { mobile, still } = opt;
+  // mobile = จอแคบ (จัดวาง/ขนาดจุดแตะ) · P = จำนวนอนุภาคและความหนักตามเครื่อง (bloodProfile ใน bloodPlaque.ts)
+  const P = bloodProfile(mobile, opt.strong), lite = P.lite;
   const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: 'default' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
-  renderer.setPixelRatio(dprCap(mobile ? 1.25 : 2)); // มือถือ 1.25 (เดิม 1.5): พิกเซลที่ต้องวาดลดลง ~30% ภาพยังคม
+  renderer.setPixelRatio(dprCap(P.dpr)); // มือถือเครื่องแรง 1.5 · มือถือทั่วไป 1.25 (พิกเซลที่ต้องวาดลดลง ~30% ภาพยังคม)
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -126,12 +128,11 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const VH = 2 * 20 * Math.tan(MathUtils.degToRad(15)); // ความสูงภาพที่ระนาบ z=0 (หน่วยโลก)
 
   // ----- วัสดุ -----
-  const { rbcMat, ldlMat, hdlMat, tgMat, bandMat } = makeMats(mobile);
+  const { rbcMat, ldlMat, hdlMat, tgMat, bandMat } = makeMats(lite);
 
   // ----- กลุ่มอนุภาค -----
-  // มือถือ: ลดจำนวนอนุภาคลงราว 40% (เดิม 30/10/8/5) ให้ภาพลื่นบน iPhone · ตัวเลขต้องตรงกับฉากสำรอง bloodFlat.ts
-  const nR = mobile ? 18 : 56, nL = mobile ? 7 : 15, nH = mobile ? 5 : 12, nT = mobile ? 4 : 7;
-  const { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo } = makeGeos(!mobile);
+  const nR = P.n.rbc, nL = P.n.ldl, nH = P.n.hdl, nT = P.n.tg;
+  const { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo } = makeGeos(!lite);
   const mk = (g: BufferGeometry, m: MeshStandardMaterial, n: number) => { const im = new InstancedMesh(g, m, n); im.frustumCulled = false; scene.add(im); return im; };
   const rbc = mk(rbcGeo, rbcMat, nR), ldl = mk(ldlGeo, ldlMat, nL), hdl = mk(hdlGeo, hdlMat, nH), tg = mk(tgGeo, tgMat, nT);
   const ldlBand = mk(bandGeo, bandMat, nL), hdlBand = mk(bandGeo, bandMat.clone(), nH);
@@ -204,8 +205,8 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   // ไม่ใช้แสง/tone mapping: สีตรงกับฉากสำรองและเนื้อผนังในรูป (แบบมีแสงเดิมออกมาเป็นแถบมืดตามผนัง)
   const fat = new Mesh(fatGeo, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false, fog: false }));
   fat.frustumCulled = false; fat.visible = false; scene.add(fat);
-  const NB = mobile ? 150 : 640; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
-  const beadMesh = new InstancedMesh(new SphereGeometry(1, mobile ? 8 : 14, mobile ? 6 : 10), mobile ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
+  const NB = P.beads; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
+  const beadMesh = new InstancedMesh(new SphereGeometry(1, lite ? 8 : 14, lite ? 6 : 10), lite ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
   beadMesh.frustumCulled = false; beadMesh.visible = false; beadMesh.count = 0; scene.add(beadMesh);
   // เปลือกคลุมคราบ (fibrous cap): แถบโปร่งแสงสีชมพูขาวคลุมผิวคราบด้านช่องเลือด ขอบสว่าง ยังเห็นเม็ดไขมันข้างใต้
   // ผนังอักเสบ: แสงแดงเรื่อแบบบวกสี (additive) ในเนื้อผนังรอบคราบ หายใจช้าๆ (เปลี่ยนแค่สีวัสดุ ไม่คำนวณรูปทรงใหม่)
