@@ -113,9 +113,25 @@ const footerEn = [
   ] },
 ];
 
+const chatEn = {
+  ...site.chat,
+  name: 'BetaOil assistant',
+  label: 'Free expert advice',
+  barLabel: 'Ask us',
+  status: 'Replies instantly, 24/7',
+  greet: 'Hi! Questions about BetaOil? Ask away, we reply instantly.',
+  statusLine: 'Our team replies on LINE',
+  greetLine: 'Hi! Questions about BetaOil? Message our team on LINE.',
+  chips: ['How do I take it?', 'Which set is best value?', 'How do I spot a fake?', 'How long is delivery?'],
+  askTitle: 'Did not find your answer?',
+  askHint: 'Type your question',
+  askPlaceholder: 'e.g. how many a day?',
+  askSend: 'Ask',
+};
+
 export function siteFor(lang: Lang) {
   if (lang === 'en') {
-    return { ...site, brand: brandEn, store: storeEn, awards: awardsEn, labReport: labEn, fdaRecord: fdaEn, product: productEn, nav: navEn, footerGroups: footerEn, chat: { ...site.chat, label: 'Free expert advice' } };
+    return { ...site, brand: brandEn, store: storeEn, awards: awardsEn, labReport: labEn, fdaRecord: fdaEn, product: productEn, nav: navEn, footerGroups: footerEn, chat: chatEn };
   }
   return { ...site, product: productTh };
 }

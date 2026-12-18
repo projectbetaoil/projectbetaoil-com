@@ -30,7 +30,10 @@ interface Props {
 }
 const { title, description, image = '/images/poster-box.webp', type = 'website', noindex = false, hideBuyBar = false, autoBuyBar = false, hideChat = false, bodyClass, footer = 'full' } = Astro.props;
 const { lang, t, u } = useLang(Astro);
-const { brand, store, nav, footerGroups, fdaRecord } = siteFor(lang);
+const { brand, store, nav, footerGroups, fdaRecord, chat } = siteFor(lang);
+const bot = !!chat.scriptUrl;
+// ค่าที่ src/lib/chat.ts ใช้ (ปุ่มแชตทุกจุด) ไม่มีความลับ
+const chatCfg = JSON.stringify({ bot, src: chat.scriptUrl, attrs: chat.attrs, load: chat.load, openFn: chat.openFn, lineId: brand.line.id, lineUrl: brand.line.url });
 // ข้อมูลบริษัทที่ยังเป็น "รอข้อมูล" ไม่ทำเป็นปุ่มโทร/อีเมล
 const pending = (v: string) => /รอข้อมูล|pending/i.test(v);
 const phone = pending(brand.company.phone) ? null : brand.company.phone;
@@ -168,10 +171,13 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   </script>
   {!hideBuyBar && (
     <div class:list={['buybar', { auto: autoBuyBar }]} data-buybar>
-      <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="buybar">{t('ทัก LINE', 'Chat on LINE')}</a>
+      {bot
+        ? <button type="button" class="btn ask" data-chat-open data-where="buybar" data-chat-anchor><Icon name="sparkles" size={18} />{chat.barLabel}<i class="dot" aria-hidden="true"></i></button>
+        : <a class="btn line" href={brand.line.url} rel="noopener" data-track-line="buybar" data-chat-anchor>{t('ทัก LINE', 'Chat on LINE')}</a>}
       <a class="btn buy" href={autoBuyBar ? '#order' : u('/') + '#order'} data-buybar-buy>{t('ซื้อเลย', 'Buy now')}</a>
     </div>
   )}
+  <script type="application/json" id="chat-cfg" set:html={chatCfg} />
   {!hideChat && <ChatSlot />}
   <ConsentBanner />
   <CartDrawer />

@@ -1,6 +1,7 @@
 ---
 // ส่วนท้ายหน้าแรก: คำถามที่พบบ่อย 4 ข้อแรก (แก้คำถาม/คำตอบที่ src/data/faq.ts)
 import Disclaimer from '@/components/ui/Disclaimer.astro';
+import ChatAsk from '@/components/ui/ChatAsk.astro';
 import { faqFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
@@ -15,6 +16,7 @@ const { limit = 4 } = Astro.props;
   <h2>{t('คำถามที่พบบ่อย', 'Frequently asked questions')}</h2>
   {faq.slice(0, limit).map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
   <p><a href="/faq/">{t('ดูคำถามทั้งหมด', 'See all questions')}</a></p>
+  <ChatAsk where="home_faq" />
   <Disclaimer />
 </section>
 <style>

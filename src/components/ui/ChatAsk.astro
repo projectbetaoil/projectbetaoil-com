@@ -1,0 +1,43 @@
+---
+// ช่องพิมพ์ถามผู้ช่วย (ใต้คำถามที่พบบ่อย): พิมพ์แล้วกดถาม → เปิดแชตพร้อมคำถาม
+// ยังไม่มีบอต: เปิด LINE ของร้านพร้อมข้อความที่พิมพ์ไว้ (ลูกค้ากดส่งเอง) · ค่าข้อความที่ src/data/site.ts → chat
+import Icon from '@/components/ui/Icon.astro';
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+interface Props { where?: string }
+const { where = 'faq_ask' } = Astro.props;
+const { lang } = useLang(Astro);
+const { chat } = siteFor(lang);
+const bot = !!chat.scriptUrl;
+const id = `ask-${where}`;
+---
+<form class="chat-ask" data-chat-ask data-where={where}>
+  <span class="ava" aria-hidden="true"><Icon name="sparkles" size={20} /></span>
+  <div class="txt">
+    <label for={id}><b>{chat.askTitle}</b> {chat.askHint}</label>
+    <div class="row">
+      <input id={id} type="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder={chat.askPlaceholder} />
+      <button type="submit" class="btn buy">{chat.askSend}<Icon name="arrow-right" size={18} /></button>
+    </div>
+    <p class="st"><i class="dot" aria-hidden="true"></i>{bot ? chat.status : chat.statusLine}</p>
+  </div>
+</form>
+<script>
+  import { initChat } from '@/lib/chat';
+  initChat();
+</script>
+<style>
+  .chat-ask { display: flex; gap: 14px; align-items: flex-start; margin: 28px 0 8px; padding: 18px; border-radius: 20px; background: #1d1d1d; color: #fff; }
+  .ava { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #a8742a, #e3c88e); color: #fff; }
+  .ava :global(svg) { display: block; }
+  .txt { flex: 1; min-width: 0; }
+  label { display: block; margin: 2px 0 10px; font-size: 15px; line-height: 1.5; color: #e9e4d8; }
+  label b { color: #fff; font-size: 17px; margin-right: 4px; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border: 1px solid #4a4741; border-radius: var(--radius-pill); background: #fff; color: var(--color-ink); font: inherit; font-size: 16px; }
+  input:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+  .btn { flex: none; gap: 6px; padding: 0 18px; border: 0; background: linear-gradient(135deg, #a8742a, #d6a85a); color: #fff; }
+  .st { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; color: #c9c3b6; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+  @media (max-width: 420px) { .chat-ask { padding: 16px 14px; gap: 10px; } .ava { width: 36px; height: 36px; } }
+</style>
