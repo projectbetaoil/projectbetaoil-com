@@ -189,6 +189,22 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     // เลื่อนจอเร็ว (ลูกค้าส่วนใหญ่) = เริ่มทันทีตั้งแต่ฉากโผล่มาราว 30% · เลื่อนช้า = รอฉากเข้าจอครึ่งหนึ่ง แล้วรออีกนิด
     const TOUR: Mode[] = ['rbc', 'ldl', 'tg', 'hdl', 'ldl'];
     let tourAt = -1, tourT = 0, inView = false, tries = 0;
+    // จังหวะสลับ: ~3 วิต่อชนิด (LDL ~4 วิ ให้เห็นคราบพอก) · เดิม 2.4–3.6 วิ และช้าลง 2.6 เท่าตอนมือถือเลื่อนอ่าน (6–9 วิ) ลูกค้าเลื่อนผ่านไปก่อนเห็นครบ
+    const STEP = 3000, STEP_LDL = 4000, READ_EXTRA = 500;
+    // พักชั่วคราว (เมาส์ชี้ปุ่มชนิด/การ์ด/อนุภาค): เวลาที่เหลือค้างไว้ แถบเวลาหยุดตรงนั้น เอาเมาส์ออกแล้วเดินต่อจากเดิม
+    let held = false, dueAt = 0, left = 0;
+    const after = (ms: number) => {
+      clearTimeout(tourT);
+      if (held) { left = ms; return; }
+      dueAt = performance.now() + ms; tourT = window.setTimeout(tourStep, ms);
+    };
+    const hold = (on: boolean) => {
+      if (on === held) return;
+      held = on; sec.classList.toggle('hold', on);
+      if (on) { left = Math.max(0, dueAt - performance.now()); clearTimeout(tourT); return; }
+      if (auto && inView) after(left || 300);
+      left = 0;
+    };
     // วงกระเพื่อมบางๆ รอบอนุภาค (ไม่ใช่เม็ดเลือดแดง) ราว 5 ตัว ครั้งเดียวตอนฉากเข้าจอครั้งแรก ให้รู้ว่าแตะได้ · ไม่กระพริบต่อ
     // เป็น CSS (transform/opacity บนชั้น GPU) ใส่แล้วลบทิ้งเมื่อจบ ไม่ยุ่งกับฉาก 3D
     let rippled = still;
@@ -220,17 +236,17 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
       clearTimeout(tourT);
       if (!auto || !inView) return;
       if (tourAt >= TOUR.length - 1) tourAt = -1; // เล่นจบรอบแล้วกดเล่นใหม่ = เริ่มจากต้น
-      const m = TOUR[tourAt + 1], q = pickCenter(m, tries > 3);
+      const m = TOUR[tourAt + 1], q = pickCenter(m, tries > 0);
       // ฉากยังโหลดไม่เสร็จ / ไม่มีตัวกลางภาพ: ลองใหม่ทุก 0.4 วิ · ครบ ~3 วิแล้วยังไม่เจอ = เลือกชนิดไปเลยโดยไม่เกาะตัวไหน (ไม่ค้าง)
-      if (!q && scene && tries > 7) { tries = 0; tourAt++; set(m); if (tourAt === TOUR.length - 1) { setAuto(false); return; } tick(2400); tourT = window.setTimeout(tourStep, 2400); return; }
-      if (!q) { tries++; tourT = window.setTimeout(tourStep, 400); return; }
+      if (!q && scene && tries > 2) { tries = 0; tourAt++; set(m); if (tourAt === TOUR.length - 1) { setAuto(false); return; } tick(STEP); after(STEP); return; }
+      if (!q) { tries++; after(300); return; }
       tries = 0;
       tourAt++; set(m, q.idx);
       if (!rippled) ripple();
       if (tourAt === TOUR.length - 1) { setAuto(false); return; } // จบรอบ: ค้างที่ LDL
-      const ms = (m === 'ldl' ? 3600 : 2400) * (reading ? 2.6 : 1); // กำลังอ่าน (มือถือ ภาพค้างบนจอ): ยังสลับต่อแต่ช้าลง ให้อ่านทัน
+      const ms = (m === 'ldl' ? STEP_LDL : STEP) + (reading ? READ_EXTRA : 0); // กำลังอ่าน (มือถือ ภาพค้างบนจอ): ช้าลงนิดเดียว
       tick(ms);
-      tourT = window.setTimeout(tourStep, ms);
+      after(ms);
     };
     // หยุดสลับเฉพาะตอนแตะจริง (click) · ไม่ใช้ pointerdown/touchstart เพราะนิ้วที่ปัดเลื่อนจอผ่านภาพก็นับด้วย ทำให้มือถือไม่สลับเลย
     // แถบเวลาใต้ปุ่มที่เลือกอยู่ บอกว่าอีกนานแค่ไหนจะสลับ (CSS animation เริ่มใหม่ทุกครั้ง)
@@ -244,7 +260,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     const setAuto = (on: boolean) => {
       auto = on; autoBtn.setAttribute('aria-pressed', String(on)); sec.classList.toggle('paused', !on);
       clearTimeout(tourT); tick();
-      if (on && inView) tourT = window.setTimeout(tourStep, 700);
+      if (on && inView) after(300);
     };
     autoBtn.addEventListener('click', () => { reading = false; setAuto(!auto); });
     setAuto(auto);
@@ -278,7 +294,14 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
     new IntersectionObserver(([e]) => {
       document.documentElement.classList.toggle('flow-read', e.isIntersecting && stickMq.matches);
     }).observe(info);
+    // เมาส์ชี้แถบปุ่ม / การ์ด / อนุภาค = พักสลับชั่วคราว (ไม่นับเมาส์ที่แค่ผ่านภาพตอนหมุนล้อเลื่อนจอ)
+    const hovering = [false, false];
+    const hoverAt = (i: number, on: boolean) => { hovering[i] = on; hold(hovering[0] || hovering[1]); };
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      [sec.querySelector<HTMLElement>('.bar')!, info].forEach((el) => {
+        el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hoverAt(1, true); });
+        el.addEventListener('pointerleave', () => hoverAt(1, false));
+      });
       // ชี้ = แค่วงประบางๆ + ชื่อ รอบอนุภาคที่ชี้ (ตามตัวไปขณะไหล) · ไม่เปลี่ยนภาพ ไม่เปลี่ยนการ์ด ไม่หยุดเล่นอัตโนมัติ
       // คลิกถึงจะเลือกจริง (set() ตอน click) · ตรวจทุกเฟรมเฉพาะตอนเมาส์อยู่บนภาพ (ฉายจุดกลางอนุภาค ~60 ตัว เบา)
       const hov = band.querySelector<HTMLElement>('.hov')!, hl = hov.querySelector<HTMLElement>('.hl')!;
@@ -289,6 +312,7 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
         const hit = scene.pick(hx, hy);
         const q = hit ? scene.points().find((p) => p.mode === hit.mode && p.idx === hit.idx) : null;
         band.style.cursor = hit ? 'pointer' : '';
+        hoverAt(0, !!q);
         hov.hidden = !q;
         if (q) {
           const d = Math.max(30, q.r * 2.3);
@@ -302,16 +326,16 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
         hx = e.clientX; hy = e.clientY; inside = true;
         if (!raf) raf = requestAnimationFrame(check);
       });
-      band.addEventListener('pointerleave', () => { inside = false; cancelAnimationFrame(raf); raf = 0; hov.hidden = true; band.style.cursor = ''; });
+      band.addEventListener('pointerleave', () => { inside = false; cancelAnimationFrame(raf); raf = 0; hov.hidden = true; band.style.cursor = ''; hoverAt(0, false); });
       band.addEventListener('click', () => { hov.hidden = true; });
     }
     new IntersectionObserver((es) => {
       const e = es[es.length - 1], r = e.intersectionRatio;
       const was = inView;
-      inView = e.isIntersecting && r >= (speed > 1 ? 0.3 : 0.55);
+      inView = e.isIntersecting && r >= (speed > 1 ? 0.3 : 0.45);
       if (!inView) { clearTimeout(tourT); tick(); return; }
-      if (!was && auto) { clearTimeout(tourT); tourT = window.setTimeout(tourStep, speed > 1 ? 0 : 500); }
-    }, { threshold: [0, 0.3, 0.55] }).observe(band);
+      if (!was && auto) after(speed > 1 ? 0 : 200);
+    }, { threshold: [0, 0.3, 0.45] }).observe(band);
     new IntersectionObserver(([e]) => {
       visible = e.isIntersecting; band.classList.toggle('live', visible);
       if (visible) anim?.start(); else anim?.stop();
@@ -368,8 +392,14 @@ const zig = (y: number) => Array.from({ length: 9 }, (_, i) => `${40 + i * 9},${
   .bar .tabs { flex: 1 1 auto; min-width: 0; }
   .tabs button { position: relative; overflow: hidden; }
   /* แถบเวลาบางๆ ใต้ปุ่มที่เลือก: บอกว่ากำลังสลับเองและอีกนานแค่ไหน */
-  .tabs button::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; transform: scaleX(0); transform-origin: left; }
-  .flow.tick .tabs button[aria-selected='true']::after { opacity: .35; animation: fill var(--dur, 2400ms) linear forwards; }
+  /* แถบเวลาใต้ปุ่มที่เลือก: ราง (::before) + แถบทองวิ่ง (::after) ให้เห็นชัดว่ากำลังสลับเองและอีกนานแค่ไหน
+     ขยับด้วย transform อย่างเดียว (GPU) ลื่นบน Android/iPhone รุ่นเล็ก · เมาส์ชี้ = แถบหยุดตรงนั้น */
+  .tabs button::before, .tabs button::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: 3px; opacity: 0; pointer-events: none; }
+  .tabs button::before { background: #0000001f; }
+  .tabs button::after { background: #e0a800; transform: scaleX(0); transform-origin: left; will-change: transform; }
+  .flow.tick .tabs button[aria-selected='true']::before { opacity: 1; }
+  .flow.tick .tabs button[aria-selected='true']::after { opacity: 1; animation: fill var(--dur, 3000ms) linear forwards; }
+  .flow.hold .tabs button::after { animation-play-state: paused; }
   @keyframes fill { to { transform: scaleX(1); } }
   .auto { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; min-width: 48px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; color: #fff; background: #ffffff14; border: 1px solid #ffffff2e; backdrop-filter: blur(14px); cursor: pointer; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; }
   .auto:hover { background: #ffffff24; }
