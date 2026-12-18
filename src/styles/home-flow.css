@@ -55,3 +55,5 @@ body.page-home .hall { background: linear-gradient(#1f150a, transparent clamp(12
 @media (max-width: 719px) { body.page-home .hall { padding-top: 48px; } }
 /* ห้องรางวัล → วงล้อ 9 สารสกัด: ม่วงเข้มก้นห้อง ค่อยๆ อุ่นขึ้นเป็นทองแล้วครีม */
 body.page-home .seam.hall-out { height: clamp(120px, 14vw, 210px); margin-top: -1px; background: linear-gradient(180deg, #1a0f1c 0%, #33201a 20%, #6e4a26 42%, #b88a48 62%, #e6c88c 80%, var(--cv) 100%); }
+/* วิธีทาน → ตัวแทน (มือถือ/แท็บเล็ตเล็ก): ขอบล่างรูปโต๊ะจางเข้าพื้นครีม ไม่เป็นเส้นตัด */
+@media (max-width: 719px) { body.page-home .htk .htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 91%, transparent); mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 91%, transparent); } }
