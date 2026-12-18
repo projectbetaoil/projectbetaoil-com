@@ -13,6 +13,7 @@ import { useLang } from '@/i18n';
 import { models } from '@/data/models';
 import { skuOf } from '@/data/catalog';
 import Product3D from '@/components/product/Product3D.astro';
+import { v } from '@/lib/assetVersion';
 
 const { lang, t, en, locale } = useLang(Astro);
 const { product, store, brand } = siteFor(lang);
@@ -26,10 +27,11 @@ const save = (p: (typeof packs)[number]) => (base ? base * p.boxes - p.price! : 
 const best = packs.reduce((a, b) => (perBox(b) < perBox(a) ? b : a)); // ราคาต่อกล่องต่ำสุด
 const caps = (n: number) => n * 10;
 // ภาพ (public/images/product/{name}-hero-{480|800|1000}.{avif|webp})
+const P = (name: string, w: number, ext: string) => v(`/images/product/${name}-hero-${w}.${ext}`);
 const shot = (name: string) => ({
-  avif: `/images/product/${name}-hero-480.avif 480w, /images/product/${name}-hero-800.avif 800w, /images/product/${name}-hero-1000.avif 1000w`,
-  webp: `/images/product/${name}-hero-480.webp 480w, /images/product/${name}-hero-800.webp 800w, /images/product/${name}-hero-1000.webp 1000w`,
-  src: `/images/product/${name}-hero-800.webp`,
+  avif: `${P(name, 480, 'avif')} 480w, ${P(name, 800, 'avif')} 800w, ${P(name, 1000, 'avif')} 1000w`,
+  webp: `${P(name, 480, 'webp')} 480w, ${P(name, 800, 'webp')} 800w, ${P(name, 1000, 'webp')} 1000w`,
+  src: P(name, 800, 'webp'),
 });
 const SIZES = '(min-width: 960px) 560px, 100vw';
 // ภาพชุด: 1 กล่อง = box-1, ชุดอื่นเรนเดอร์กล่องจริงตามจำนวน (pack-4/8/15/24) ให้นับได้ · ไม่มีภาพตรงจำนวน ใช้ box-3

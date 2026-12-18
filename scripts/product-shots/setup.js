@@ -1,4 +1,4 @@
-// ฉากสำหรับ render.cjs: ซ่อน/จัดวางกล่อง แผง เม็ด ซอง แล้วตั้งกล้อง (ซองใช้ public/models/betaoil-pouch.glb ตัดขอบขาวของรูปออกด้วย map.offset)
+// ฉากสำหรับ render.cjs: ซ่อน/จัดวางกล่อง แผง เม็ด ซอง แล้วตั้งกล้อง (ซองใช้ public/models/betaoil-pouch.glb)
 (() => {
 const T = window.__T, { THREE, scene, camera, ctl, g, boxMesh, bubs } = T;
 ctl.enableDamping = false; ctl.autoRotate = false; ctl.minDistance = 1; camera.near = 1; camera.updateProjectionMatrix();
@@ -51,11 +51,8 @@ window.__shot = async (s) => {
     if (!pouch) {
       const gl = await new T.GLTFLoader().loadAsync('http://r.test/betaoil-pouch.glb');
       pouch = gl.scene; scene.add(pouch);
-      const info = []; pouch.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.name === 'pouch_2') o.visible = false; if (o.material.map) { const m = o.material.map; m.repeat.set(.93, .985); m.offset.set(.055, .008); m.needsUpdate = true; }
-        { const n = o.geometry.attributes.normal, cnt = n.count, col = new Float32Array(cnt * 3);
-          for (let i = 0; i < cnt; i++) { const side = Math.abs(n.getX(i)) > .55 || n.getY(i) < -.55; col.set(side ? [.93, .78, .25] : [1, 1, 1], i * 3); }
-          o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.material.vertexColors = true; o.material.needsUpdate = true; }
-        info.push([o.name, o.material.name, o.material.type, o.geometry.attributes.position.count]); } });
+      // ซองใหม่ (scripts/build_box_sachet.py) ลายสะอาดแล้ว ไม่ต้องเลื่อน map ตัดขอบขาว/ทาสีสันซองเหมือนโมเดลรูปถ่ายเดิม
+      const info = []; pouch.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; info.push([o.name, o.material.name, o.material.type, o.geometry.attributes.position.count]); } });
       const bb = new THREE.Box3().setFromObject(pouch); const sz = bb.getSize(new THREE.Vector3());
       window.__pinfo = { info, sz: sz.toArray() };
       const k = 120 / sz.y; pouch.scale.setScalar(k);
