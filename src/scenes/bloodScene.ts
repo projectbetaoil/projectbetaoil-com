@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { plaqueSites, plaqueSpots, lumen, flowSpeed, bulge, stepPlaque, ease, plaqueBeads, plaqueY, capY, inflame, type Bead } from './bloodPlaque';
+import { dprCap } from '@/lib/quality';
 
 export type Mode = 'none' | 'rbc' | 'ldl' | 'hdl' | 'tg';
 type P = { x: number; y: number; z: number; s: number; v: number; rx: number; ry: number; rz: number; wx: number; wy: number; ph: number; stick?: number; tx?: number; ty?: number; tz?: number };
@@ -110,7 +111,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const { mobile, still } = opt;
   const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: 'default' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 2)); // มือถือ 1.25 (เดิม 1.5): พิกเซลที่ต้องวาดลดลง ~30% ภาพยังคม
+  renderer.setPixelRatio(dprCap(mobile ? 1.25 : 2)); // มือถือ 1.25 (เดิม 1.5): พิกเซลที่ต้องวาดลดลง ~30% ภาพยังคม
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = SRGBColorSpace;

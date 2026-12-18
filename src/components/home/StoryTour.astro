@@ -96,9 +96,9 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
 </section>
 
 <script>
-  import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  import { loadGsap, calm, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
   const sec = document.querySelector<HTMLElement>('[data-tour]');
-  if (sec && !reduceMotion()) {
+  if (sec && !calm()) {
     syncHeaderVar();
     sec.classList.add('anim');
     const pin = sec.querySelector<HTMLElement>('.pin')!;

@@ -107,11 +107,13 @@ const count = (g: string) => (g === ALL ? reviewCases.length : reviewCases.filte
       .then((m) => m.mountReviewGlobe(root))
       .catch(() => root.classList.add('is-failed'));
     if (root.hasAttribute('data-full')) { mount(); return; }
+    // เครื่องระดับ low (src/lib/quality.ts) ได้ตารางรูปแทนแผนที่: ไม่ต้องโหลดไฟล์ไว้ล่วงหน้า สร้างเมื่อใกล้ถึงพอ
+    const low = document.documentElement.dataset.q === 'low';
     const pre = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       pre.disconnect(); load().catch(() => {});
     }, { rootMargin: '150% 0px' });
-    pre.observe(root);
+    if (!low) pre.observe(root);
     const io = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       io.disconnect(); scrollIdle().then(mount);

@@ -305,7 +305,8 @@ const facts = [
     let pre = false;
     const preload = () => { if (pre) return; pre = true; import('@google/model-viewer').catch(() => { pre = false; }); };
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (!conn?.saveData && !/2g/.test(conn?.effectiveType ?? '')) {
+    // เครื่องระดับ low (src/lib/quality.ts) ไม่โหลดล่วงหน้า (ยังกดดู 3D เองได้)
+    if (!conn?.saveData && !/2g/.test(conn?.effectiveType ?? '') && document.documentElement.dataset.q !== 'low') {
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       addEventListener('load', () => setTimeout(() => (idle ? idle(preload, { timeout: 4000 }) : preload()), 2500), { once: true });
     }

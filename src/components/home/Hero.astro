@@ -70,7 +70,7 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
 )}
 <script>
   // วิดีโอเปิดหน้า: GSAP ScrollTrigger (scrub) เลื่อนเวลาวิดีโอตามการเลื่อนจอ ใช้ GSAP ชุดเดียวกับฉาก "3 น้ำมันพืช"
-  import { loadGsap, reduceMotion, syncHeaderVar, headerH } from '@/lib/motion';
+  import { loadGsap, calm, syncHeaderVar, headerH } from '@/lib/motion';
   const sec = document.querySelector<HTMLElement>('[data-hero].hv');
   if (sec) {
     const vid = sec.querySelector<HTMLVideoElement>('.vid')!;
@@ -111,7 +111,8 @@ const poster = (src: string) => src.replace(/\.mp4$/, '-poster');
           scrollTrigger: { trigger: sec, start: () => `top ${headerH()}`, end: 'bottom bottom', scrub: 0.5, invalidateOnRefresh: true } });
       }
     };
-    if (!slow && !reduceMotion()) {
+    // เครื่องระดับ low (src/lib/quality.ts) / ลดการเคลื่อนไหว / เน็ตช้า: ค้างภาพนิ่ง ไม่โหลดวิดีโอ
+    if (!slow && !calm()) {
       const later = () => ('requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 2500 }) : setTimeout(load, 1200));
       document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
     }
