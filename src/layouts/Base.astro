@@ -187,7 +187,9 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
   </script>
   <script>
     import { initLangScroll } from '@/lib/lang-scroll';
+    import { initScrollMemory } from '@/lib/scroll-memory';
     initLangScroll();
+    initScrollMemory(); // กดย้อนกลับ/รีเฟรช แล้วอยู่ตรงที่อ่านค้างไว้ทันที
   </script>
   <script>
     import { track } from '@/lib/track';
