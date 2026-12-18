@@ -13,6 +13,7 @@ function addMapCss() {
   const st = document.createElement('style'); st.id = 'maplibre-css'; st.textContent = mapCss;
   document.head.prepend(st);
 }
+import { isLow } from '@/lib/quality';
 import { reviewCases, reviewFilters, provinceEn, filterOf, regionName, regionOrder, ALL, SHOW_HEALTH_STORIES, reviewNote, type ReviewCase } from '@/data/reviewGlobe';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]!);
@@ -49,8 +50,8 @@ export function mountReviewGlobe(root: HTMLElement) {
   let group = ALL, open: ReviewCase[] = [], idx = 0, markers: maplibregl.Marker[] = [];
   const list = () => reviewCases.filter((c) => group === ALL || filterOf(c) === group);
 
-  // เครื่องที่ไม่มี WebGL (เก่ามาก/ปิดไว้): แสดงเป็นตารางรูปแทน กดดูเรื่องได้เหมือนกัน
-  const gl = (() => { try { const c = document.createElement('canvas').getContext('webgl2'); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; } })();
+  // เครื่องที่ไม่มี WebGL (เก่ามาก/ปิดไว้) หรือเครื่องระดับ low (src/lib/quality.ts): แสดงเป็นตารางรูปแทน กดดูเรื่องได้เหมือนกัน
+  const gl = !isLow() && (() => { try { const c = document.createElement('canvas').getContext('webgl2'); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; } })();
   if (!gl) return mountGrid();
 
   // หน้า /reviews/ แผนที่เต็มจอ (หน้าไม่เลื่อน): ลาก 1 นิ้วได้ทุกทิศ

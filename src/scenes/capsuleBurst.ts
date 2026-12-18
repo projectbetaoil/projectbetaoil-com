@@ -14,6 +14,7 @@ import {
   DirectionalLight, HemisphereLight, NeutralToneMapping, SRGBColorSpace, CanvasTexture, Color, Matrix4,
   BackSide, DoubleSide, Euler, type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { dprCap } from '@/lib/quality';
 
 const PERSP = 1500;
 // สัดส่วนเม็ดจริง (โมเดลเม็ดจากทีมดีไซน์ ที่วัดจากรูปเม็ดจริง): ยาว 14.4 กว้าง 9.9 หนา 9.1 มม. ทรงรีเรียบ
@@ -152,8 +153,8 @@ export async function createCapsuleBurst(host: HTMLElement, opts: { phone: boole
   const Q = phone ? { aa: devicePixelRatio < 1.5, dpr: 1.5, minDpr: 1.25 } : { aa: true, dpr: 1.5, minDpr: 1 };
   const renderer = new WebGLRenderer({ antialias: Q.aa, alpha: true, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
-  let dpr = Math.min(devicePixelRatio, Q.dpr);
-  const minDpr = Math.min(devicePixelRatio, Q.minDpr);
+  let dpr = dprCap(Q.dpr);
+  const minDpr = Math.min(dpr, Q.minDpr);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = NeutralToneMapping;     // สีเม็ดตรงกับเม็ดในแผง
   renderer.toneMappingExposure = 1.05;

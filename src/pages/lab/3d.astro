@@ -18,6 +18,8 @@ import Product3D from '@/components/product/Product3D.astro';
     ['RAM (GB)', String(n.deviceMemory ?? 'ไม่ทราบ (iPhone ไม่บอก)')],
     ['Pixel ratio', String(devicePixelRatio)],
     ['ลดการเคลื่อนไหว', String(matchMedia('(prefers-reduced-motion: reduce)').matches)],
+    ['CPU (แกน)', String(n.hardwareConcurrency ?? 'ไม่ทราบ')],
+    ['ระดับคุณภาพ', `${document.documentElement.dataset.q} (เปลี่ยน: ?q=low / ?q=mid / ?q=high · ?q=auto กลับเป็นอัตโนมัติ)`],
   ];
   const dl = document.getElementById('diag')!;
   for (const [k, v] of rows) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }

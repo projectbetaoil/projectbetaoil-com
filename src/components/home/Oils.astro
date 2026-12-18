@@ -101,9 +101,10 @@ const gels = [
   // ฉาก "3 น้ำมันพืช": GSAP timeline คุมจังหวะทั้งหมด → ค่า 0→1 ต่อช่วงใน S → เขียนเป็นตัวแปร CSS (--ชื่อ) ให้ CSS ขยับ transform/opacity
   // และส่งต่อให้ฉาก WebGL (Three.js) ช่วงน้ำมันก่อตัวเป็นกล่อง บนเครื่องที่แรงพอ (เครื่องอื่นใช้กล่อง CSS เดิม หน้าตาใกล้กัน)
   // ปรับจังหวะ: v(ชื่อ, จาก, ถึง, จุดเริ่มบนแกน 0–1 ของฉาก, ระยะ, ease) ด้านล่าง
-  import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  import { loadGsap, calm, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  import { guardBuild, onTier } from '@/lib/quality';
   const sec = document.querySelector<HTMLElement>('[data-oils]');
-  if (sec && !reduceMotion()) {
+  if (sec && !calm()) {
     syncHeaderVar();
     sec.classList.add('anim'); // จองความสูงฉากทันที (ไม่มี layout shift) ภาพเริ่มที่เฟรมแรกจนกว่า GSAP จะมา
     const wrap = sec.querySelector<HTMLElement>('.boxwrap')!;
@@ -163,7 +164,9 @@ const gels = [
           const host = document.createElement('div');
           host.className = 'glhost';
           wrap.append(host);
-          gl = await mod.createOilBox(host);
+          gl = await guardBuild(() => mod.createOilBox(host));
+          // เฟรมตกจนลดระดับระหว่างดู: กลับไปใช้กล่อง CSS (หน้าตาใกล้กัน)
+          onTier(() => { if (!gl) return; gl.destroy(); gl = null; host.remove(); sec.classList.remove('webgl'); paint(); });
           sec.classList.add('webgl');
           gl.setLive(sec.classList.contains('live'));
           paint();

@@ -161,3 +161,7 @@ body.page-home { padding-bottom: 0; }
 /* ประหยัดเครื่อง (มือถือ): แอนิเมชันวนไม่รู้จบของส่วนที่เลื่อนพ้นจอไปแล้ว หยุดไว้ก่อน (ดูสคริปต์ใน Base.astro)
    เดิมทุกส่วนวนต่อแม้มองไม่เห็น เครื่องต้องคำนวณ/วาดใหม่ทุกเฟรมตลอดเวลา ทำให้เลื่อนส่วนอื่นกระตุกและเครื่องร้อน */
 [data-offscreen], [data-offscreen] *, [data-offscreen] *::before, [data-offscreen] *::after { animation-play-state: paused !important; }
+
+/* เครื่องระดับ low (src/lib/quality.ts): ตัดกระจกฝ้า (backdrop-filter) ทั้งเว็บ ซึ่งการ์ดจอมือถือรุ่นเก่าต้องเบลอพื้นหลังใหม่ทุกเฟรมที่เลื่อน
+   ปุ่ม/ป้ายที่ใช้กระจกฝ้ามีสีพื้นโปร่งแสงอยู่แล้ว จึงยังอ่านออกเหมือนเดิม · ฉากเลื่อนยาวและเอฟเฟกต์วนดูในแต่ละส่วน */
+html[data-q='low'] *, html[data-q='low'] *::before, html[data-q='low'] *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

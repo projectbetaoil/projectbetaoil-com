@@ -138,7 +138,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
 </section>
 
 <script>
-  import { reduceMotion, syncHeaderVar, headerH } from '@/lib/motion';
+  import { reduceMotion, calm, syncHeaderVar, headerH } from '@/lib/motion';
   import { tx } from '@/i18n/client';
   const sec = document.querySelector<HTMLElement>('[data-real]');
   if (sec) {
@@ -268,7 +268,7 @@ const AR: Record<string, number> = { 'box-color': 1.76, 'box-back-text': 2.2, 'i
       else if (t.closest('[data-close]') || t === dlg) dlg.close();
     });
   }
-  if (sec && !reduceMotion()) {
+  if (sec && !calm()) {
     syncHeaderVar();
     sec.classList.add('anim');
     const track = sec.querySelector<HTMLElement>('.track')!;

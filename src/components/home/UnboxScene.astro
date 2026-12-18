@@ -74,9 +74,10 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
 </section>
 
 <script>
-  import { loadGsap, reduceMotion, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  import { loadGsap, calm, syncHeaderVar, whenNear, headerH } from '@/lib/motion';
+  import { isLow, isHigh, guardBuild, onTier } from '@/lib/quality';
   const sec = document.querySelector<HTMLElement>('[data-ubx]');
-  if (sec && !reduceMotion()) {
+  if (sec && !calm()) {
     syncHeaderVar();
     sec.classList.add('anim');
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => sec.querySelector<T>(s)!;
@@ -296,14 +297,15 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     const startBurst = async () => {
       try {
         const { hasWebGL2 } = await import('@/scenes/heroBox');
-        if (!hasWebGL2()) return;
+        if (!hasWebGL2() || !isHigh()) return; // ช็อตเม็ดแตก 3D เฉพาะเครื่องระดับ high · ระดับอื่นใช้รูปเดิม (src/lib/quality.ts)
         const { createCapsuleBurst } = await import('@/scenes/capsuleBurst');
-        const b = await createCapsuleBurst(stage, { phone });
+        const b = await guardBuild(() => createCapsuleBurst(stage, { phone }));
+        if (!isHigh()) { b.show(false); return; }
         b.resize(vw, vh);
-        const on = () => { burst = b; stage.dataset.burst = '1'; draw(performance.now()); };
+        const on = () => { if (!isHigh()) return; burst = b; stage.dataset.burst = '1'; draw(performance.now()); };
         if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on();
         b.onContextLost(() => { burst = null; burstWait = null; b.show(false); delete stage.dataset.burst; });
-        b.onContextRestored(() => { if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on(); });
+        b.onContextRestored(() => { if (!isHigh()) return; if (S.p > 0.43 && S.p < 0.9) burstWait = on; else on(); });
       } catch { /* โหลดไม่ได้ ใช้รูปเดิมต่อ */ }
     };
     let burstStarted = false;
@@ -316,13 +318,14 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     const startGL = async (tries = 3) => {
       try {
         const { createHeroBox, hasWebGL2 } = await import('@/scenes/heroBox');
-        if (!hasWebGL2()) return;
-        const g = await createHeroBox(scene, { phone });
+        if (!hasWebGL2() || isLow()) return;
+        const g = await guardBuild(() => createHeroBox(scene, { phone }));
+        if (isLow()) { g.show(false); return; }
         g.resize(vw, vh, W);
         gl = g; draw(performance.now());
         g.show(true); box.style.visibility = 'hidden';   // สลับหลังวาดเฟรมแรกเสร็จ ไม่มีจังหวะว่าง
         g.onContextLost(() => { gl = null; g.show(false); box.style.visibility = ''; });
-        g.onContextRestored(() => { gl = g; draw(performance.now()); g.show(true); box.style.visibility = 'hidden'; });
+        g.onContextRestored(() => { if (isLow()) return; gl = g; draw(performance.now()); g.show(true); box.style.visibility = 'hidden'; });
         queueBurst();
       } catch (err) {
         console.warn('กล่อง 3D โหลดไม่สำเร็จ', err);
@@ -331,6 +334,12 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     };
     // เริ่มหลังหน้าโหลดเสร็จและเครื่องว่าง (เดิมเริ่มทันทีที่สคริปต์รัน = โหลด three.js ~600 KB + สร้างฉาก 3D ชนกับตอนหน้ากำลังโหลด มือถือค้างช่วงเปิดหน้า)
     // ระหว่างรอ ภาพกล่อง (poster) ท่าเดียวกันขึ้นอยู่แล้ว ผู้ใช้จึงไม่เห็นความต่าง
+    // เฟรมตกต่อเนื่องระหว่างดู (src/lib/quality.ts): mid = ปิดช็อตเม็ดแตก 3D (ใช้รูปเดิม) · low = ปิดกล่อง 3D ด้วย (ใช้กล่อง CSS)
+    onTier((q) => {
+      if (burst) { burst.show(false); burst = null; burstWait = null; delete stage.dataset.burst; }
+      if (q === 'low' && gl) { gl.show(false); gl = null; box.style.visibility = ''; }
+      draw(performance.now());
+    });
     const kickGL = () => ('requestIdleCallback' in window ? requestIdleCallback(() => startGL(), { timeout: 1500 }) : setTimeout(() => startGL(), 400));
     document.readyState === 'complete' ? kickGL() : addEventListener('load', kickGL, { once: true });
     // ใกล้ถึงฉาก (1.5 จอ) เปลี่ยนเป็นโหลดทันทีทุกรูป ให้พร้อมก่อนเลื่อนถึงจังหวะที่รูปโผล่ (ไม่ใช่โผล่มาแล้วยังว่าง)
