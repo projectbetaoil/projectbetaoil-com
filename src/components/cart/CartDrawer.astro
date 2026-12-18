@@ -110,7 +110,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
     $('[data-cd-foot]').hidden = r.length === 0;
     const extra = $('[data-cd-extra]');
     let shown = 0;
-    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = shown >= (innerWidth < 720 ? 2 : 3) || r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; }); // แนะนำไม่เกิน 3 ชุด (มือถือ 2) ไม่ให้ยาวเกินจอ
+    extra.querySelectorAll<HTMLLIElement>('li[data-sku]').forEach((li) => { li.hidden = shown >= (innerWidth >= 720 ? 3 : innerHeight < 760 ? 1 : 2) || r.some((x) => x.sku === li.dataset.sku); if (!li.hidden) shown++; }); // แนะนำไม่เกิน 3 ชุด (มือถือ 2, มือถือจอเตี้ย 1) ไม่ให้ดันรายการสินค้าออกจากจอ
     extra.hidden = r.length === 0 || shown === 0;
     $('[data-sum-sub]').textContent = sub == null ? tx('รอราคา', 'Price pending') : baht(sub);
     $('[data-sum-ship]').textContent = ship == null ? tx('ร้านแจ้งยืนยัน', 'Confirmed by the store') : ship === 0 ? tx('ส่งฟรี', 'Free') : baht(ship);
@@ -332,6 +332,32 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   @keyframes hb-pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
 
   /* แท็บเล็ต/คอม: ลิ้นชักเลื่อนออกจากขวา */
+  /* มือถือจอเตี้ย (เช่น 375×667, หรือตอนแถบเบราว์เซอร์กินที่): ส่วนท้ายกะทัดรัด เหลือที่ให้รายการสินค้ามากขึ้น
+     ซ่อน "เลือกซื้อต่อ" (มีปุ่ม X ปิดอยู่แล้ว) และบรรทัดรับประกัน ย่อยอดสินค้า/ค่าส่งเป็นตัวเล็ก */
+  @media (max-width: 719px) and (max-height: 760px) {
+    .cd-panel { max-height: 94vh; max-height: 94dvh; }
+    .cd-head { padding: 2px 10px 8px 16px; }
+    .cd-hic { width: 32px; height: 32px; border-radius: 10px; }
+    .cd-head h2 { font-size: 18px; gap: 8px; }
+    .cd-x { width: 40px; height: 40px; }
+    .cd-body { padding: 10px 12px 12px; }
+    .cd .cl { grid-template-columns: 68px minmax(0, 1fr) auto; padding: 10px; gap: 6px 10px; }
+    .cd .cl-img img { width: 68px; height: 68px; }
+    .cd-extra { margin-top: 14px; }
+    .cd-extra-h { margin-bottom: 8px; }
+    .cd-foot { gap: 6px; padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); }
+    .cd .cd-foot .promo .pr-tog { min-height: 30px; font-size: 13px; }
+    .cd-sum.sum { gap: 0; }
+    .cd-sum.sum div:not(.tot) { font-size: 13px; line-height: 1.5; }
+    .cd-sum.sum .tot { margin-top: 4px; padding-top: 6px; font-size: 16px; align-items: baseline; }
+    .cd-sum.sum .tot dd { font-size: 21px; }
+    .cd-go { min-height: 48px; font-size: 17px; border-radius: 14px; }
+    .cd-more, .cd-trust { display: none; }
+  }
+  @media (max-width: 719px) and (max-height: 560px) {
+    .cd-foot .promo, .cd-sum.sum div:not(.tot):not(.disc) { display: none; }
+  }
+
   @media (min-width: 720px) {
     .cd-panel { inset: 0 0 0 auto; width: min(460px, 100%); max-height: none; height: 100%; border-radius: 24px 0 0 24px; overflow: hidden; transform: translate3d(100%, 0, 0); box-shadow: -10px 0 40px rgb(40 24 8 / .18); }
     .cd-grab { display: none; }
