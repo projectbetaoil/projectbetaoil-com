@@ -21,7 +21,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
   img.onload = () => { if (!running) draw(0); };
 
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-  const n = { rbc: mobile ? 30 : 56, ldl: mobile ? 10 : 15, hdl: mobile ? 8 : 12, tg: mobile ? 5 : 7 };
+  const n = { rbc: mobile ? 18 : 56, ldl: mobile ? 7 : 15, hdl: mobile ? 5 : 12, tg: mobile ? 4 : 7 }; // ตรงกับฉาก 3D (bloodScene.ts)
   const size = { rbc: [0.9, 1.1], ldl: [0.6, 0.68], hdl: [0.4, 0.46], tg: [0.85, 1.05] } as Record<G, number[]>;
   const speed = { rbc: 1, ldl: 0.8, hdl: 0.9, tg: 0.7 };
   const ps: P[] = [];
@@ -75,7 +75,7 @@ export function createBloodFlat(canvas: HTMLCanvasElement, opt: { mobile: boolea
     if (pqE < 0.004) return;
     const ss = sites(), sp = span(), vis = Math.min(1, (VW / 2 + 0.5) / sp), rB = half * (mobile ? 0.09 : 0.08);
     const key = `${ss[0].x}|${VW.toFixed(2)}|${half.toFixed(3)}`;
-    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, mobile ? 240 : 640); }
+    if (key !== layout) { layout = key; beads = plaqueBeads(ss, vis, 2 * vis * sp, half, wallY, rB, mobile ? 150 : 640); }
     const q = Math.round(pqE * 30) / 30; // ตอนคราบโต วาดภาพพักใหม่แค่ 30 ขั้น (ไม่ใช่ทุกเฟรม) ให้มือถือเบา
     const d = Math.min(devicePixelRatio, 2), ok = `${key}|${q}|${W}x${H}`;
     if (!off) off = document.createElement('canvas');

@@ -53,7 +53,12 @@ function setupLook(renderer: WebGLRenderer, scene: Scene) {
   const key = new DirectionalLight(0xfff0e0, 2.2); key.position.set(-4, 6, 8); scene.add(key);
   const rim = new DirectionalLight(0xff6a5a, 1.6); rim.position.set(5, -2, -6); scene.add(rim);
 }
-function makeMats() {
+function makeMats(lite = false) {
+  // lite (มือถือ): ตัดชั้นเคลือบเงา / sheen ออก (คำนวณแสงต่อพิกเซลน้อยลงมาก) สีหลักและแสงเรืองเหมือนเดิม
+  if (lite) {
+    const std = (c: number, e: number, ei: number, rough: number, op = 1) => new MeshStandardMaterial({ color: c, roughness: rough, emissive: e, emissiveIntensity: ei, transparent: true, opacity: op });
+    return { rbcMat: std(0xb0141b, 0x2a0000, 1, 0.4), ldlMat: std(0xe39a2d, 0x6a3a00, 0.35, 0.4, 0.95), hdlMat: std(0xf3e3a6, 0x5a4a20, 0.35, 0.4, 0.95), tgMat: std(0xf5c542, 0x7a4f00, 0.45, 0.15, 0.82), bandMat: std(0x3f7fd0, 0x0a2040, 0.6, 0.5) };
+  }
   const rbcMat = new MeshPhysicalMaterial({ color: 0xb0141b, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 1, sheenColor: new Color(0xff7a6a), sheenRoughness: 0.45, emissive: 0x2a0000, emissiveIntensity: 1, transparent: true });
   const lipid = (c: number, e: number, rough: number) => new MeshPhysicalMaterial({ color: c, roughness: rough, clearcoat: 0.9, clearcoatRoughness: 0.15, emissive: e, emissiveIntensity: 0.35, transparent: true, opacity: 0.95 });
   const ldlMat = lipid(0xe39a2d, 0x6a3a00, 0.45);
@@ -64,9 +69,9 @@ function makeMats() {
 }
 function makeGeos(hi: boolean) {
   const mobile = !hi;
-  const rbcGeo = rbcGeometry(mobile ? 28 : 44);
+  const rbcGeo = rbcGeometry(mobile ? 20 : 44);
   const ldlGeo = bumpySphere(mobile ? 3 : 4, 0.05), hdlGeo = bumpySphere(mobile ? 2 : 3, 0.06);
-  const tgGeo = new SphereGeometry(1, mobile ? 24 : 36, mobile ? 16 : 24);
+  const tgGeo = new SphereGeometry(1, mobile ? 18 : 36, mobile ? 12 : 24);
   const bandGeo = new TorusGeometry(1.02, 0.1, 8, mobile ? 28 : 40);
   return { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo };
 }
@@ -85,8 +90,8 @@ export function renderSprites() {
   for (const k of ['rbcMat', 'ldlMat', 'hdlMat', 'tgMat', 'bandMat'] as const) { m[k].transparent = false; m[k].opacity = 1; }
   m.tgMat.transparent = true; m.tgMat.opacity = 0.88;
   const cam = new PerspectiveCamera(20, 1, 0.1, 50); cam.position.set(0, 0, 8.2); // รัศมี 1 หน่วย = 69% ของครึ่งช่อง (ฉากสำรองใช้ค่านี้คำนวณขนาด)
-  const frames: [BufferGeometry, MeshPhysicalMaterial, number, boolean][] = [
-    ...[0, 22, 42, 60, 75, 88].map((a) => [g.rbcGeo, m.rbcMat, a, false] as [BufferGeometry, MeshPhysicalMaterial, number, boolean]),
+  const frames: [BufferGeometry, MeshStandardMaterial, number, boolean][] = [
+    ...[0, 22, 42, 60, 75, 88].map((a) => [g.rbcGeo, m.rbcMat, a, false] as [BufferGeometry, MeshStandardMaterial, number, boolean]),
     [g.ldlGeo, m.ldlMat, 20, true], [g.ldlGeo, m.ldlMat, 70, true], [g.hdlGeo, m.hdlMat, 35, true], [g.tgGeo, m.tgMat, 0, false],
   ];
   frames.forEach(([geo, mat, deg, band], i) => {
@@ -105,7 +110,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const { mobile, still } = opt;
   const renderer = new WebGLRenderer({ canvas, antialias: !mobile, alpha: true, powerPreference: 'default' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 2)); // มือถือ 1.25 (เดิม 1.5): พิกเซลที่ต้องวาดลดลง ~30% ภาพยังคม
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -120,12 +125,13 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const VH = 2 * 20 * Math.tan(MathUtils.degToRad(15)); // ความสูงภาพที่ระนาบ z=0 (หน่วยโลก)
 
   // ----- วัสดุ -----
-  const { rbcMat, ldlMat, hdlMat, tgMat, bandMat } = makeMats();
+  const { rbcMat, ldlMat, hdlMat, tgMat, bandMat } = makeMats(mobile);
 
   // ----- กลุ่มอนุภาค -----
-  const nR = mobile ? 30 : 56, nL = mobile ? 10 : 15, nH = mobile ? 8 : 12, nT = mobile ? 5 : 7;
+  // มือถือ: ลดจำนวนอนุภาคลงราว 40% (เดิม 30/10/8/5) ให้ภาพลื่นบน iPhone · ตัวเลขต้องตรงกับฉากสำรอง bloodFlat.ts
+  const nR = mobile ? 18 : 56, nL = mobile ? 7 : 15, nH = mobile ? 5 : 12, nT = mobile ? 4 : 7;
   const { rbcGeo, ldlGeo, hdlGeo, tgGeo, bandGeo } = makeGeos(!mobile);
-  const mk = (g: BufferGeometry, m: MeshPhysicalMaterial, n: number) => { const im = new InstancedMesh(g, m, n); im.frustumCulled = false; scene.add(im); return im; };
+  const mk = (g: BufferGeometry, m: MeshStandardMaterial, n: number) => { const im = new InstancedMesh(g, m, n); im.frustumCulled = false; scene.add(im); return im; };
   const rbc = mk(rbcGeo, rbcMat, nR), ldl = mk(ldlGeo, ldlMat, nL), hdl = mk(hdlGeo, hdlMat, nH), tg = mk(tgGeo, tgMat, nT);
   const ldlBand = mk(bandGeo, bandMat, nL), hdlBand = mk(bandGeo, bandMat.clone(), nH);
 
@@ -181,7 +187,9 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   const span = () => VW / 2 + 2;
   // ----- คราบไขมัน (โหมด LDL) -----
   let pq = 0, pqE = 0;
-  const sites = () => plaqueSites(VW > VH * 1.4);
+  // คำนวณครั้งเดียวต่อขนาดจอ (เดิมสร้างใหม่ทุกครั้งที่เรียก = หลายร้อยครั้งต่อเฟรมในลูปอนุภาค)
+  let siteKey = -1, siteVal = plaqueSites(false);
+  const sites = () => { const w = VW > VH * 1.4 ? 1 : 0; if (w !== siteKey) { siteKey = w; siteVal = plaqueSites(!!w); } return siteVal; };
   // คราบ = ชั้นไขมันสีส้มเหลืองปูตามผนังทั้งบนและล่าง ขอบเป็นคลื่น + เม็ดไขมันกลมๆ อัดกันแน่นอยู่บนชั้นนั้น
   // ชั้นพื้นอยู่ที่ z = 0 (ตรงกับรูปเส้นเลือด) · เม็ดอยู่หน้าชั้นเล็กน้อย แปลงตำแหน่งตามมุมกล้องให้ลงจุดเดียวกับฉากสำรอง
   const CZ = 20, M = mobile ? 48 : 96;
@@ -195,7 +203,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
   // ไม่ใช้แสง/tone mapping: สีตรงกับฉากสำรองและเนื้อผนังในรูป (แบบมีแสงเดิมออกมาเป็นแถบมืดตามผนัง)
   const fat = new Mesh(fatGeo, new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, toneMapped: false, fog: false }));
   fat.frustumCulled = false; fat.visible = false; scene.add(fat);
-  const NB = mobile ? 240 : 640; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
+  const NB = mobile ? 150 : 640; // มือถือ: เม็ดน้อยกว่า โพลิกอนน้อยกว่า และวัสดุแบบเบา (ไม่มีชั้นเคลือบเงา)
   const beadMesh = new InstancedMesh(new SphereGeometry(1, mobile ? 8 : 14, mobile ? 6 : 10), mobile ? new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x6a3a00, emissiveIntensity: 0.3 }) : new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, emissive: 0x6a3a00, emissiveIntensity: 0.3 }), NB);
   beadMesh.frustumCulled = false; beadMesh.visible = false; beadMesh.count = 0; scene.add(beadMesh);
   // เปลือกคลุมคราบ (fibrous cap): แถบโปร่งแสงสีชมพูขาวคลุมผิวคราบด้านช่องเลือด ขอบสว่าง ยังเห็นเม็ดไขมันข้างใต้
@@ -322,10 +330,11 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
       const G = groups[k], lv = level[k];
       G.mat.opacity = k === 'rbc' ? Math.min(1, 0.25 + lv * 0.75) : Math.min(k === 'tg' ? 0.82 : 0.95, 0.15 + lv * 0.8);
       G.mat.emissiveIntensity = (k === 'rbc' ? 1 : 0.35) * (lv > 1 ? 1 + (lv - 1) * 3 : lv);
-      if ('band' in G && G.band) (G.band.material as MeshPhysicalMaterial).opacity = Math.min(1, 0.15 + lv * 0.85);
+      if ('band' in G && G.band) (G.band.material as MeshStandardMaterial).opacity = Math.min(1, 0.15 + lv * 0.85);
     }
     glow.intensity += ((mode === 'none' || mode === 'rbc' ? 0 : 1.2) - glow.intensity) * Math.min(1, dt * 4);
   }
+  const fo = new Object3D();
   // หาอนุภาคที่เลือกซึ่งอยู่ใกล้กลางจอที่สุด เพื่อวางวงแหวนป้ายชื่อ
   function focus() {
     if (!opt.onFocus) return;
@@ -335,7 +344,7 @@ export function createBloodScene(canvas: HTMLCanvasElement, opt: { mobile: boole
     if (pin >= 0 && pin < G.ps.length && Math.abs(G.ps[pin].x) < 0.97) best = pin; else pin = -1;
     if (best < 0) G.ps.forEach((p, i) => { const d = Math.abs(p.x - (VW > VH * 1.4 ? 0.3 : 0)) + (p.z < 0 ? 1 : 0) + (p.stick !== undefined ? -0.3 : 0); if (d < bd) { bd = d; best = i; } });
     if (best < 0) return;
-    const m = new Object3D(); G.mesh.getMatrixAt(best, m.matrix); m.matrix.decompose(m.position, m.quaternion, m.scale);
+    const m = fo; G.mesh.getMatrixAt(best, m.matrix); m.matrix.decompose(m.position, m.quaternion, m.scale);
     v3.copy(m.position).project(camera);
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const dist = camera.position.z - m.position.z, pxPerUnit = h / (2 * dist * Math.tan(MathUtils.degToRad(15)));
