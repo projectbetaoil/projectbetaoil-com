@@ -66,14 +66,22 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const count = () => root.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
       const n = +el.dataset.count!; if (calm) return; const t0 = performance.now();
-      const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400); el.textContent = String(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+      // เปลี่ยนตัวเลขเฉพาะตอนค่าเปลี่ยนจริง (เดิมเขียนทับทุกเฟรม = จัดหน้า/วาดหัวข้อใหม่ทุกเฟรม ชนกับจังหวะเหรียญหล่น)
+      const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400), v = String(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (el.textContent !== v) el.textContent = v; if (k < 1) requestAnimationFrame(step); };
       el.textContent = '0'; requestAnimationFrame(step);
     });
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { root.classList.add('on'); count(); io.disconnect(); } }), { threshold: 0.25 });
+    // รูปเหรียญ: ใกล้ถึงส่วนนี้ (1.5 จอ) เริ่มโหลดเลย และรอถอดรหัสรูปเสร็จก่อนเริ่มให้เหรียญหล่น
+    // (เดิมรูปเป็น lazy ถอดรหัสกลางจังหวะที่เหรียญกำลังหมุนหล่น มือถือเลยสะดุด) · รอไม่เกิน 0.8 วิ
+    const imgs = [...root.querySelectorAll<HTMLImageElement>('.coin img')];
+    const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); imgs.forEach((i) => (i.loading = 'eager')); } }, { rootMargin: '150% 0px' });
+    near.observe(root);
+    const ready = () => Promise.race([Promise.all(imgs.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 800))]);
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.disconnect(); ready().then(() => requestAnimationFrame(() => { root.classList.add('on'); count(); })); } }), { threshold: 0.25 });
     io.observe(root);
     // วนแอนิเมชันเฉพาะตอนส่วนนี้อยู่บนจอ
     new IntersectionObserver(([e]) => root.classList.toggle('live', e.isIntersecting)).observe(root);
-    if (!calm) {
+    // parallax เฉพาะคอม (มีเมาส์): มือถือเลื่อนจอบนอีกเธรด ค่าจาก scroll มาช้ากว่าจอ เหรียญเลยสั่นและชนกับตอนหล่น
+    if (!calm && matchMedia('(hover: hover) and (pointer: fine)').matches) {
       const ms = [...root.querySelectorAll<HTMLElement>('.m')]; const speed = [0.06, -0.05, 0.09, 0.03];
       let raf = 0;
       const par = () => { raf = 0; const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
@@ -120,7 +128,9 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
   .kick { margin: 0; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #d9b46a; }
   h2 { margin: 10px 0 12px; font-size: clamp(30px, 4.6vw, 58px); line-height: 1.12; color: #fff7e4; }
   h2 em { font-style: normal; background: linear-gradient(90deg, #b08a45, #ffe7a8 20%, #c99a3c 40%, #fff6d8 50%, #c99a3c 60%, #ffe7a8 80%, #b08a45); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .on h2 em { animation: shine 3s linear .4s 2; }
+  /* แสงวิ่งบนตัวหนังสือ (เลื่อน background-position) ทำให้วาดทั้งหน้าเว็บใหม่ทุกเฟรมตลอด 6 วิ ตรงกับจังหวะเหรียญหล่นพอดี
+     มือถือจึงปิดไว้ (ตัวหนังสือยังเป็นสีทองไล่เฉดเหมือนเดิม) คอมยังมีแสงวิ่ง */
+  @media (min-width: 720px) { .on h2 em { animation: shine 3s linear .4s 2; } }
   @keyframes shine { to { background-position: -200% 0; } }
   .big { display: inline-block; font-size: 1.7em; line-height: .8; vertical-align: -.08em; background: linear-gradient(180deg, #fff3c4, #d7a23a 60%, #8a5d12); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { max-width: 640px; margin: 0 auto; opacity: .78; font-size: clamp(15px, 1.4vw, 18px); }
@@ -131,12 +141,14 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
   /* ชั้นเอียงตามเมาส์ → ชั้นหล่นลงมาหมุน (ครั้งเดียว) → ชั้นแกว่ง (วนตลอด) แยกกันเพื่อไม่ให้ transform ทับกัน */
   .drop { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); transform-style: preserve-3d; }
   .drop { opacity: 0; }
-  .on .drop { opacity: 1; animation: land 1.5s cubic-bezier(.2, .75, .25, 1) calc(var(--d) * 2.5) both; }
+  /* หล่นด้วย transform ล้วน (Safari/iPhone ส่งให้การ์ดจอทำได้แน่นอน ต่างจาก translate/rotate/scale แยกตัวที่บางรุ่นคำนวณบนเธรดหลัก)
+     fill แค่ backwards: จบแล้วคืน transform ให้ชั้นเอียงตามเมาส์ (ท่าจบ = ท่าปกติ ภาพไม่กระโดด) */
+  .on .drop { opacity: 1; will-change: transform, opacity; animation: land 1.5s cubic-bezier(.2, .75, .25, 1) calc(var(--d) * 2.5) backwards; }
   @keyframes land {
-    0% { opacity: 0; translate: 0 -260px; rotate: y 720deg; scale: .6; }
-    55% { opacity: 1; translate: 0 14px; rotate: y 40deg; scale: 1.04; }
-    75% { translate: 0 -6px; rotate: y -8deg; scale: 1; }
-    100% { opacity: 1; translate: 0 0; rotate: y 0deg; scale: 1; }
+    0% { opacity: 0; transform: translate3d(0, -260px, 0) rotateY(720deg) scale(.6); }
+    55% { opacity: 1; transform: translate3d(0, 14px, 0) rotateY(40deg) scale(1.04); }
+    75% { transform: translate3d(0, -6px, 0) rotateY(-8deg) scale(1); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) rotateY(0deg) scale(1); }
   }
   .coin { position: relative; width: 86%; margin: 0 auto; aspect-ratio: 1; border-radius: 50%;
     animation: sway 8s ease-in-out infinite paused; animation-delay: calc(var(--d) * -9); }
