@@ -1,10 +1,11 @@
 ---
 // ส่วนเลือกชุดและใส่ตะกร้า (หน้าแรก ลำดับที่ 3)
-// - ราคา ราคาเฉลี่ยต่อกล่อง และส่วนต่าง คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
+// โครง: ปุ่มเลือกจำนวนกล่อง (กระชับ เห็นครบในจอเดียว) → การ์ดภาพและราคาของชุดที่เลือก → ปุ่มใส่ตะกร้าติดล่างจอระหว่างอยู่ในส่วนนี้ (มือถือ)
+// - ราคา ราคาเฉลี่ยต่อกล่อง และส่วนที่ประหยัด คำนวณจาก product.packs ใน src/data/site.ts ทั้งหมด (ไม่พิมพ์ราคาซ้ำในไฟล์นี้)
+//   ราคาเฉลี่ยต่อกล่องปัดเป็นบาทเต็ม (เหมือนหน้าสินค้า) ส่วนที่ประหยัด = ราคา 1 กล่อง × จำนวนกล่อง − ราคาชุด (ตัวเลขจริง)
 // - ไม่มีป้าย "ขายดี" "คุ้มที่สุด" หรือนับถอยหลัง: ข้อมูลยอดขายยังไม่ได้ยืนยัน และไม่เร่งให้ซื้อชุดใหญ่ ค่าเริ่มต้น = 1 กล่อง
+// - ภาพกองกล่องตามจำนวนจริง: public/images/product/pack-{4,8,15,24}-hero-*.webp (ชุดเดียวกับหน้าสินค้า)
 // - ⚠ หัวข้อในดีไซน์เดิม "ดูแลไขมัน ความดัน" ใช้ไม่ได้ตามกฎ อย.
-// - รูปพรีเซนเตอร์ (promo) เอาออกจากส่วนนี้ระหว่างรอยืนยันสิทธิ์ใช้ภาพ ไฟล์ยังอยู่ที่ public/images/d/promo.*
-import Pic from '@/components/ui/Pic.astro';
 import { skuOf } from '@/data/catalog';
 import { siteFor } from '@/i18n/data';
 import { useLang, packLabelEn } from '@/i18n';
@@ -13,64 +14,71 @@ const { product, shop, store } = siteFor(lang);
 const packs = product.packs.filter((p) => p.price != null);
 const base = packs.find((p) => p.boxes === 1)?.price ?? null;
 const CAPS_PER_BOX = 10; // ตามฉลาก: 1 กล่องมี 10 แคปซูล
-const money = (n: number) => `฿${n.toLocaleString(locale, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
-const perBox = (p: (typeof packs)[number]) => Math.round((p.price! / p.boxes) * 100) / 100;
+const money = (n: number) => `฿${Math.round(n).toLocaleString(locale)}`;
+const perBox = (p: (typeof packs)[number]) => Math.round(p.price! / p.boxes);
 const save = (p: (typeof packs)[number]) => (base && p.boxes > 1 ? base * p.boxes - p.price! : 0);
-const nameOf = (boxes: number) => t(`${boxes} กล่อง`, `${boxes} ${boxes === 1 ? 'box' : 'boxes'}`);
-const first = packs[0];
+const boxes = (n: number) => t(`${n} กล่อง`, `${n} ${n === 1 ? 'box' : 'boxes'}`);
+const img = (n: number) => (n === 1 ? '/images/product/box-1-hero' : `/images/product/pack-${n}-hero`);
 ---
 <section id="order" class="shop" aria-labelledby="shop-h">
-  <div class="in">
-    <header class="sh">
-      <p class="eyebrow">{t('ราคาและชุดสินค้า', 'Prices and sets')}</p>
-      <h2 id="shop-h">{t('เลือกจำนวนกล่องที่ต้องการ', 'Choose how many boxes')}</h2>
-      <p class="sub">{t(`1 กล่องมี ${CAPS_PER_BOX} แคปซูล · ฉลากแนะนำวันละ 1 แคปซูล`, `1 box holds ${CAPS_PER_BOX} capsules · the label suggests 1 capsule a day`)}</p>
-    </header>
-    {first ? (
-      <form class="pf" data-pack-form data-max={shop.maxQty}>
-        <fieldset class="packs">
-          <legend class="sr">{t('เลือกชุด', 'Choose a set')}</legend>
-          {packs.map((p, i) => (
-            <label class="pk">
-              <input type="radio" name="sku" value={skuOf(product.slug, p.boxes)} checked={i === 0} data-price={p.price} data-boxes={p.boxes} data-name={en ? packLabelEn(p.boxes) : p.label} />
-              <span class="rd" aria-hidden="true"></span>
-              <span class="th" aria-hidden="true">
-                {p.image
-                  ? <Pic name={p.image} w={230} h={230} sizes="64px" alt="" />
-                  : <picture><source type="image/avif" srcset="/images/product/box-1-480.avif" /><img src="/images/product/box-1-480.webp" width="480" height="480" alt="" loading="lazy" decoding="async" /></picture>}
-              </span>
-              <span class="nm"><b>{nameOf(p.boxes)}</b><small>{t(`${p.boxes * CAPS_PER_BOX} แคปซูล`, `${p.boxes * CAPS_PER_BOX} capsules`)}</small></span>
-              <span class="pr">
-                <b>{money(p.price!)}</b>
+  {packs.length ? (
+    <form class="pf" data-pack-form data-max={shop.maxQty}>
+      <header class="sh">
+        <p class="eyebrow">{t('ราคาและชุดสินค้า', 'Prices and sets')}</p>
+        <h2 id="shop-h">{t('เลือกจำนวนกล่อง', 'Choose how many boxes')}</h2>
+        <p class="sub">{t(`1 กล่องมี ${CAPS_PER_BOX} แคปซูล · ฉลากแนะนำวันละ 1 แคปซูล`, `1 box holds ${CAPS_PER_BOX} capsules · the label suggests 1 capsule a day`)}</p>
+      </header>
+      <fieldset class="packs">
+        <legend class="sr">{t('เลือกชุด', 'Choose a set')}</legend>
+        {packs.map((p, i) => (
+          <label class="pk">
+            <input type="radio" name="sku" value={skuOf(product.slug, p.boxes)} checked={i === 0} data-price={p.price} data-boxes={p.boxes} data-name={en ? packLabelEn(p.boxes) : p.label} />
+            <b>{boxes(p.boxes)}</b>
+            <span class="pp">{money(p.price!)}</span>
+            <small>{t(`${money(perBox(p))}/กล่อง`, `${money(perBox(p))}/box`)}</small>
+          </label>
+        ))}
+      </fieldset>
+      {/* การ์ดของชุดที่เลือก: แสดงทีละใบ (ไม่มี JS ก็เห็นใบแรก) */}
+      <div class="det" aria-live="polite">
+        {packs.map((p, i) => (
+          <div class="dt" data-b={p.boxes} hidden={i !== 0}>
+            <div class="dtx">
+              <p class="dn">{boxes(p.boxes)} · {t(`${p.boxes * CAPS_PER_BOX} แคปซูล`, `${p.boxes * CAPS_PER_BOX} capsules`)}</p>
+              <p class="dp"><b>{money(p.price!)}</b>
                 {p.boxes > 1
-                  ? <small>{t('เฉลี่ยกล่องละ', 'Avg. per box')} {money(perBox(p))}</small>
-                  : p.compareAt ? <small>{t('ราคาพิมพ์บนกล่อง', 'Printed box price')} <s>{money(p.compareAt)}</s></small> : null}
-                {save(p) > 0 && <em>{t(`ต่างจากซื้อทีละกล่อง ${money(save(p))}`, `${money(save(p))} less than single boxes`)}</em>}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <div class="buy">
-          <div class="qty" role="group" aria-label={t('จำนวนชุด', 'Number of sets')}>
-            <button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')}>−</button>
-            <output aria-live="polite">1</output>
-            <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}>+</button>
+                  ? <span>{t(`เฉลี่ยกล่องละ ${money(perBox(p))}`, `about ${money(perBox(p))} per box`)}</span>
+                  : p.compareAt ? <span>{t('ราคาพิมพ์บนกล่อง', 'Printed box price')} <s>{money(p.compareAt)}</s></span> : null}
+              </p>
+              {save(p) > 0 && <p class="sv">{t(`ประหยัด ${money(save(p))} เทียบกับซื้อทีละกล่อง`, `Save ${money(save(p))} vs. single boxes`)}</p>}
+            </div>
+            <picture class="pv" aria-hidden="true">
+              <source type="image/avif" srcset={`${img(p.boxes)}-480.avif 480w, ${img(p.boxes)}-800.avif 800w`} sizes="(min-width: 900px) 220px, 130px" />
+              <img src={`${img(p.boxes)}-480.webp`} srcset={`${img(p.boxes)}-480.webp 480w, ${img(p.boxes)}-800.webp 800w`} sizes="(min-width: 900px) 220px, 130px" width="480" height="480" alt="" loading="lazy" decoding="async" />
+            </picture>
           </div>
-          <button type="submit" class="btn buy add" data-add>
-            <span data-add-label>{t('ใส่ตะกร้า', 'Add to cart')}</span>
-            <span class="tot" data-total>{money(first.price!)}</span>
-          </button>
+        ))}
+      </div>
+      <div class="act">
+        <div class="qty" role="group" aria-label={t('จำนวนชุด', 'Number of sets')}>
+          <button type="button" data-q="-1" aria-label={t('ลดจำนวน', 'Decrease quantity')}>−</button>
+          <output aria-live="polite">1</output>
+          <button type="button" data-q="1" aria-label={t('เพิ่มจำนวน', 'Increase quantity')}>+</button>
         </div>
-        <ul class="notes">
-          <li>{t('ค่าจัดส่ง: ', 'Shipping: ')}{shop.shippingFee == null ? t('ร้านแจ้งยอดให้ยืนยันก่อนชำระเงิน', 'the store confirms the fee before you pay') : shop.shippingFee === 0 ? t('ส่งฟรี', 'free') : money(shop.shippingFee)}</li>
-          {!shop.ordersLive && <li>{t('ยืนยันคำสั่งซื้อและชำระเงินกับร้านทาง LINE หน้าเว็บยังไม่ตัดเงิน', 'You confirm the order and pay the store on LINE. The website does not charge you.')}</li>}
-          <li>{t(`จำหน่ายโดย ${store.legalName} · ตัวแทนรหัส ${store.dealerId}`, `Sold by ${store.legalName} · dealer code ${store.dealerId}`)}</li>
-        </ul>
-      </form>
-    ) : (
-      <p class="todo">{t('[รอราคา]', '[price pending]')}</p>
-    )}
-  </div>
+        <button type="submit" class="btn buy add" data-add>
+          <span data-add-label>{t('ใส่ตะกร้า', 'Add to cart')}</span>
+          <span class="tot" data-total>{money(packs[0].price!)}</span>
+        </button>
+      </div>
+      <ul class="notes">
+        <li>{t('ค่าจัดส่ง: ', 'Shipping: ')}{shop.shippingFee == null ? t('ร้านแจ้งยอดให้ยืนยันก่อนชำระเงิน', 'the store confirms the fee before you pay') : shop.shippingFee === 0 ? t('ส่งฟรี', 'free') : money(shop.shippingFee)}</li>
+        {!shop.ordersLive && <li>{t('ยืนยันคำสั่งซื้อและชำระเงินกับร้านทาง LINE หน้าเว็บยังไม่ตัดเงิน', 'You confirm the order and pay the store on LINE. The website does not charge you.')}</li>}
+        <li>{t(`จำหน่ายโดย ${store.legalName} · ตัวแทนรหัส ${store.dealerId}`, `Sold by ${store.legalName} · dealer code ${store.dealerId}`)}</li>
+      </ul>
+    </form>
+  ) : (
+    <p class="todo">{t('[รอราคา]', '[price pending]')}</p>
+  )}
 </section>
 <script>
   import { add } from '@/lib/cart';
@@ -84,12 +92,13 @@ const first = packs[0];
     const addBtn = f.querySelector<HTMLButtonElement>('[data-add]')!;
     const label = f.querySelector<HTMLElement>('[data-add-label]')!;
     const idle = label.textContent;
-    const fmt = new Intl.NumberFormat(document.documentElement.lang || 'th-TH', { maximumFractionDigits: 2 });
+    const fmt = new Intl.NumberFormat(document.documentElement.lang || 'th-TH', { maximumFractionDigits: 0 });
     const sel = () => f.querySelector<HTMLInputElement>('input[name=sku]:checked')!;
     const paint = () => {
-      const n = Number(out.value);
+      const n = Number(out.value), r = sel();
       minus.disabled = n <= 1; plus.disabled = n >= max;
-      total.textContent = `฿${fmt.format(Number(sel().dataset.price) * n)}`;
+      total.textContent = `฿${fmt.format(Number(r.dataset.price) * n)}`;
+      f.querySelectorAll<HTMLElement>('.dt').forEach((el) => { el.hidden = el.dataset.b !== r.dataset.boxes; });
     };
     [minus, plus].forEach((b) => b.addEventListener('click', () => {
       out.value = String(Math.max(1, Math.min(max, Number(out.value) + Number(b.dataset.q)))); paint();
@@ -117,53 +126,65 @@ const first = packs[0];
   }
 </script>
 <style>
-  .shop { background: #fff; padding: 40px 16px 44px; scroll-margin-top: 64px; }
-  .in { max-width: 720px; margin-inline: auto; }
+  .shop { background: #fff; padding: 28px 16px 0; scroll-margin-top: 64px; }
+  .pf { max-width: 560px; margin-inline: auto; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .sh { text-align: center; margin-bottom: 20px; }
+  .sh { text-align: center; margin-bottom: 16px; }
   .eyebrow { margin: 0; color: #8a6a2c; font-size: 13px; font-weight: 600; letter-spacing: .04em; }
-  .sh h2 { margin: 4px 0 6px; font-size: clamp(24px, 6vw, 34px); color: #1d1d1d; }
+  .sh h2 { margin: 2px 0 4px; font-size: clamp(24px, 6.4vw, 34px); color: #1d1d1d; }
   .sub { margin: 0; color: #5f5a52; font-size: 14px; }
-  .packs { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
-  .pk { position: relative; display: grid; grid-template-columns: 20px 56px 1fr auto; align-items: center; gap: 10px; min-height: 76px; padding: 10px 14px 10px 12px; border: 1.5px solid #e6dfd1; border-radius: 16px; background: #fff; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+  /* ปุ่มเลือกจำนวนกล่อง: แถวบน 3 ปุ่ม แถวล่าง 2 ปุ่ม เห็นครบในจอเดียว */
+  .packs { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .pk { grid-column: span 2; position: relative; display: grid; justify-items: center; align-content: center; min-height: 76px; padding: 8px 4px; border: 1.5px solid #e6dfd1; border-radius: 14px; background: #fff; text-align: center; cursor: pointer; line-height: 1.3; transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+  .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: span 3; }
   .pk input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .pk:has(input:checked) { border-color: #c5a059; background: #fbf8f1; box-shadow: 0 0 0 1px #c5a059; }
+  .pk b { font-size: 16px; color: #1d1d1d; }
+  .pk .pp { font-size: 15px; font-weight: 600; color: #3a372f; font-variant-numeric: tabular-nums; }
+  .pk small { font-size: 14px; color: #4a463f; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .pk:has(input:checked) { border-color: #c5a059; background: #fbf6ea; box-shadow: inset 0 0 0 1px #c5a059; }
+  .pk:has(input:checked) b { color: #7a5a1e; }
+  /* ปุ่มที่เลือก: มีเครื่องหมายถูกที่มุม ไม่บอกด้วยสีอย่างเดียว */
+  .pk:has(input:checked)::after { content: '✓'; position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #c5a059; color: #fff; font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px #fff; }
   .pk:has(input:focus-visible) { outline: 3px solid #c5a059; outline-offset: 2px; }
-  .rd { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #b9b09d; background: #fff; transition: border-width .12s ease; }
-  .pk:has(input:checked) .rd { border: 6px solid #c5a059; }
-  .th { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: #f8f5ed; }
-  .th :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .nm { display: grid; line-height: 1.3; white-space: nowrap; }
-  .nm b { font-size: 17px; color: #1d1d1d; }
-  .nm small { font-size: 13px; color: #6b665c; }
-  .pr { display: grid; justify-items: end; text-align: right; line-height: 1.3; }
-  .pr b { font-size: 20px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
-  .pr small { font-size: 12px; color: #6b665c; }
-  .pr s { color: #6b665c; }
-  .pr em { font-style: normal; font-size: 12px; color: #7a5a1e; }
-  .buy { display: flex; gap: 10px; margin-top: 16px; align-items: stretch; }
+  /* การ์ดชุดที่เลือก: ข้อความซ้าย ภาพกองกล่องขวา */
+  .det { margin-top: 12px; border-radius: 16px; background: #f8f5ed; }
+  .dt { display: grid; grid-template-columns: 1fr 128px; align-items: center; gap: 8px; min-height: 140px; padding: 12px 8px 12px 16px; }
+  .dt[hidden] { display: none; }
+  .dn { margin: 0; font-size: 15px; color: #4a463f; }
+  .dp { margin: 2px 0 0; display: grid; line-height: 1.2; }
+  .dp b { font-size: 30px; color: #1d1d1d; font-variant-numeric: tabular-nums; }
+  .dp span { font-size: 15px; color: #4a463f; margin-top: 2px; }
+  .dp s { color: #4a463f; }
+  .sv { display: inline-block; margin: 8px 0 0; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid #e3d3ad; color: #7a5a1e; font-size: 12px; font-weight: 600; line-height: 1.4; }
+  .pv, .pv img { display: block; width: 100%; height: auto; }
+  /* ปุ่มใส่ตะกร้า: มือถือติดล่างจอตลอดระหว่างเลื่อนอยู่ในส่วนนี้ */
+  .act { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; align-items: stretch; margin: 12px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .97); border-top: 1px solid #efe9dc; }
   .qty { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1.5px solid #e6dfd1; border-radius: 999px; background: #fff; flex: none; }
   .qty button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #f3eee3; color: #1d1d1d; font-size: 20px; line-height: 1; cursor: pointer; }
   .qty button:disabled { opacity: .4; cursor: default; }
   .qty output { min-width: 2.2ch; text-align: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
   .add { flex: 1; gap: 10px; min-height: 52px; font-size: 17px; }
-  .add .tot { font-variant-numeric: tabular-nums; opacity: .95; }
+  .add .tot { font-variant-numeric: tabular-nums; }
   .add.ok { filter: brightness(1.05); }
-  .notes { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: #5f5a52; }
-  .notes li { padding-left: 18px; position: relative; }
-  .notes li::before { content: ''; position: absolute; left: 4px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: #c5a059; }
+  .notes { list-style: none; margin: 4px 0 0; padding: 0 0 28px; display: grid; gap: 4px; font-size: 13px; color: #5f5a52; }
+  .notes li { padding-left: 16px; position: relative; }
+  .notes li::before { content: ''; position: absolute; left: 3px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: #c5a059; }
   @media (max-width: 359px) {
-    .pk { grid-template-columns: 20px 44px 1fr; padding-right: 10px; }
-    .th { width: 44px; height: 44px; }
-    .pr { grid-column: 3; justify-items: start; text-align: left; }
-    .buy { flex-direction: column; }
-    .qty { justify-content: space-between; }
+    .pk b { font-size: 15px; }
+    .dt { grid-template-columns: 1fr 96px; min-height: 120px; }
+    .dp b { font-size: 26px; }
+    .add { font-size: 16px; gap: 6px; padding: 0 12px; }
   }
+  /* แท็บเล็ต/คอม: กว้างขึ้น ภาพใหญ่ขึ้น ปุ่มไม่ต้องติดล่าง */
   @media (min-width: 720px) {
-    .shop { padding: 64px 24px 72px; }
-    .pk { grid-template-columns: 20px 64px 1fr auto; gap: 14px; padding: 12px 18px 12px 16px; }
-    .th { width: 64px; height: 64px; }
-    .pr b { font-size: 22px; }
+    .shop { padding: 64px 24px 40px; }
+    .pf { max-width: 680px; }
+    .packs { grid-template-columns: repeat(5, 1fr); }
+    .pk, .pk:nth-of-type(4), .pk:nth-of-type(5) { grid-column: auto; min-height: 88px; }
+    .dt { grid-template-columns: 1fr 220px; min-height: 200px; padding: 16px 16px 16px 28px; }
+    .dp b { font-size: 36px; }
+    .act { position: static; margin: 16px 0 0; padding: 0; border: 0; background: none; }
+    .notes { margin-top: 14px; }
   }
   @media (hover: hover) { .pk:hover { border-color: #d6bf8e; } }
 </style>
