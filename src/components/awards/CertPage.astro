@@ -62,7 +62,7 @@ const badges = [
           <li id={`aw-${a.id}`} class={a.tone}>
             <div class="medal"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={180} /><span class="yr">{a.year}</span></div>
             <div class="info">
-              <b class="pill">{L(a.medal)}</b>
+              <b class="mpill">{L(a.medal)}</b>
               <h3>{L(a.event)}</h3>
               <dl>
                 <div><dt>{t('ผู้มอบ', 'Awarded by')}</dt><dd>{L(a.by)}</dd></div>
@@ -75,7 +75,7 @@ const badges = [
         ))}
       </ol>
       <div class="cert">
-        <span class="ribbon" aria-hidden="true"></span>
+        <svg class="ribbon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cp-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4" /><stop offset=".55" stop-color="#d7a23a" /><stop offset="1" stop-color="#8a5d12" /></linearGradient></defs><rect x="6" y="8" width="44" height="34" rx="3" fill="#fffaf0" stroke="url(#cp-g)" stroke-width="2.5" /><path d="M13 17h30M13 23h30M13 29h18" stroke="#c9a35a" stroke-width="2" stroke-linecap="round" /><path d="m40 44-4 14 6-3 4 5 2-14z" fill="#b08a45" /><path d="m52 44 4 14-6-3-4 5-2-14z" fill="#8a5d12" /><circle cx="46" cy="40" r="10" fill="url(#cp-g)" stroke="#fff3c4" stroke-width="1.5" /><path d="m46 34.5 1.7 3.4 3.8.6-2.7 2.6.6 3.8-3.4-1.8-3.4 1.8.6-3.8-2.7-2.6 3.8-.6z" fill="#fffaf0" /></svg>
         <div><b>{L(nrct.title)} · {nrct.year}</b><p>{L(nrct.by)}</p><small>{L(nrct.for)}</small></div>
       </div>
     </section>
@@ -216,13 +216,13 @@ const badges = [
   .medal { position: relative; } .medal :global(img) { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 16px rgb(0 0 0 / .4)); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
   .awards li:hover .medal :global(img) { transform: rotate(-8deg) scale(1.05); }
   .yr { position: absolute; left: 50%; bottom: -10px; translate: -50% 0; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .12em; background: linear-gradient(90deg, #b08a45, #f3d48a, #b08a45); color: #2a1c05; }
-  .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 13px; background: linear-gradient(90deg, #8d97a6, #f1f4f8, #8d97a6); color: #1d2430; }
-  .gold .pill { background: linear-gradient(90deg, #b08a45, #f3d48a, #b08a45); color: #2a1c05; } .special .pill { background: linear-gradient(90deg, #a66a3c, #f6caa0, #a66a3c); color: #2b1406; }
+  .mpill { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 13px 3px; border-radius: 999px; font-size: 13px; line-height: 1.25; font-weight: 700; background: linear-gradient(90deg, #8d97a6, #f1f4f8, #8d97a6); color: #1d2430; }
+  .gold .mpill { background: linear-gradient(90deg, #b08a45, #f3d48a, #b08a45); color: #2a1c05; } .special .mpill { background: linear-gradient(90deg, #a66a3c, #f6caa0, #a66a3c); color: #2b1406; }
   .info h3 { margin: 8px 0 10px; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.35; color: var(--head); }
   .info dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
   .info dt { font-size: 12px; color: var(--gold); } .info dd { margin: 1px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute2); }
   .cert { display: flex; gap: 16px; align-items: center; margin-top: 18px; padding: 18px 22px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); }
-  .ribbon { flex: none; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #d7a23a 55%, #8a5d12); box-shadow: 0 6px 14px rgb(0 0 0 / .3); }
+  .ribbon { flex: none; width: 56px; height: 56px; filter: drop-shadow(0 4px 6px rgb(120 80 10 / .25)); }
   .cert b { color: var(--head); } .cert p { margin: 2px 0; font-size: 14px; color: var(--mute2); } .cert small { font-size: 13px; color: var(--gold); }
 
   .res { display: grid; grid-template-columns: 220px 1fr; gap: clamp(20px, 4vw, 48px); align-items: center; padding: clamp(22px, 3vw, 36px); border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge), var(--sh); }
