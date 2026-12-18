@@ -3,22 +3,25 @@
 // ⚠ ดีไซน์เขียน "วันละ 1-2 เม็ด" แต่ฉลากเขียน "รับประทานวันละ 1 แคปซูล ดื่มน้ำตามมากๆ" จึงใช้ตามฉลาก (ห้ามเขียน 1-2 เม็ด)
 //   "ก่อนนอน" เป็นคำแนะนำของร้าน ไม่ใช่ข้อความบนฉลาก ต้องมีหมายเหตุบอก ห้ามเขียนว่าทานก่อนนอนแล้วดีกว่า/ได้ผลกว่า
 // ⚠ ภาพผู้นำเสนอ (คนจริง) ใช้ได้เมื่อบริษัทมีสิทธิ์ใช้ภาพเพื่อโฆษณาบนเว็บเป็นลายลักษณ์อักษรแล้วเท่านั้น
-//   ใส่ภาพ: วางไฟล์ไว้ที่ public/images/design/howto/ แล้วตั้งค่า PRESENTER ด้านล่าง · ถ้า PRESENTER = null จะแสดงภาพกล่องแทน
+//   (ณ 18 ธ.ค. 2569 ยังรอยืนยันสิทธิ์) ถ้าต้องถอดภาพ ตั้ง PRESENTER = false ด้านล่าง จะแสดงภาพกล่องแทน
+//   ไฟล์ภาพ: public/images/design/howto/ (คอม presenter-960/1464 · มือถือครอปเฉพาะคนกับกล่อง presenter-m-480/860)
 // ปุ่ม "วิธีทาน" ไปที่ส่วนวิธีรับประทานในหน้าสินค้า (ProductHowTo.astro, id="how-to")
 import { siteFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t, u } = useLang(Astro);
 const { product } = siteFor(lang);
 
-// ภาพผู้นำเสนอ: { base: '/images/design/howto/presenter', w, h } (ต้องมีไฟล์ base.avif/.webp และ base@2x.avif/.webp)
-const PRESENTER: { base: string; w: number; h: number } | null = null;
+const PRESENTER = true;
+const D = '/images/design/howto/presenter';
 ---
 <section class:list={['htk', { 'htk-photo': PRESENTER }]} aria-labelledby="htk-h">
   <div class="htk-stage">
     {PRESENTER ? (
       <picture class="htk-pic">
-        <source type="image/avif" srcset={`${PRESENTER.base}.avif 1x, ${PRESENTER.base}@2x.avif 2x`} />
-        <img src={`${PRESENTER.base}.webp`} srcset={`${PRESENTER.base}.webp 1x, ${PRESENTER.base}@2x.webp 2x`} width={PRESENTER.w} height={PRESENTER.h} alt={t('ผู้นำเสนอทาน BetaOil 1 แคปซูลกับน้ำเปล่า', 'Our presenter taking one BetaOil capsule with water')} loading="lazy" decoding="async" />
+        <source media="(min-width: 900px)" type="image/avif" srcset={`${D}-960.avif 960w, ${D}-1464.avif 1464w`} sizes="min(100vw, 1240px)" width="1464" height="1075" />
+        <source media="(min-width: 900px)" type="image/webp" srcset={`${D}-960.webp 960w, ${D}-1464.webp 1464w`} sizes="min(100vw, 1240px)" width="1464" height="1075" />
+        <source type="image/avif" srcset={`${D}-m-480.avif 480w, ${D}-m-860.avif 860w`} sizes="100vw" />
+        <img src={`${D}-m-860.webp`} srcset={`${D}-m-480.webp 480w, ${D}-m-860.webp 860w`} sizes="100vw" width="860" height="1015" alt={t('ผู้นำเสนอทาน BetaOil 1 แคปซูลกับน้ำเปล่า', 'Our presenter taking one BetaOil capsule with water')} loading="lazy" decoding="async" />
       </picture>
     ) : (
       <picture class="htk-box">
@@ -57,16 +60,21 @@ const PRESENTER: { base: string; w: number; h: number } | null = null;
   .htk-box img { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 24px rgb(80 60 20 / .22)); }
 
   /* ภาพผู้นำเสนอ: มือถือ ข้อความด้านบน ภาพเต็มกว้างด้านล่าง · คอม ภาพเต็มส่วน ข้อความวางทับฝั่งขวา */
-  .htk-pic { display: block; order: 2; margin-top: 16px; }
+  /* ขอบบนภาพจางเข้ากับพื้นฟ้า เหมือนดีไซน์ */
+  .htk-pic { display: block; order: 2; margin-top: -24px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%); mask-image: linear-gradient(180deg, transparent 0, #000 22%); }
   .htk-pic img { display: block; width: 100%; height: auto; }
 
   @media (min-width: 900px) {
     .htk-stage { grid-template-columns: 1fr 1fr; align-items: center; min-height: 560px; }
     .htk-copy { order: 2; padding: 64px 48px 64px 0; }
     .htk-box { order: 1; width: min(100%, 460px); margin: 40px 0; }
-    .htk-photo .htk-stage { display: block; min-height: 0; }
-    .htk-photo .htk-pic { margin: 0; }
-    .htk-photo .htk-copy { position: absolute; top: 50%; right: 4%; width: 44%; padding: 0; transform: translateY(-50%); }
+    .htk-photo .htk-stage { display: block; min-height: 0; max-width: none; }
+    .htk-photo .htk-pic img { height: min(66vw, 880px); object-fit: cover; object-position: 30% 62%; }
+    .htk-photo .htk-note { max-width: 50ch; }
+    .htk-photo { background: linear-gradient(180deg, #d6e6f8 0%, #eef4fb 30%, #fbfbf9 60%); }
+    .htk-photo .htk-pic { margin: 0; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10%); mask-image: linear-gradient(180deg, transparent 0, #000 10%); }
+    .htk-photo .htk-copy { position: absolute; top: 40%; right: max(3%, calc(50% - 600px)); width: min(46%, 600px); padding: 0; transform: translateY(-50%); }
+    .htk-photo .htk-copy h2, .htk-photo .htk-note { text-shadow: 0 0 18px rgb(255 255 255 / .9), 0 0 4px rgb(255 255 255 / .8); }
   }
   @media (prefers-reduced-motion: reduce) { .htk-btn { transition: none; } .htk-btn:hover { transform: none; } }
 </style>
