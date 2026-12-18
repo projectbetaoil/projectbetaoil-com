@@ -1,7 +1,7 @@
 ---
 // วงล้อ 9 สารสกัด (ต้นแบบดีไซน์: design-reference/scroll-prototype/index.html section.nine)
-// ใช้ง่าย: แตะรูปในวงล้อ หรือแตะปุ่มชื่อ 9 ปุ่ม → กรอบทองย้ายไปชิ้นนั้น ตรงกลางบอกปริมาณ (มก.) การ์ดบอกว่ามาจากอะไร
-// เบา: วงล้อนิ่ง ไม่หมุนรูป ไม่มีแอนิเมชันวนซ้ำ ขยับแค่กรอบทอง (หมุนทั้งชั้นด้วย GPU) และการ์ดจางเข้า
+// ใช้ง่าย: แตะรูปในวงล้อ หรือปุ่มก่อนหน้า/ถัดไป → วงล้อหมุนพาชิ้นนั้นขึ้นไปใต้กรอบทองด้านบน พื้นหลังหมุนตามและเปลี่ยนเป็นรูปของสารนั้น
+// ตรงกลางบอกปริมาณ (มก.) การ์ดบอกว่ามาจากอะไร · หมุนครั้งเดียวต่อการกด ไม่มีแอนิเมชันวนซ้ำ (ลดการเคลื่อนไหว = ไม่หมุน)
 // ไม่มี JS = วงล้อนิ่ง + การ์ดเรียงครบ 9 ใบ · ข้อความแก้ที่ src/data/design.ts (wheel)
 import { wheelColors } from '@/data/design';
 import { designFor } from '@/i18n/data';
@@ -25,7 +25,7 @@ const segs = wheel.map((d, i) => {
 const pad2 = (n: number) => String(n).padStart(2, '0');
 ---
 <section class="nine" data-wheel aria-labelledby="nine-h">
-  <div class="nbg" aria-hidden="true" data-srcs={segs.map((s) => s.img).join(' ')}><i></i><i></i></div>
+  <div class="nbg" aria-hidden="true" data-srcs={segs.map((s) => s.img).join(' ')}><div class="nrot"><i></i><i></i></div></div>
   <div class="nwrap">
     <div class="nh"><small>BETA OIL</small><h2 id="nine-h">{t(<>ซอฟเจล 1 เม็ด รวม <i>9 สารสกัด</i></>, <>One softgel, <i>9 ingredients</i></>)}</h2><p class="nhint" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4.1-2.2L4.3 14.8a1.6 1.6 0 0 1 2.5-2L9 15" /></svg>{t('แตะรูปในวงล้อ เพื่อดูทีละชนิด', 'Tap the wheel to see each one')}</p></div>
     <div class="ngrid">
@@ -43,7 +43,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
                   <image data-src={s.img} x={s.cx - sz / 2} y={s.cy - sz / 2} width={sz} height={sz} preserveAspectRatio="xMidYMid slice" />
                 </g>
                 <path class="edge" d={s.path} />
-                <g class="badge"><circle cx={s.bx} cy={s.by} r="12" /><text x={s.bx} y={s.by} dy=".35em">{s.i + 1}</text></g>
+                <g class="badge" style={`transform-origin:${s.bx.toFixed(1)}px ${s.by.toFixed(1)}px`}><circle cx={s.bx} cy={s.by} r="12" /><text x={s.bx} y={s.by} dy=".35em">{s.i + 1}</text></g>
               </g>
             ))}
             <circle cx={C} cy={C} r={r - 7} fill="url(#ncore)" />
@@ -84,7 +84,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   const sec = document.querySelector<HTMLElement>('[data-wheel]');
   if (sec) {
     sec.classList.add('js');
-    const box = sec.querySelector<HTMLElement>('.nbox')!, lens = sec.querySelector<SVGSVGElement>('.nlens')!;
+    const box = sec.querySelector<HTMLElement>('.nbox')!, rotBg = sec.querySelector<HTMLElement>('.nrot')!;
     const cards = [...sec.querySelectorAll<HTMLElement>('.ncard')], dots = [...sec.querySelectorAll<HTMLElement>('.ndots i')], count = sec.querySelector<HTMLElement>('.ncount')!;
     const bgs = [...sec.querySelectorAll<HTMLElement>('.nbg i')], bgSrcs = sec.querySelector<HTMLElement>('.nbg')!.dataset.srcs!.split(' '), mgs = [...sec.querySelectorAll<HTMLElement>('.ncore p')], segs = [...sec.querySelectorAll<SVGGElement>('.seg')];
     const N = cards.length, STEP = 360 / N;
@@ -95,18 +95,15 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
       front ^= 1;
       const a = bgs[front], b = bgs[front ^ 1];
       a.style.backgroundImage = `url(/images/design/ingredients/${bgSrcs[i]}${imgSuffix}.webp)`;
-      // ชั้นใหม่เริ่มจากด้านล่าง (ไม่มีทรานซิชัน) แล้วเลื่อนขึ้นมาทับ ชั้นเดิมเลื่อนขึ้นต่อและจางหาย
-      a.classList.remove('pre', 'out', 'on'); a.classList.add('below'); void a.offsetHeight;
-      a.classList.remove('below'); a.classList.add('on');
-      if (b.classList.contains('on')) { b.classList.remove('on'); b.classList.add('out'); }
+      a.classList.remove('pre'); a.classList.add('on'); b.classList.remove('on');
     };
     let loaded = false, pendingBg = -1;
     const show = (i: number) => {
       if (i === cur) return;
-      // กรอบทองหมุนไปทางที่ใกล้กว่า (ไม่วนอ้อมทั้งวง)
+      // หมุนวงล้อ (และพื้นหลัง) ให้ชิ้นที่เลือกขึ้นไปอยู่ใต้หัวลูกศรด้านบน ไปทางที่ใกล้กว่า ไม่วนอ้อมทั้งวง
       const d = ((((i - (cur < 0 ? 0 : cur)) % N) + N + N / 2) % N) - N / 2;
       turn += Math.round(d); cur = i;
-      lens.style.transform = `rotate(${turn * STEP}deg)`;
+      sec.style.setProperty('--rot', String(-turn * STEP));
       cards.forEach((c, k) => c.classList.toggle('on', k === i));
       mgs.forEach((m, k) => m.classList.toggle('on', k === i));
       segs.forEach((g, k) => g.classList.toggle('on', k === i));
@@ -131,6 +128,15 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
     // ปุ่มก่อนหน้า/ถัดไป ใต้การ์ด (วนกลับไปชิ้นแรกต่อจากชิ้นสุดท้าย)
     sec.querySelector('.prev')!.addEventListener('click', () => show((cur - 1 + N) % N));
     sec.querySelector('.next')!.addEventListener('click', () => show((cur + 1) % N));
+    // ชั้นพื้นหลังที่หมุน: วงกลมใหญ่พอคลุมทั้งส่วน วางจุดหมุนตรงกลางวงล้อ (คำนวณใหม่เมื่อขนาดจอเปลี่ยน)
+    const placeBg = () => {
+      const s = sec.getBoundingClientRect(), b = box.getBoundingClientRect();
+      const cx = b.left + b.width / 2 - s.left, cy = b.top + b.height / 2 - s.top;
+      const R = Math.ceil(Math.hypot(Math.max(cx, s.width - cx), Math.max(cy, s.height - cy)));
+      Object.assign(rotBg.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
+    };
+    placeBg();
+    new ResizeObserver(placeBg).observe(sec);
     show(0);
     // รูปในวงล้อโหลดเมื่อเลื่อนใกล้ถึง · ใช้รูปใหญ่ (@3x) เฉพาะจอคมและวงล้อใหญ่
     const io = new IntersectionObserver(([e]) => {
@@ -150,15 +156,15 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 <style>
   .nine { position: relative; isolation: isolate; background: radial-gradient(120% 80% at 50% 0, #fffdf6, #f3e9cf 80%); color: #4a3a17; padding: 28px 16px 32px; overflow: hidden; }
   /* พื้นหลังเปลี่ยนตามสารที่เลือก: รูปสารนั้นขยายเต็มส่วน (รูปเล็กจึงนุ่มเหมือนเบลอเอง ไม่ต้องใช้ filter) + ชั้นครีมทับให้อ่านง่าย
-     เปลี่ยนแบบเลื่อนขึ้นมาจากด้านล่าง (ชั้นเดิมเลื่อนขึ้นต่อแล้วจางหาย) ครั้งเดียวต่อการกด (opacity/transform บน GPU ไม่วนซ้ำ) */
+     ชั้นพื้นหลังหมุนตามวงล้อ (จุดหมุนกลางวงล้อ) และจางเปลี่ยนรูป ครั้งเดียวต่อการกด (opacity/transform บน GPU ไม่วนซ้ำ) */
   .nbg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-  .nbg i { will-change: opacity, transform; position: absolute; inset: -6%; background: center / cover no-repeat; opacity: 0; transform: translateY(100%); transition: opacity .6s ease, transform .9s cubic-bezier(.22, 1, .36, 1); }
-  .nbg i.on { opacity: 1; transform: none; }
-  .nbg i.out { opacity: 0; transform: translateY(-25%); }
-  .nbg i.below { transition: none; opacity: .5; transform: translateY(100%); }
-  .nbg i.pre { opacity: .001; transform: none; } /* วาดชั้นถัดไปไว้ล่วงหน้า กดครั้งแรกจะไม่กระตุก */
+  .nine { --rot: 0; --spin: .8s cubic-bezier(.22, 1, .36, 1); }
+  .nrot { position: absolute; inset: 0; transform: rotate(calc(var(--rot) * 1deg)); transition: transform var(--spin); will-change: transform; }
+  .nbg i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity .7s ease; }
+  .nbg i.on { opacity: 1; }
+  .nbg i.pre { opacity: .001; } /* วาดชั้นถัดไปไว้ล่วงหน้า กดครั้งแรกจะไม่กระตุก */
   .nbg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(120% 75% at 50% 42%, rgb(255 251 238 / .9), rgb(255 248 230 / .78) 55%, rgb(250 240 214 / .62)); }
-  @media (prefers-reduced-motion: reduce) { .nbg i { transition: opacity .3s; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .nine { --spin: 0s linear; } .nbg i { transition: opacity .3s; } }
   .nwrap { max-width: 1040px; margin: 0 auto; }
   .nh { text-align: center; }
   .nh small { letter-spacing: .2em; opacity: .6; font-size: 13px; }
@@ -174,13 +180,17 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .nbox::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; box-shadow: 0 14px 34px -10px rgb(90 62 10 / .35); pointer-events: none; }
   .nbox::after { content: ''; position: absolute; inset: -10%; z-index: -1; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(255 250 236 / .9) 70%, transparent); }
   .nw, .nlens { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* วงล้อหมุนทั้งวง · รูปและเลขในแต่ละชิ้นหมุนสวนทางเท่ากัน จึงตั้งตรงตลอด */
+  .js .nw { transform: rotate(calc(var(--rot) * 1deg)); transition: transform var(--spin); }
+  .js .nw image, .js .badge { transform: rotate(calc(var(--rot) * -1deg)); transition: transform var(--spin); }
+  .nw image { transform-box: fill-box; transform-origin: center; }
   .seg .edge { fill: none; stroke: rgb(255 255 255 / .6); stroke-width: 1.5; }
   .js .seg { cursor: pointer; }
   .js .seg > g { opacity: .86; transition: opacity .25s; }
   .js .seg.on > g { opacity: 1; }
   @media (hover: hover) { .js .seg:hover > g { opacity: .95; } }
   .nlens { display: none; pointer-events: none; }
-  .js .nlens { display: block; transition: transform .45s cubic-bezier(.22, 1, .36, 1); will-change: transform; }
+  .js .nlens { display: block; }
   .glow { fill: none; stroke: rgb(255 214 120 / .55); stroke-width: 9; stroke-linejoin: round; }
   .lens { fill: none; stroke: #b0841f; stroke-width: 3.5; stroke-linejoin: round; }
   .tip { fill: #b0841f; }
@@ -243,5 +253,5 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
   .nfoot { margin: 12px 0 0; font-size: 12.5px; color: #8a6d2c; text-align: center; }
   .nfoot a { color: #8a5f0e; font-weight: 600; }
   @media (min-width: 900px) { .nfoot { text-align: left; } .ncard h3 { font-size: 24px; } .ncard p { font-size: 16px; } }
-  @media (prefers-reduced-motion: reduce) { .js .nlens, .js .ncard, .js .ncore p { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .js .ncard, .js .ncore p { transition: none !important; } }
 </style>
