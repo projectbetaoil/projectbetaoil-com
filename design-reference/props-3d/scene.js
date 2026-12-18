@@ -303,3 +303,43 @@ comp.orange3 = () => { const g = new THREE.Group(); const h = orangeHalf(); h.ro
   const L = oliveLeaf(1.7, .5, .25, .2); L.traverse(o => { if (o.material === leafFrontM) o.material = leafFrontM.clone(); }); L.position.set(-.3, .75, -.5); L.rotation.set(-.4, 0, -.9); g.add(L); return g; };
 comp.slice3 = () => { const s = orangeSlice(); s.rotation.set(.85, .3, -.25); const g = new THREE.Group(); g.add(s); return g; };
 window.names = Object.keys(comp);
+
+// ================= v4: kaffir lime (มะกรูด) =================
+function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y, z) { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi; const f = t => t * t * (3 - 2 * t); let r = 0;
+  for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let c = 0; c < 2; c++) { const w = (a ? f(xf) : 1 - f(xf)) * (b ? f(yf) : 1 - f(yf)) * (c ? f(zf) : 1 - f(zf)); r += w * hash3(xi + a, yi + b, zi + c); } return r; }
+const kPeelTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#4f7a1e'; g.fillRect(0, 0, w, h); blotches(g, w, h, ['rgb(120 160 50)', 'rgb(50 90 20)', 'rgb(150 170 60)'], 120, 10, 60, .4); for (let i = 0; i < 7000; i++) { g.fillStyle = rnd() > .5 ? 'rgba(170,200,90,.3)' : 'rgba(30,60,10,.3)'; g.beginPath(); g.arc(rnd() * w, rnd() * h, rnd() * 1.3 + .3, 0, 7); g.fill(); } });
+const kPeelM = new THREE.MeshPhysicalMaterial({ map: kPeelTex.t, roughness: .45, clearcoat: .5, clearcoatRoughness: .4 });
+function bumpySphere(thetaStart = 0, thetaLen = Math.PI) { const geo = new THREE.SphereGeometry(1, 160, 100, 0, Math.PI * 2, thetaStart, thetaLen); const p = geo.attributes.position; const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vnoise(v.x * 5, v.y * 5, v.z * 5) * .7 + vnoise(v.x * 11, v.y * 11, v.z * 11) * .3; const wr = .055 * Math.pow(n, 1.6) + .02 * vnoise(v.x * 20, v.y * 20, v.z * 20);
+    const neck = v.y > .75 ? (v.y - .75) * .5 : 0; v.multiplyScalar(1 + wr); v.y += neck; if (thetaStart > 0 && Math.abs(v.y) < .02) {} p.setXYZ(i, v.x, v.y * 1.05, v.z); }
+  geo.computeVertexNormals(); return geo; }
+function kaffirFaceMat() { const S = 1024, C = S / 2; const col = canvasTex(S, S, (g) => {
+    g.fillStyle = '#3f6a18'; g.beginPath(); g.arc(C, C, C, 0, 7); g.fill(); g.fillStyle = '#eef0c8'; g.beginPath(); g.arc(C, C, C * .93, 0, 7); g.fill();
+    const N = 10; for (let k = 0; k < N; k++) { const a0 = k / N * Math.PI * 2 + .03, a1 = (k + 1) / N * Math.PI * 2 - .03; g.save(); g.beginPath(); g.moveTo(C, C); g.arc(C, C, C * .8, a0, a1); g.closePath(); g.clip();
+      const seg = g.createRadialGradient(C, C, C * .05, C, C, C * .8); seg.addColorStop(0, '#e3e79a'); seg.addColorStop(1, '#c8d468'); g.fillStyle = seg; g.fillRect(0, 0, S, S);
+      for (let i = 0; i < 220; i++) { const r = C * (.1 + Math.sqrt(rnd()) * .69), a = a0 + rnd() * (a1 - a0); g.save(); g.translate(C + Math.cos(a) * r, C + Math.sin(a) * r); g.rotate(a); const L = 9 + rnd() * 15; const vg = g.createLinearGradient(-L, 0, L, 0); vg.addColorStop(0, 'rgba(240,245,190,0)'); vg.addColorStop(.5, rnd() > .5 ? 'rgba(245,250,200,.6)' : 'rgba(170,190,60,.45)'); vg.addColorStop(1, 'rgba(240,245,190,0)'); g.fillStyle = vg; g.beginPath(); g.ellipse(0, 0, L, 3 + rnd() * 2, 0, 0, 7); g.fill(); g.restore(); }
+      g.restore(); }
+    g.fillStyle = '#f4f2d6'; g.beginPath(); g.arc(C, C, C * .09, 0, 7); g.fill(); });
+  return new THREE.MeshPhysicalMaterial({ map: col.t, roughness: .25, clearcoat: 1, clearcoatRoughness: .15 }); }
+function kaffirWhole() { const m = new THREE.Mesh(bumpySphere(), kPeelM); m.scale.set(.95, 1, .95); const g = new THREE.Group(); g.add(m);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, .2, 8), new THREE.MeshStandardMaterial({ color: '#5a4a2a', roughness: .8 })); st.position.y = 1.18; g.add(st); return g; }
+function kaffirHalf() { const g = new THREE.Group(); const h = new THREE.Mesh(bumpySphere(Math.PI / 2, Math.PI / 2), kPeelM); g.add(h);
+  const f = new THREE.Mesh(new THREE.CircleGeometry(1.045, 128), kaffirFaceMat()); f.rotation.x = -Math.PI / 2; f.position.y = .002; g.add(f); return g; }
+// double (hourglass) kaffir leaf: petiole wing + blade, glossy dark green
+const kLeafFront = canvasTex(LW, LH, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#2f5a1a'); gr.addColorStop(.5, '#2a5216'); gr.addColorStop(1, '#33601c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); blotches(g, w, h, ['rgb(70 110 40)', 'rgb(30 60 15)'], 100, 10, 50, .35); veinPaths(g, w, h, 5, 1.2, '#7fa24e', .6); });
+const kLeafFM = new THREE.MeshPhysicalMaterial({ map: kLeafFront.t, normalMap: leafNF, roughness: .25, clearcoat: .9, clearcoatRoughness: .2, side: THREE.FrontSide });
+const kLeafBack = canvasTex(LW, LH, (g, w, h) => { g.fillStyle = '#6f8f45'; g.fillRect(0, 0, w, h); veinPaths(g, w, h, 7, 1.2, '#b6c98a', .7); });
+const kLeafBM = new THREE.MeshPhysicalMaterial({ map: kLeafBack.t, normalMap: leafNB, roughness: .6, side: THREE.BackSide });
+function kaffirLeaf(len = 3.2, wid = .62) { const geo = new THREE.PlaneGeometry(1, 1, 24, 140); const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = uv.getY(i); const sp = .42; // lower wing 0..sp, waist, upper blade sp..1
+    let prof = v < sp ? Math.sin(Math.PI * (v / sp)) * .8 * (v < .04 ? v / .04 : 1) : Math.pow(Math.sin(Math.PI * ((v - sp) / (1 - sp))), .8);
+    prof = Math.max(prof, .04); const half = wid * prof; const x = (u - .5) * 2 * half; const y = v * len; const fold = -Math.abs(u - .5) * 2 * half * .25; const arch = Math.sin(v * Math.PI) * .25 - v * v * .2;
+    p.setXYZ(i, x, y, fold + arch); }
+  geo.computeVertexNormals(); const g = new THREE.Group(); g.add(new THREE.Mesh(geo, kLeafFM), new THREE.Mesh(geo, kLeafBM)); return g; }
+comp.kaffir = () => { const g = new THREE.Group(); const w = kaffirWhole(); w.position.set(-.55, .15, -.2); w.rotation.set(.2, 0, .15); g.add(w);
+  const h = kaffirHalf(); h.scale.setScalar(.92); h.position.set(.8, -.4, .5); h.rotation.set(.6, 0, -.25); g.add(h);
+  const L = kaffirLeaf(); L.scale.setScalar(.55); L.position.set(-.1, .9, -.7); L.rotation.set(-.5, .2, -1.0); g.add(L); return g; };
+comp.kaffirhalf = () => { const g = new THREE.Group(); const h = kaffirHalf(); h.rotation.set(.55, 0, -.2); g.add(h); return g; };
+comp.kaffirleaf = () => { const g = new THREE.Group(); const L = kaffirLeaf(); L.rotation.set(-.3, .3, -.6); g.add(L); return g; };
+window.names = Object.keys(comp);
