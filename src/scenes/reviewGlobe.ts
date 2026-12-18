@@ -295,6 +295,14 @@ export function mountReviewGlobe(root: HTMLElement) {
     if (intro) return;
     intro = true;
     map.flyTo({ ...home(), duration: still ? 0 : 3800, essential: true });
+    // ถ้าเลื่อนผ่านไปก่อนหมุนเสร็จ: ข้ามไปท่าจบเลย ไม่หมุนวาดทุกเฟรมต่อทั้งที่มองไม่เห็น (เดิมวาดต่อจนครบ 3.8 วิ ทำให้ส่วนอื่นกระตุก)
+    const away = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) return;
+      away.disconnect();
+      if (map.isMoving()) map.jumpTo(home());
+    });
+    away.observe(stage);
+    map.once('moveend', () => away.disconnect());
   };
   map.once('load', () => {
     paint(); draw();

@@ -99,7 +99,8 @@ export async function createHeroBox(host: HTMLElement, opts: { phone: boolean })
   await quiet(400);
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // เว็บจริงไม่ต้องขอรายงาน shader (การขอรายงานบังคับให้รอ compile เสร็จบนเธรดหลัก = จอค้าง)
-  let dpr = Math.min(devicePixelRatio, phone ? 2 : 1.75);
+  // มือถือ 1.5x (เดิม 2x): ผืนภาพเต็มจอ + antialias พิกเซลที่ต้องวาดตอนเลื่อนลดลง ~44% กล่องยังคม (รูปผิวกล่อง 1024 px กว้างกว่าที่วาดจริงมาก)
+  let dpr = Math.min(devicePixelRatio, phone ? 1.5 : 1.75);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = NeutralToneMapping;   // คงสีลายพิมพ์ให้ตรงไฟล์ (ACES ทำให้เหลืองเพี้ยน)
   renderer.toneMappingExposure = 1;

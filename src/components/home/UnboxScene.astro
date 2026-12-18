@@ -29,9 +29,9 @@ const imgs = {
 const SZ = '(max-width: 719px) 60vw, 380px';
 const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3x.avif ${Math.round(x.w * 1.5)}w`, webp: `${x.b}.webp ${x.w}w, ${x.b}@3x.webp ${Math.round(x.w * 1.5)}w` });
 ---
-{/* โหลดรูปผิวกล่อง 3D ล่วงหน้าพร้อมหน้าเว็บ (ไม่ต้องรอสคริปต์ 3D โหลดเสร็จก่อนค่อยเริ่มโหลดรูป) มือถือ/คอมใช้คนละขนาด */}
-<link rel="preload" as="image" href="/images/design/box3d/front-1024.webp" type="image/webp" media="(max-width: 719px)" fetchpriority="high" />
-<link rel="preload" as="image" href="/images/design/box3d/front-1654.webp" type="image/webp" media="(min-width: 720px)" fetchpriority="high" />
+{/* โหลดรูปผิวกล่อง 3D ล่วงหน้า (ความสำคัญปกติ ไม่แย่งภาพแรกของหน้า) มือถือ/คอมใช้คนละขนาด */}
+<link rel="preload" as="image" href="/images/design/box3d/front-1024.webp" type="image/webp" media="(max-width: 719px)" />
+<link rel="preload" as="image" href="/images/design/box3d/front-1654.webp" type="image/webp" media="(min-width: 720px)" />
 <link rel="preload" as="image" href="/images/design/box3d/front-n.webp" type="image/webp" />
 <link rel="preload" as="image" href="/images/design/box3d/front-r.webp" type="image/webp" />
 <section class="ubx" data-ubx aria-label={t('แกะดูข้างในกล่อง BETA OIL', 'Look inside the BETA OIL box')} >
@@ -278,8 +278,14 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
     };
 
     // วาดทุกเฟรมเฉพาะตอนฉากอยู่บนจอ (มีของลอยและลากหมุนได้) ออกจากจอแล้วหยุด
-    let raf = 0;
-    const loop = (t: number) => { draw(t); raf = requestAnimationFrame(loop); };
+    // ตอนผู้ใช้หยุดนิ่ง (ไม่เลื่อน ไม่ลากหมุน) เหลือแค่ของลอยช้าๆ จึงวาด 30 เฟรม/วิ พอ (ตาแยกไม่ออก) ประหยัดเครื่องครึ่งหนึ่ง · เลื่อน/ลากเมื่อไหร่กลับเป็นเต็มเฟรมทันที
+    let raf = 0, lastP = -1, moved = 0, odd = false;
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      if (drag || Math.abs(vry) > 0.05 || S.p !== lastP) { lastP = S.p; moved = t; }
+      else if (t - moved > 800 && (odd = !odd)) return;
+      draw(t);
+    };
     new IntersectionObserver(([e]) => {
       cancelAnimationFrame(raf); raf = 0;
       if (e.isIntersecting) raf = requestAnimationFrame(loop);
@@ -323,7 +329,10 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         if (tries > 1) setTimeout(() => startGL(tries - 1), 1500); else queueBurst();
       }
     };
-    startGL();
+    // เริ่มหลังหน้าโหลดเสร็จและเครื่องว่าง (เดิมเริ่มทันทีที่สคริปต์รัน = โหลด three.js ~600 KB + สร้างฉาก 3D ชนกับตอนหน้ากำลังโหลด มือถือค้างช่วงเปิดหน้า)
+    // ระหว่างรอ ภาพกล่อง (poster) ท่าเดียวกันขึ้นอยู่แล้ว ผู้ใช้จึงไม่เห็นความต่าง
+    const kickGL = () => ('requestIdleCallback' in window ? requestIdleCallback(() => startGL(), { timeout: 1500 }) : setTimeout(() => startGL(), 400));
+    document.readyState === 'complete' ? kickGL() : addEventListener('load', kickGL, { once: true });
     // ใกล้ถึงฉาก (1.5 จอ) เปลี่ยนเป็นโหลดทันทีทุกรูป ให้พร้อมก่อนเลื่อนถึงจังหวะที่รูปโผล่ (ไม่ใช่โผล่มาแล้วยังว่าง)
     const near = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return; near.disconnect();
