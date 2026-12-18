@@ -209,5 +209,21 @@ const order = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find
     .plaque { min-height: 0; }
     .res { grid-template-columns: 1fr; text-align: center; padding: 22px 18px; } .seal { width: 120px; margin: 0 auto; } .chips { justify-content: center; }
   }
+  /* มือถือ: เวอร์ชันเบา (iPhone จริงยังสะดุดกับเวอร์ชันเต็ม)
+     - เหรียญหล่นแบบ 2D (เลื่อนลง + ขยายเล็กน้อย) ไม่หมุน 3D 720° ไม่ใช้ preserve-3d
+     - ไม่มีแกว่ง/แสงวิ่งบนเหรียญ ไม่มีฝุ่นทอง ไฟสปอตไลต์นิ่ง แท่นไม่เรืองวนซ้ำ = จำนวนชั้นภาพที่การ์ดจอต้องประกอบทุกเฟรมลดลงมาก
+     คอมยังเป็นเวอร์ชันเต็มเหมือนเดิม */
+  @media (max-width: 800px) {
+    .m { will-change: auto; transform: none; }
+    .tilt { perspective: none; }
+    .drop { transform: none; transform-style: flat; transition: none; }
+    .on .drop { animation: land-m .9s cubic-bezier(.2, .8, .25, 1) calc(var(--d) * 2) backwards; }
+    .coin, .live .coin { animation: none; }
+    .sheen, .dust { display: none; }
+    .beams i, .live .beams i { animation: none; }
+    .on .ped { animation: flash 1s ease-out calc(var(--d) * 2 + .45s) both; }
+    .on .plaque { transition-delay: calc(var(--d) * 2 + .6s); }
+  }
+  @keyframes land-m { 0% { opacity: 0; transform: translate3d(0, -90px, 0) scale(.88); } 70% { opacity: 1; transform: translate3d(0, 6px, 0) scale(1.01); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .coin, .sheen::before, .seal .spin, .beams i, .dust i, .on h2 em, .on .ped, .on .drop { animation: none; } .drop, .ped, .plaque, .chips li, .res .seal, .rv { transition: none; opacity: 1; translate: none; scale: none; rotate: none; transform: none; } .dust { display: none; } }
 </style>
