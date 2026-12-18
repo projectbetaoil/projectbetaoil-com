@@ -1,0 +1,270 @@
+---
+// หน้า /certifications/ : รางวัล งานวิจัย มาตรฐาน ผลตรวจแล็บ (ดีไซน์ชุดเดียวกับห้องโชว์เหรียญบนหน้าแรก)
+// hero = 'dark' | 'light' (ส่วนหัว) · body = 'dark' | 'light' (เนื้อหา) — ใช้ทำตัวเลือกให้ลูกค้าเลือก
+// ⚠ กฎ อย.: รางวัลบอกแค่ชื่อ ผู้มอบ เวที ปี · ไม่ยกชื่อผลงานบนใบรางวัล · ไม่ใส่ผลทดลองในสัตว์ (ดู src/data/awards.ts)
+import { siteFor } from '@/i18n/data';
+import { useLang } from '@/i18n';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import MedalImg from './MedalImg.astro';
+import { awardList, nrct, research } from '@/data/awards';
+interface Props { hero?: 'dark' | 'light'; body?: 'dark' | 'light'; title: string; path: string }
+const { hero = 'dark', body = 'dark', title, path } = Astro.props;
+const { lang, t, en } = useLang(Astro);
+const L = (p: [string, string]) => (en ? p[1] : p[0]);
+const { product, labReport } = siteFor(lang);
+const fan = ['geneva', 'davinci', 'sviif', 'spwir'].map((id) => awardList.find((a) => a.id === id)!);
+const tabs = [
+  { id: 'awards', label: t('รางวัล', 'Awards') },
+  { id: 'research', label: t('งานวิจัย', 'Research') },
+  { id: 'standards', label: t('มาตรฐาน', 'Standards') },
+  { id: 'lab', label: t('ผลตรวจแล็บ', 'Lab results') },
+];
+const metals = labReport.results.filter((r) => r.plain === labReport.results[0].plain);
+const germs = labReport.results.filter((r) => r.plain !== labReport.results[0].plain);
+const okWord = t('ไม่พบ', 'Not detected');
+const badges = [
+  { k: t('เลขสารบบอาหาร (อย.)', 'Thai FDA food reg. no.'), v: product.fdaNumber, big: true },
+  ...product.certifications.map((c) => ({ k: c.name, v: c.detail, big: false })),
+  { k: t('ผู้ผลิต', 'Manufacturer'), v: product.manufacturer.name, big: false },
+  { k: t('บาร์โค้ด', 'Barcode'), v: product.gtin13, big: false },
+];
+---
+<div class={`cp hero-${hero} body-${body}`}>
+  <header class="hero">
+    <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap">
+      <Breadcrumbs items={[{ name: title, href: path }]} />
+      <p class="kick">{t('รางวัลนวัตกรรมระดับนานาชาติ · งานวิจัย วว. · ผลแล็บรัฐ', 'International awards · TISTR research · Government lab')}</p>
+      <h1>{t('รางวัลและงานวิจัย', 'Awards and research')}<br /><em>{t('เบื้องหลัง BetaOil', 'behind BetaOil')}</em></h1>
+      <ul class="fan">
+        {fan.map((a, i) => (
+          <li class={`f${i} ${a.tone}`} style={`--i:${i}`}><a href={`#aw-${a.id}`} aria-label={`${L(a.medal)} ${L(a.short)} ${a.year}`}><MedalImg img={a.img} alt="" size={a.tone === 'gold' ? 260 : 200} eager /></a></li>
+        ))}
+      </ul>
+      <dl class="stats">
+        <div><dd>4</dd><dt>{t('เหรียญรางวัล', 'medals')}</dt></div>
+        <div><dd>3</dd><dt>{t('เวทีนานาชาติ', 'international events')}</dt></div>
+        <div><dd>{t('2565', '2022')}</dd><dt>{t('ปีที่ วว. ถ่ายทอดเทคโนโลยี', 'TISTR technology transfer')}</dt></div>
+      </dl>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label={t('ไปยังหัวข้อ', 'Jump to section')}>
+    <div class="wrap">{tabs.map((x, i) => <a href={`#${x.id}`} data-tab={x.id} aria-current={i === 0 ? 'true' : undefined}><span>{String(i + 1).padStart(2, '0')}</span>{x.label}</a>)}</div>
+  </nav>
+
+  <div class="body">
+    <section id="awards" class="wrap sec">
+      <p class="num">01</p>
+      <h2>{t('รางวัลนวัตกรรมระดับนานาชาติ', 'International innovation awards')}</h2>
+      <ol class="awards">
+        {awardList.map((a) => (
+          <li id={`aw-${a.id}`} class={a.tone}>
+            <div class="medal"><MedalImg img={a.img} alt={`${L(a.medal)} ${L(a.short)} ${a.year}`} size={180} /><span class="yr">{a.year}</span></div>
+            <div class="info">
+              <b class="pill">{L(a.medal)}</b>
+              <h3>{L(a.event)}</h3>
+              <dl>
+                <div><dt>{t('ผู้มอบ', 'Awarded by')}</dt><dd>{L(a.by)}</dd></div>
+                <div><dt>{t('สถานที่', 'Where')}</dt><dd>{L(a.place)}</dd></div>
+                <div><dt>{t('วันที่', 'Date')}</dt><dd>{L(a.date)}</dd></div>
+                <div><dt>{t('ผู้รับรางวัล', 'Awarded to')}</dt><dd>{L(a.to)}</dd></div>
+              </dl>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div class="cert">
+        <span class="ribbon" aria-hidden="true"></span>
+        <div><b>{L(nrct.title)} · {nrct.year}</b><p>{L(nrct.by)}</p><small>{L(nrct.for)}</small></div>
+      </div>
+    </section>
+
+    <section id="research" class="wrap sec">
+      <p class="num">02</p>
+      <h2>{t('งานวิจัยที่มาของสูตร', 'The research behind the formula')}</h2>
+      <div class="res">
+        <div class="seal" aria-hidden="true">
+          <svg class="spin" viewBox="0 0 200 200"><defs><path id="cp-ring" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0" /></defs><text><textPath href="#cp-ring">TISTR · TECHNOLOGY TRANSFER · 28 · 11 · 2022 ·</textPath></text><circle cx="100" cy="100" r="62" /></svg>
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" /><text class="c" x="100" y="96">วว.</text><text class="c2" x="100" y="122">TISTR</text></svg>
+        </div>
+        <ol class="steps">
+          <li><span>{t('ผู้วิจัย', 'Research by')}</span><b>{L(research.partner)}</b><small>{L(research.unit)}</small></li>
+          <li><span>{t('วัตถุดิบตั้งต้น', 'Starting material')}</span><b>{L(research.source)}</b></li>
+          <li><span>{t('ถ่ายทอดเทคโนโลยี', 'Technology transfer')}</span><b>{L(research.what)}</b><small>{t('ให้', 'to')} {L(research.to)} · {L(research.date)}</small></li>
+          <li><span>{t('ต่อยอดเป็นสูตร', 'Developed into')}</span><b>{t('ผลิตภัณฑ์เสริมอาหาร BetaOil', 'BetaOil dietary supplement')}</b><small>{t('เลข อย.', 'Thai FDA no.')} {product.fdaNumber}</small></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="standards" class="wrap sec">
+      <p class="num">03</p>
+      <h2>{t('เลขทะเบียนและมาตรฐาน', 'Registration and standards')}</h2>
+      <ul class="badges">
+        {badges.map((x) => <li class={x.big ? 'big' : ''}><span>{x.k}</span><b>{x.v}</b></li>)}
+        <li class="todo"><span>{t('เลขที่ใบอนุญาตโฆษณา (ฆอ.)', 'Advertising license no.')}</span><b>{t('รอข้อมูล', 'Pending')}</b></li>
+      </ul>
+      <p class="fine">{t('ข้อมูลตามฉลากหลังกล่อง · มาตรฐาน ISO / HACCP / GHP เป็นของโรงงานผู้ผลิต', 'As printed on the box. ISO / HACCP / GHP certify the manufacturing plant.')}</p>
+    </section>
+
+    <section id="lab" class="wrap sec">
+      <p class="num">04</p>
+      <h2>{t('ผลตรวจจากห้องแล็บรัฐ', 'Government lab results')}</h2>
+      <div class="report">
+        <div class="rhead">
+          <div><span>{t('ห้องปฏิบัติการ', 'Laboratory')}</span><b>{labReport.lab}</b><small>{labReport.accreditation}</small></div>
+          <dl>
+            <div><dt>{t('รายงานเลขที่', 'Report no.')}</dt><dd>{labReport.reportNo}</dd></div>
+            <div><dt>{t('ล็อตที่ตรวจ', 'Lot tested')}</dt><dd>{labReport.lot}</dd></div>
+            <div><dt>{t('วันที่ออกรายงาน', 'Issued')}</dt><dd>{labReport.issued}</dd></div>
+          </dl>
+        </div>
+        {[[metals, t('โลหะหนัก', 'Heavy metals')], [germs, t('เชื้อแบคทีเรีย', 'Bacteria')]].map(([rows, h]) => (
+          <div class="group">
+            <h3>{h as string} <small>{(rows as typeof metals).length} {t('รายการ', 'tests')}</small></h3>
+            <ul class="results">
+              {(rows as typeof metals).map((r) => (
+                <li class={r.result === okWord ? 'nd' : 'lt'}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m7.5 12.5 3 3 6-6.5" /></svg>
+                  <span>{r.item}</span><b>{r.result}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="fine">{t('“ไม่พบ” หมายถึงเครื่องตรวจวัดไม่เจอในระดับที่วัดได้ ผลนี้เป็นของล็อตที่ส่งตรวจเท่านั้น', '"Not detected" means the instrument found none at a measurable level. Results apply only to the lot tested.')}</p>
+    </section>
+
+    <p class="wrap fine last">{t('รางวัลด้านนวัตกรรมมอบให้ผลงานวิจัย ไม่ได้แปลว่าสินค้าใช้รักษาหรือป้องกันโรค · ข้อมูลรางวัลจากใบรางวัลต้นฉบับ', 'Innovation awards recognize the research and do not mean the product treats or prevents any disease. Award details are from the original certificates.')}</p>
+  </div>
+</div>
+
+<script>
+  // แถบหัวข้อติดใต้หัวเว็บ + ไฮไลต์หัวข้อที่กำลังอ่าน + เผยการ์ดเมื่อเลื่อนถึง
+  const root = document.querySelector<HTMLElement>('.cp');
+  if (root) {
+    const hdr = document.querySelector<HTMLElement>('header.site');
+    const setTop = () => root.style.setProperty('--hdr', `${hdr ? hdr.offsetHeight : 0}px`);
+    setTop(); addEventListener('resize', setTop);
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-tab]')];
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((l) => (l.dataset.tab === e.target.id ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')));
+    }), { rootMargin: '-40% 0px -55% 0px' });
+    root.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+    const rv = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), rv.unobserve(e.target))), { threshold: 0.15 });
+    root.querySelectorAll('.awards li, .cert, .res, .badges li, .report, .steps li').forEach((el) => rv.observe(el));
+    requestAnimationFrame(() => root.classList.add('ready'));
+  }
+</script>
+
+<style>
+  /* ===== ธีม: ตัวแปรสีชุดเดียว เปลี่ยนตาม hero-* / body-* ===== */
+  .cp { --gold: #d9b46a; --gold-hi: #ffe39a; }
+  .hero-dark .hero { --bg: radial-gradient(80% 70% at 50% 0%, #2a1d0c, transparent 70%), radial-gradient(120% 90% at 50% 100%, #1a0f22, #0b0710 70%); --ink: #f6ecd6; --mute: rgb(246 236 214 / .7); --em1: #b08a45; --em2: #ffe7a8; }
+  .hero-light .hero { --bg: radial-gradient(70% 60% at 80% 0%, #f6e3b4, transparent 60%), radial-gradient(60% 60% at 0% 100%, #f2e6cc, transparent 60%), #fbf7ee; --ink: #2a2112; --mute: #7a6845; --em1: #8a5d12; --em2: #d4a145; --gold: #9a7330; }
+  .body-dark .body, .body-dark .tabs { --bg2: #0f0a13; --card: linear-gradient(160deg, rgb(255 236 190 / .09), rgb(255 236 190 / .02)); --edge: rgb(217 180 106 / .35); --ink2: #f3ead6; --mute2: rgb(243 234 214 / .66); --head: #fff7e4; --sh: 0 24px 50px -24px rgb(0 0 0 / .8); }
+  .body-light .body, .body-light .tabs { --bg2: #fbf7ee; --card: #fff; --edge: rgb(176 138 69 / .28); --ink2: #2a2112; --mute2: #6f6249; --head: #1d1608; --sh: 0 24px 50px -26px rgb(120 80 10 / .45); --gold: #9a7330; --gold-hi: #8a5d12; }
+
+  /* ===== ส่วนหัว ===== */
+  .hero { position: relative; overflow: hidden; background: var(--bg); color: var(--ink); padding: 6px 0 clamp(40px, 6vw, 72px); text-align: center; }
+  .hero :global(.crumbs ol) { justify-content: center; color: var(--mute); }
+  .hero :global(.crumbs a) { color: var(--mute); }
+  .beams i { position: absolute; top: -10%; width: 34vw; height: 120%; pointer-events: none; transform-origin: 50% 0;
+    background: linear-gradient(180deg, rgb(255 214 130 / .2), transparent 75%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+  .beams i:nth-child(1) { left: 33vw; } .beams i:nth-child(2) { left: 3vw; rotate: 18deg; opacity: .6; } .beams i:nth-child(3) { right: 3vw; rotate: -18deg; opacity: .6; }
+  .hero-light .beams { display: none; }
+  .kick { position: relative; margin: 18px 0 0; font-size: 14px; color: var(--gold); }
+  h1 { position: relative; margin: 10px 0 0; font-size: clamp(36px, 6vw, 72px); line-height: 1.08; color: var(--ink); }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--em1), var(--em2) 45%, var(--em1)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .fan { position: relative; list-style: none; display: flex; justify-content: center; align-items: flex-end; margin: clamp(26px, 4vw, 44px) auto 0; padding: 0; height: clamp(150px, 20vw, 250px); max-width: 760px; }
+  .fan li { position: relative; width: 24%; margin: 0 -2.5%; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .fan li.gold { width: 30%; z-index: 2; }
+  .fan .f0 { rotate: -10deg; translate: 0 8%; } .fan .f2 { rotate: 8deg; translate: 0 4%; z-index: 1; } .fan .f3 { rotate: 14deg; translate: 0 12%; }
+  .fan li:hover { transform: translateY(-10px) scale(1.06); z-index: 3; }
+  .fan a { display: block; border-radius: 50%; }
+  .fan :global(img) { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 20px rgb(0 0 0 / .45)); }
+  .hero-light .fan :global(img) { filter: drop-shadow(0 16px 18px rgb(80 50 0 / .3)); }
+  .ready .fan li { animation: rise .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * .1s) both; }
+  @keyframes rise { from { opacity: 0; translate: 0 60px; } }
+  .stats { position: relative; display: flex; justify-content: center; gap: clamp(18px, 5vw, 64px); margin: clamp(22px, 3vw, 34px) 0 0; }
+  .stats div { display: flex; flex-direction: column; align-items: center; }
+  .stats dd { margin: 0; font-size: clamp(30px, 4vw, 48px); font-weight: 800; line-height: 1; background: linear-gradient(180deg, #fff3c4, #c99a3c 60%, #8a5d12); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stats dt { font-size: 13px; color: var(--mute); margin-top: 4px; }
+
+  /* ===== แถบหัวข้อ ===== */
+  .tabs { position: sticky; top: var(--hdr, 0px); z-index: 5; background: var(--bg2); box-shadow: 0 1px 0 var(--edge); }
+  .tabs .wrap { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .tabs a { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 14px; text-decoration: none; color: var(--mute2); font-weight: 700; font-size: 15px; border-bottom: 3px solid transparent; }
+  .tabs a span { font-size: 11px; color: var(--gold); letter-spacing: .08em; }
+  .tabs a[aria-current] { color: var(--ink2); border-bottom-color: var(--gold); }
+
+  /* ===== เนื้อหา ===== */
+  .body { background: var(--bg2); color: var(--ink2); padding-bottom: 40px; }
+  .body-dark .body { background: radial-gradient(60% 40% at 50% 0%, #1c1208, transparent 70%), #0f0a13; }
+  .sec { padding-top: clamp(48px, 6vw, 80px); scroll-margin-top: calc(var(--hdr, 0px) + 56px); }
+  .num { margin: 0; font-size: clamp(44px, 6vw, 80px); font-weight: 800; line-height: .9; color: transparent; -webkit-text-stroke: 1.5px var(--gold); opacity: .55; }
+  .sec h2 { margin: 6px 0 clamp(20px, 3vw, 32px); font-size: clamp(26px, 3.4vw, 42px); color: var(--head); }
+  .in { animation: up .7s cubic-bezier(.2, .7, .1, 1) both; }
+  @keyframes up { from { opacity: 0; translate: 0 24px; } }
+
+  .awards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .awards li { position: relative; display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: center; padding: 22px; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge), var(--sh); scroll-margin-top: calc(var(--hdr, 0px) + 70px); overflow: hidden; }
+  .awards li::before { content: ""; position: absolute; left: -40px; top: -40px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 210 120 / .22), transparent); pointer-events: none; }
+  .awards li.gold { box-shadow: inset 0 0 0 1px rgb(227 180 74 / .75), var(--sh); }
+  .medal { position: relative; } .medal :global(img) { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 16px rgb(0 0 0 / .4)); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+  .awards li:hover .medal :global(img) { transform: rotate(-8deg) scale(1.05); }
+  .yr { position: absolute; left: 50%; bottom: -10px; translate: -50% 0; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .12em; background: linear-gradient(90deg, #b08a45, #f3d48a, #b08a45); color: #2a1c05; }
+  .pill { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 13px; background: linear-gradient(90deg, #8d97a6, #f1f4f8, #8d97a6); color: #1d2430; }
+  .gold .pill { background: linear-gradient(90deg, #b08a45, #f3d48a, #b08a45); color: #2a1c05; } .special .pill { background: linear-gradient(90deg, #a66a3c, #f6caa0, #a66a3c); color: #2b1406; }
+  .info h3 { margin: 8px 0 10px; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.35; color: var(--head); }
+  .info dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  .info dt { font-size: 12px; color: var(--gold); } .info dd { margin: 1px 0 0; font-size: 14px; line-height: 1.45; color: var(--mute2); }
+  .cert { display: flex; gap: 16px; align-items: center; margin-top: 18px; padding: 18px 22px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); }
+  .ribbon { flex: none; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #d7a23a 55%, #8a5d12); box-shadow: 0 6px 14px rgb(0 0 0 / .3); }
+  .cert b { color: var(--head); } .cert p { margin: 2px 0; font-size: 14px; color: var(--mute2); } .cert small { font-size: 13px; color: var(--gold); }
+
+  .res { display: grid; grid-template-columns: 220px 1fr; gap: clamp(20px, 4vw, 48px); align-items: center; padding: clamp(22px, 3vw, 36px); border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge), var(--sh); }
+  .seal { position: relative; width: 100%; aspect-ratio: 1; } .seal svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .seal .spin { animation: spin 40s linear infinite; }
+  @keyframes spin { to { rotate: 360deg; } }
+  .seal circle { fill: none; stroke: var(--gold); stroke-width: 1.5; } .seal .spin circle { stroke-dasharray: 3 4; }
+  .seal text { fill: var(--gold); font-size: 13.5px; letter-spacing: .16em; font-weight: 700; }
+  .seal .c { font-size: 34px; letter-spacing: 0; text-anchor: middle; fill: var(--head); } .seal .c2 { font-size: 15px; text-anchor: middle; letter-spacing: .3em; }
+  .steps { list-style: none; margin: 0; padding: 0 0 0 26px; position: relative; }
+  .steps::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 2px; background: linear-gradient(180deg, var(--gold), transparent); }
+  .steps li { position: relative; padding: 0 0 18px; }
+  .steps li::before { content: ""; position: absolute; left: -26px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3c4, #d7a23a 60%, #8a5d12); }
+  .steps span { display: block; font-size: 12px; color: var(--gold); } .steps b { display: block; font-size: 17px; color: var(--head); } .steps small { font-size: 13px; color: var(--mute2); }
+
+  .badges { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .badges li { padding: 18px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); }
+  .badges li.big { grid-column: span 2; background: linear-gradient(135deg, #3a2a10, #1c150a); box-shadow: inset 0 0 0 1px #c5a059, inset 0 0 0 5px #1c150a, inset 0 0 0 6px rgb(197 160 89 / .5); }
+  .badges span { display: block; font-size: 13px; color: var(--mute2); } .badges b { display: block; margin-top: 4px; font-size: 16px; color: var(--head); overflow-wrap: anywhere; }
+  .badges .big span { color: #d9b46a; } .badges .big b { font-size: clamp(22px, 2.6vw, 32px); letter-spacing: .03em; color: #ffe39a; }
+  .badges .todo b { color: var(--mute2); font-weight: 400; }
+
+  .report { border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge), var(--sh); padding: clamp(20px, 3vw, 32px); }
+  .rhead { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px dashed var(--edge); }
+  .rhead span { font-size: 12px; color: var(--gold); } .rhead b { display: block; font-size: 18px; color: var(--head); } .rhead small { font-size: 13px; color: var(--mute2); }
+  .rhead dl { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .rhead dt { font-size: 12px; color: var(--gold); } .rhead dd { margin: 2px 0 0; font-weight: 700; color: var(--head); }
+  .group + .group { margin-top: 20px; }
+  .group h3 { margin: 0 0 10px; font-size: 17px; color: var(--head); } .group h3 small { font-weight: 400; color: var(--mute2); font-size: 13px; }
+  .results { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .results li { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: rgb(64 160 110 / .08); box-shadow: inset 0 0 0 1px rgb(64 160 110 / .3); }
+  .results svg { width: 22px; height: 22px; } .results circle { fill: rgb(64 160 110 / .18); stroke: #4caf7a; stroke-width: 1.5; } .results path { fill: none; stroke: #4caf7a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .results span { font-size: 14px; color: var(--head); } .results b { font-size: 13px; color: #4caf7a; font-weight: 700; }
+  .body-light .results b { color: #2f8a5a; }
+  .fine { margin-top: 14px; margin-bottom: 0; font-size: 13px; color: var(--mute2); } .last { padding-top: 30px; }
+
+  @media (max-width: 900px) {
+    .awards { grid-template-columns: 1fr; } .badges { grid-template-columns: repeat(2, 1fr); } .results { grid-template-columns: repeat(2, 1fr); }
+    .rhead { grid-template-columns: 1fr; } .res { grid-template-columns: 1fr; } .seal { width: 150px; margin: 0 auto; }
+  }
+  @media (max-width: 560px) {
+    .awards li { grid-template-columns: 96px 1fr; gap: 14px; padding: 16px; align-items: start; } .info dl { grid-template-columns: 1fr; }
+    .rhead dl { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { .in, .ready .fan li, .seal .spin { animation: none; } }
+</style>
