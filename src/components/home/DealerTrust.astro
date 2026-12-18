@@ -181,6 +181,36 @@ const ext = { target: '_blank', rel: 'noopener' };
     .fda { font-size: 10.5px; }
   }
 
+  /* มือถือ: เรียงเป็นคอลัมน์เดียวทั้งหมด (กล่อง → หัวข้อ → รหัส → บัตรตัวแทน → คลิป → อย.) ไม่บีบบัตรกับคลิปไว้ข้างกัน */
+  @media (max-width: 719px) {
+    .gold { padding: 8px 16px 36px; }
+    .deal { grid-template-columns: 1fr; gap: 0; justify-items: center; }
+    .boxes { width: min(74%, 290px); margin: 0 auto -6px; }
+    .head { width: 100%; }
+    h2 { font-size: clamp(30px, 9vw, 40px); }
+    .badge { margin: 8px 0 10px; }
+    .lead { max-width: 34ch; margin-bottom: 14px; font-size: 13.5px; text-wrap: balance; }
+    .code { max-width: 340px; padding: 10px 10px 10px 16px; }
+    .code b { font-size: clamp(26px, 8vw, 32px); }
+    .code button { min-height: 42px; padding: 0 14px; font-size: 14px; }
+    .page { margin-top: 12px; font-size: 13px; }
+    .proof { grid-template-columns: 1fr; gap: 14px; margin-top: 26px; max-width: 360px; margin-inline: auto; }
+    .card { padding: 10px; border-radius: 16px; }
+    .card figcaption { margin-top: 10px; gap: 8px; padding: 0 2px; }
+    .letter { gap: 10px; }
+    .ltr { width: 40px; }
+    .letter > span { font-size: 12.5px; }
+    .letter b { font-size: 14px; }
+    .note { font-size: 11.5px; padding-top: 8px; border-top: 1px solid #eee7da; }
+    .video { border-radius: 16px; }
+    .video :global(img) { border-radius: 16px; }
+    .soon figcaption { bottom: 12px; font-size: 12px; padding: 4px 12px; }
+    .fda-wrap { margin-top: 36px; justify-items: center; text-align: center; }
+    .fda-h { font-size: clamp(30px, 9vw, 40px); }
+    .gold-pill { margin-top: 10px; min-height: 40px; padding: 0 18px; font-size: 13.5px; }
+    .fda-card { margin-top: 16px; text-align: left; }
+  }
+
   /* แท็บเล็ต: ข้อความบริษัทวางบนรูป ฝั่งซ้ายใต้โลโก้ · ส่วนอื่นกว้างสุด 720px */
   @media (min-width: 720px) {
     .co { max-width: 1280px; margin-inline: auto; }
