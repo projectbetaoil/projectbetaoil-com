@@ -152,7 +152,7 @@ export const chat = {
   scriptUrl: null as string | null, // เช่น 'https://widget.example.com/embed.js'
   attrs: {} as Record<string, string>, // data-* ที่โค้ดฝังต้องการ เช่น { 'data-bot-id': 'xxx' }
   load: 'click' as 'click' | 'interaction',
-  label: 'ปรึกษาผู้เชี่ยวชาญฟรี', // ตามดีไซน์ ถ้ายังไม่มีบอต ปุ่มจะพาไป LINE แทน
+  label: 'ปรึกษาผู้เชี่ยวชาญฟรี', // ป้ายข้างปุ่มกลม (โผล่ครั้งแรก + ชื่อปุ่มสำหรับโปรแกรมอ่านจอ) ถ้ายังไม่มีบอต ปุ่มจะพาไป LINE และซ่อนเมื่อแถบซื้อโผล่
 };
 
 // ระบบสั่งซื้อ
