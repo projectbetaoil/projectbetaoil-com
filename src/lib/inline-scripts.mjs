@@ -13,7 +13,8 @@ export const heroScrubScript = "(function(){var s=document.querySelector('[data-
 export const unboxAnimScript = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.currentScript.parentElement.classList.add('anim')";
 
 // โหลดหน้าถัดไปล่วงหน้า (speculation rules)
-export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account)/*' } }, { not: { href_matches: '/en/(cart|checkout|account)/*' } }] }, eagerness: 'moderate' }] });
+// ไม่โหลดล่วงหน้าให้ปุ่มสลับภาษา: หน้าที่ prerender ไว้จะเด้งกลับบนสุดตอนเปิด ทำให้จำตำแหน่งเดิมไม่ได้ (ดู src/lib/lang-scroll.ts)
+export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account)/*' } }, { not: { href_matches: '/en/(cart|checkout|account)/*' } }, { not: { selector_matches: '[data-lang-switch]' } }] }, eagerness: 'moderate' }] });
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
 export const inlineScriptHashes = [vhScript, heroScrubScript, unboxAnimScript, speculationRules].map(sha);
