@@ -1,4 +1,4 @@
-// โมเดล 3D สินค้า (สร้างจากรูปถ่ายด้วย scripts/build_models.py) สลับเป็นไฟล์จากอาร์ตเวิร์กจริงได้ที่นี่
+// โมเดล 3D สินค้า: กล่อง/ซอง สร้างจากไฟล์พิมพ์จริงด้วย scripts/build_box_sachet.py · แผง/เม็ด ด้วย scripts/build_models.py
 export const models = [
   { id: 'box', label: 'กล่อง', src: '/models/betaoil-box.glb', poster: '/images/poster-box.webp', alt: 'กล่อง BetaOil 10 แคปซูล' },
   { id: 'pouch', label: 'ซอง', src: '/models/betaoil-pouch.glb', poster: '/images/poster-pouch.webp', alt: 'ซอง BetaOil 10 แคปซูล' },

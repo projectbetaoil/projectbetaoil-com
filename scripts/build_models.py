@@ -1,4 +1,5 @@
 # Builds BetaOil product models (.glb) from reference photos: box, pouch, blister pack, softgel.
+# หมายเหตุ: กล่อง และ ซอง ใช้ scripts/build_box_sachet.py แล้ว (ลายพิมพ์จริง) ไฟล์นี้ใช้สร้าง แผง กับ เม็ด เท่านั้น อย่ารัน box/pouch ทับ
 import io, json, math, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
