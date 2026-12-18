@@ -32,10 +32,7 @@ const ext = { target: '_blank', rel: 'noopener' };
 
   <div class="gold">
     <div class="deal">
-      <div class="boxes" aria-hidden="true">
-        <Pic class="bx b2" dir="design/unbox" name="box-front" w={480} h={343} sizes="(max-width: 719px) 40vw, 420px" alt="" />
-        <Pic class="bx b1" dir="design/unbox" name="box-front" w={480} h={343} sizes="(max-width: 719px) 44vw, 460px" alt="" />
-      </div>
+      <Pic class="boxes" name="dealer-boxes" w={420} h={390} sizes="(max-width: 719px) 48vw, 460px" alt={t('กล่อง ซอง และแผงซอฟต์เจล BETA OIL', 'BETA OIL box, pouch and softgel blister')} />
       <div class="head">
         <h2 id="dealer-h">{t('ก่อนสั่งกับเรา', 'Before you order')}</h2>
         <p class="badge">{t('เช็กบัตรตัวแทนได้', 'Check our dealer card')}</p>
@@ -54,11 +51,11 @@ const ext = { target: '_blank', rel: 'noopener' };
 
     <div class="proof">
       <figure class="card">
-        <Pic name="dealer-card" w={237} h={137} sizes="(max-width: 719px) 44vw, 300px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} />
+        <Pic name="dealer-card" w={480} h={276} sizes="(max-width: 719px) 44vw, 360px" alt={t(`บัตรตัวแทนจำหน่าย ${store.legalName} รหัส ${store.dealerId}`, `Dealer card of ${store.legalName}, ID ${store.dealerId}`)} />
         <figcaption>
           {ap.holder && <span class="holder">{t('ผู้ถือบัตร', 'Card holder')} <b>{ap.holder}</b></span>}
           <span class="letter">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z" fill="#fff" stroke="#c9c2b4" stroke-width="1.2"/><path d="M14.5 2.5V7H19" fill="none" stroke="#c9c2b4" stroke-width="1.2"/><path d="M8.5 11h8M8.5 13.5h8M8.5 16h5" stroke="#c8372d" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <Pic class="ltr" name="dealer-letter" w={136} h={197} sizes="40px" alt={t(`หนังสือแต่งตั้งตัวแทนจำหน่าย ปี ${ap.year}`, `Dealer appointment letter ${ap.year}`)} />
             <span><b>{t(`หนังสือแต่งตั้งปี ${ap.year}`, `Appointment letter ${ap.year}`)}</b>{ap.period}</span>
           </span>
           <small class="note">{store.dealerProof}</small>
@@ -107,20 +104,16 @@ const ext = { target: '_blank', rel: 'noopener' };
 
   /* ---------- ก่อนสั่งกับเรา (พื้นทอง) ---------- */
   .gold { background: linear-gradient(180deg, #e8c78c 0%, #eed3a2 40%, #f3dfba 75%, #f6e7cc 100%); padding: 26px 14px 30px; }
-  .deal { display: grid; grid-template-columns: 34% 1fr; align-items: center; gap: 6px; }
-  .boxes { position: relative; aspect-ratio: .82; margin-left: -46px; }
-  .bx { position: absolute; width: 112%; }
-  .bx :global(img) { border-radius: 4px; box-shadow: 0 14px 24px rgb(110 70 10 / .28); }
-  .b1 { left: -4%; top: 6%; transform: rotate(-26deg); }
-  .b2 { left: -10%; top: 46%; transform: rotate(-20deg); filter: brightness(.96); }
+  .deal { display: grid; grid-template-columns: 37% 1fr; align-items: center; gap: 6px; }
+  .boxes { display: block; margin-left: -34px; width: calc(100% + 34px); filter: drop-shadow(0 14px 18px rgb(110 70 10 / .25)); }
   .head { position: relative; z-index: 1; text-align: center; display: grid; justify-items: center; }
   h2 { margin: 0; font-family: var(--font-heading); font-size: clamp(28px, 8.4vw, 48px); line-height: 1.1; color: #2b2622; font-weight: 800; letter-spacing: -.01em; }
   .badge { margin: 6px 0 8px; padding: 3px 12px; border-radius: 4px; background: linear-gradient(90deg, #a8742a, #c99545); color: #fff; font-weight: 700; font-size: clamp(14px, 4.2vw, 20px); }
   .lead { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: #3a3530; }
-  .code { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; max-width: 330px; padding: 8px 10px 8px 14px; background: #fff; border-radius: 14px; box-shadow: 0 3px 10px rgb(110 70 10 / .14); }
+  .code { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; max-width: 330px; padding: 8px 8px 8px 12px; background: #fff; border-radius: 14px; box-shadow: 0 3px 10px rgb(110 70 10 / .14); }
   .code span { display: grid; text-align: left; }
   .code small { font-size: 11px; color: #6b665d; }
-  .code b { font-size: clamp(22px, 6.6vw, 34px); line-height: 1.05; color: #2b2622; letter-spacing: .02em; font-weight: 800; }
+  .code b { font-size: clamp(20px, 5.9vw, 34px); line-height: 1.05; color: #2b2622; letter-spacing: .02em; font-weight: 800; }
   .code button { flex: none; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1.5px solid #2b2622; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #2b2622; cursor: pointer; }
   .code button:active { transform: scale(.96); }
   .pill.blue { margin-top: 10px; min-height: 40px; padding: 0 16px; background: var(--blue); color: #fff; font-size: 14px; border-radius: 8px; }
@@ -132,7 +125,9 @@ const ext = { target: '_blank', rel: 'noopener' };
   .card :global(img) { border-radius: 8px; }
   .card figcaption { display: grid; gap: 6px; margin-top: 8px; font-size: 12px; color: #3a3530; }
   .holder b { color: #2b2622; }
-  .letter { display: flex; align-items: center; gap: 6px; }
+  .letter { display: flex; align-items: center; gap: 8px; }
+  .ltr { flex: none; width: 34px; }
+  .ltr :global(img) { border-radius: 2px; box-shadow: 0 1px 4px rgb(0 0 0 / .2); }
   .letter > span { display: grid; font-size: 11px; color: #6b665d; line-height: 1.35; }
   .letter b { color: var(--red); font-size: 12.5px; }
   .note { font-size: 10px; line-height: 1.45; color: #6b665d; }
@@ -166,7 +161,8 @@ const ext = { target: '_blank', rel: 'noopener' };
     .co-txt p { margin: 0; max-width: none; font-size: clamp(14px, 1.9cqw, 22px); }
     .gold { padding: 44px 24px 52px; }
     .deal, .proof, .fda-wrap { max-width: 720px; margin-inline: auto; }
-    .boxes { margin-left: 0; }
+    .boxes { margin-left: 0; width: 100%; }
+    .ltr { width: 44px; }
     .lead { font-size: 15px; max-width: 36ch; }
     .code small { font-size: 13px; }
     .code button { min-height: 44px; padding: 0 16px; font-size: 15px; }
@@ -187,10 +183,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     .gold { padding: 64px 32px 72px; }
     .deal { max-width: 980px; grid-template-columns: 1fr 1.1fr; gap: 40px; }
     .proof { max-width: 820px; }
-    .boxes { aspect-ratio: 1.5; }
-    .bx { width: 62%; }
-    .b1 { left: 30%; top: 0; }
-    .b2 { left: 12%; top: 36%; }
+    .boxes { width: 86%; justify-self: center; }
     .proof { grid-template-columns: 1fr 1.2fr; gap: 28px; margin-top: 36px; }
     .fda-wrap { max-width: 860px; margin-top: 56px; }
     .lead { font-size: 16px; }
