@@ -250,7 +250,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       } else cap2.style.opacity = '0';
       // 5) น้ำมัน 3 ชนิดออกมาจากจุดแตก
       const os = Math.min(vw * (phone ? 0.5 : 0.27), vh * 0.38, 360);
-      const to = phone ? [[-0.25, -0.12], [0.25, -0.08], [0, 0.1]] : [[-0.3, 0.02], [0, 0.06], [0.3, 0.02]];
+      const to = phone ? [[-0.25, -0.165], [0.25, -0.125], [0, 0.05]] : [[-0.3, 0.02], [0, 0.06], [0.3, 0.02]];
       const end = phone ? [[-0.3, -0.2], [0.3, -0.2], [0.04, 0.24]] : [[-0.31, -0.09], [0.31, -0.09], [0.15, -0.2]];
       oils.forEach((el, i) => {
         const f = 1 - Math.pow(1 - clamp((p - 0.68 - i * 0.025) / 0.17), 3), x = mix(to[i][0], end[i][0], fin) * vw * f, y = mix(to[i][1], end[i][1], fin) * vh * f - Math.sin(f * Math.PI) * vh * 0.07;
@@ -258,7 +258,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
         const tg = tags[i];
         if (phone) { // มือถือ: ป้ายเรียงแถวเดียว 3 ช่องเหนือแถบปุ่มล่าง อ่านครบทุกชนิดไม่ทับรูป
           const barH = document.body.classList.contains('bar-on') ? 84 : 12;
-          tg.style.left = `${vw * (1 / 6 + i / 3)}px`; tg.style.top = `${vh - barH - tg.offsetHeight - 14}px`;
+          tg.style.left = `${vw * (1 / 6 + i / 3)}px`; tg.style.top = `${Math.min(vh - barH - tg.offsetHeight - 26, vh * 0.59 + os * 0.62)}px`;
         } else { tg.style.left = `${vw / 2 + to[i][0] * vw}px`; tg.style.top = `${vh * 0.54 + to[i][1] * vh + os * 0.46}px`; }
         tg.style.opacity = String(seg(0.84, 0.91) * (1 - seg(0.99, 1.04))); tg.style.translate = `-50% ${(1 - seg(0.84, 0.91)) * 18}px`;
       });
@@ -395,6 +395,7 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
   .head { position: absolute; top: 9svh; z-index: 0; width: 100%; padding: 0 2vw; text-align: center; opacity: 0; display: flex; flex-direction: column-reverse; color: #3d2806; }
   .head b { display: block; font-weight: 700; font-size: min(15vw, 21svh); line-height: 1.22; white-space: nowrap; letter-spacing: -.01em; }
   .head span { display: block; font-weight: 500; font-size: clamp(16px, 2vw, 22px); }
+  @media (max-width: 719px) { .head { top: 3.5svh; } }
   .tag { position: absolute; text-align: center; translate: -50% 0; opacity: 0; white-space: nowrap; z-index: 9; }
   .tag b { display: block; font-weight: 700; font-size: clamp(16px, 2.4vw, 28px); color: #8a6a1f; }
   .tag span { font-weight: 300; font-size: clamp(12px, 1.4vw, 17px); }

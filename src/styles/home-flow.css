@@ -42,8 +42,16 @@ body.page-home .rg-intro::after { background: linear-gradient(transparent, var(-
 
 
 /* วงล้อ 9 สารสกัด: ภาพพื้นหลังจางลงที่ขอบล่าง ไม่เป็นขอบตัด */
-body.page-home .nine .nbg.nbg { -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent); mask-image: linear-gradient(180deg, #000 72%, transparent); }
+body.page-home .nine .nbg.nbg { -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 72%, transparent); }
 /* หัวส่วนรีวิว: ไม่ใช้พื้นเบลอจากรูปลูกค้า (ทำให้เป็นคราบเทาดำรอบรูป) ใช้แสงทองนุ่มๆ แทน */
 body.page-home .rg-intro::before { filter: none; opacity: 1; background: radial-gradient(45% 60% at 30% 55%, rgb(240 210 150 / .45), transparent 70%), radial-gradient(40% 50% at 75% 50%, rgb(255 236 200 / .5), transparent 70%); }
 /* วันละ 1 แคปซูล (คอม): ภาพเจ้าของผลิตภัณฑ์ชัดเต็มที่ จางแค่ขอบบนสุดนิดเดียว */
-@media (min-width: 720px) { body.page-home .htk.htk-photo .htk-pic.htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 3%); mask-image: linear-gradient(180deg, transparent 0, #000 3%); } }
+@media (min-width: 720px) { body.page-home .htk.htk-photo .htk-pic.htk-pic.htk-pic { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 3%, #000 90%, transparent); mask-image: linear-gradient(180deg, transparent 0, #000 3%, #000 90%, transparent); } }
+
+/* เหมาะกับใคร → ห้องรางวัล: ท้ายบทสุดท้ายค่อยๆ มืดลงเป็นสีเดียวกับขอบบนห้องรางวัล ไม่เป็นรอยตัด และใช้พื้นที่ว่างใต้การ์ดแทนการเว้นเปล่า */
+body.page-home .tour::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(150px, 24svh, 280px); z-index: 5; pointer-events: none;
+  background: linear-gradient(transparent, rgb(120 84 30 / .18) 30%, rgb(74 50 18 / .62) 62%, #2a1d0c 90%, #1f150a); }
+body.page-home .hall { background: linear-gradient(#1f150a, transparent clamp(120px, 16vw, 220px)), radial-gradient(80% 60% at 50% 0%, #2a1d0c, transparent 70%), radial-gradient(120% 80% at 50% 100%, #1a0f22, #0b0710 70%); }
+@media (max-width: 719px) { body.page-home .hall { padding-top: 48px; } }
+/* ห้องรางวัล → วงล้อ 9 สารสกัด: ม่วงเข้มก้นห้อง ค่อยๆ อุ่นขึ้นเป็นทองแล้วครีม */
+body.page-home .seam.hall-out { height: clamp(120px, 14vw, 210px); margin-top: -1px; background: linear-gradient(180deg, #1a0f1c 0%, #33201a 20%, #6e4a26 42%, #b88a48 62%, #e6c88c 80%, var(--cv) 100%); }
