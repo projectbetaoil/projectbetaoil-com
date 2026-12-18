@@ -51,7 +51,7 @@ const PROPS: Record<string, Prop[]> = {
             {segs.map((s) => (
               <div class="nset" data-i={s.i}>
                 {(PROPS[s.img] ?? []).map(([k, x, y, w, rot], j) => (
-                  <img data-src={`/images/design/props/${k}.webp`} width="320" height="320" alt="" decoding="async" style={`--x:${x}%;--y:${y}%;--w:${w}%;--r:${rot}deg;--fx:${((50 - x) * 0.55).toFixed(1)}cqw;--fy:${((50 - y) * 0.55).toFixed(1)}cqw;--d:${(j * 0.06).toFixed(2)}s`} />
+                  <img data-src={`/images/design/props/${k}.webp`} width="320" height="320" alt="" decoding="async" style={`--x:${x}%;--y:${y}%;--w:${w}%;--r:${rot}deg;--fx:${((50 - x) * 0.55 / (w * 1.35) * 100).toFixed(0)}%;--fy:${((50 - y) * 0.55 / (w * 1.35) * 100).toFixed(0)}%;--d:${(j * 0.06).toFixed(2)}s`} />
                 ))}
               </div>
             ))}
@@ -124,7 +124,7 @@ const PROPS: Record<string, Prop[]> = {
       a.classList.remove('pre'); a.classList.add('on'); b.classList.remove('on');
     };
     let loaded = false, pendingBg = -1;
-    const loadProps = (i: number) => [i, (i + 1) % N, (i - 1 + N) % N].forEach((k) => sets[k].querySelectorAll<HTMLImageElement>('img[data-src]').forEach((im) => { im.src = im.dataset.src!; im.removeAttribute('data-src'); }));
+    const loadProps = (i: number) => [i, (i + 1) % N, (i - 1 + N) % N].forEach((k) => sets[k].querySelectorAll<HTMLImageElement>('img[data-src]').forEach((im) => { im.src = im.dataset.src!; im.removeAttribute('data-src'); im.decode?.().catch(() => {}); }));
     const show = (i: number) => {
       if (i === cur) return;
       // กรอบทองเลื่อนไปหาชิ้นที่เลือก ไปทางที่ใกล้กว่า ไม่วนอ้อมทั้งวง
@@ -192,7 +192,7 @@ const PROPS: Record<string, Prop[]> = {
   .nine { --rot: 0; --ease: cubic-bezier(.45, .05, .25, 1); --spin: 1s var(--ease); }
   /* พื้นหลังหมุนตามวงล้อแค่ 1 ใน 4 ของมุม (ภาพใหญ่เต็มจอหมุนเต็มมุมแล้วเวียนหัว) */
   .nrot { position: absolute; inset: 0; }
-  .nbg i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity var(--spin); }
+  .nbg i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity var(--spin); will-change: opacity; } /* แยกเป็นเลเยอร์ GPU: จางเปลี่ยนรูปโดยไม่วาดทั้งส่วนใหม่ทุกเฟรม */
   .nbg i.on { opacity: 1; }
   .nbg i.pre { opacity: .001; } /* วาดชั้นถัดไปไว้ล่วงหน้า กดครั้งแรกจะไม่กระตุก */
   .nbg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(120% 75% at 50% 42%, rgb(255 251 238 / .9), rgb(255 248 230 / .78) 55%, rgb(250 240 214 / .62)); }
@@ -219,8 +219,9 @@ const PROPS: Record<string, Prop[]> = {
   /* ฉากประกอบรอบวงล้อ: อยู่หลังวงล้อ เด้งออกจากวงล้อทีละชิ้นแบบสปริง แล้วอยู่นิ่ง · ชุดเดิมยุบกลับเข้าไป */
   .nprops { display: none; }
   .js .nprops { display: block; position: absolute; inset: 0; pointer-events: none; }
-  .nset { position: absolute; inset: 0; }
-  .nset > img { position: absolute; left: var(--x); top: var(--y); width: calc(var(--w) * 1.35); height: auto; aspect-ratio: 1; opacity: 0; filter: drop-shadow(0 6px 8px rgb(90 62 10 / .22));
+  .nset { position: absolute; inset: 0; visibility: hidden; transition: visibility 0s .45s; }
+  .nset.on { visibility: visible; transition: none; }
+  .nset > img { position: absolute; left: var(--x); top: var(--y); width: calc(var(--w) * 1.35); height: auto; aspect-ratio: 1; opacity: 0;
     transform: translate(-50%, -50%) translate(var(--fx), var(--fy)) scale(.2) rotate(calc(var(--r) - 40deg));
     transition: transform .4s cubic-bezier(.5, 0, .75, 0), opacity .3s ease-in; }
   .nset.on > img { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r));
@@ -228,7 +229,7 @@ const PROPS: Record<string, Prop[]> = {
   @media (prefers-reduced-motion: reduce) { .nset > img, .nset.on > img { transform: translate(-50%, -50%) rotate(var(--r)); transition: opacity .3s; } }
   .seg .edge { fill: none; stroke: rgb(255 255 255 / .6); stroke-width: 1.5; }
   .js .seg { cursor: pointer; }
-  .js .seg > g { opacity: .86; transition: opacity .25s; }
+  .js .seg > g { opacity: .86; } /* ไม่ใส่ transition: จางชิ้นใน SVG ต้องวาดวงล้อใหม่ทุกเฟรม */
   .js .seg.on > g { opacity: 1; }
   @media (hover: hover) { .js .seg:hover > g { opacity: .95; } }
   .nlens { display: none; pointer-events: none; }
@@ -284,7 +285,7 @@ const PROPS: Record<string, Prop[]> = {
   .nstep p { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 14px; color: #8a6d2c; line-height: 1; }
   .nstep p b { color: #4a3a17; font-size: 16px; }
   .ndots { display: flex; gap: 5px; }
-  .ndots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(176 132 31 / .25); transition: width .2s, background .2s; }
+  .ndots i { width: 7px; height: 7px; border-radius: 50%; background: rgb(176 132 31 / .25); transition: background .2s; } /* ไม่ทำ transition ความกว้าง: ทำให้คำนวณหน้าใหม่ทุกเฟรม */
   .ndots i.on { width: 18px; border-radius: 4px; background: var(--c); }
   .nstep button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; border: 1px solid rgb(176 132 31 / .45); background: #fff; color: #6b4f12; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 0 rgb(176 132 31 / .25); -webkit-tap-highlight-color: transparent; }
   .nstep .prev { width: 46px; }
