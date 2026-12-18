@@ -79,6 +79,7 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   import { totals, get as promo, onPromoChange, restore as restorePromo } from '@/lib/promo';
   import { renderLines, bindLines } from '@/lib/cart-view';
   import { tx } from '@/i18n/client';
+  import { track, itemOf } from '@/lib/track';
 
   const dlg = document.querySelector<HTMLDialogElement>('[data-cart-drawer]')!;
   const panel = dlg.querySelector<HTMLElement>('[data-cd-panel]')!;
@@ -137,6 +138,8 @@ const baht = (n: number) => `฿${n.toLocaleString(locale)}`;
   let closing = false;
   const open = (highlight?: string) => {
     if (!dlg.open) {
+      const r = rows();
+      track('view_cart', { currency: 'THB', value: totals().sub ?? undefined, cart_items: count(), items: r.map((x) => itemOf(x.sku, x.variant.price ?? null, x.qty)) });
       dlg.showModal();
       root.classList.add('cd-lock');
       requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('in')));

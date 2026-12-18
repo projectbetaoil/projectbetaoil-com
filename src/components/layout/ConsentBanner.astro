@@ -1,0 +1,46 @@
+---
+// แบนเนอร์ขอความยินยอมใช้คุกกี้วัดผล (PDPA)
+// - แสดงเฉพาะเมื่อตั้งรหัส GA (PUBLIC_GA_ID) แล้ว และลูกค้ายังไม่เคยเลือก
+// - ค่าเริ่มต้น = ไม่วัดผล ปุ่ม "ไม่ยอมรับ" เด่นเท่ากับ "ยอมรับ" (ไม่ใช้ dark pattern)
+// - ลิงก์ [data-consent-open] (ท้ายเว็บ) เปิดแบนเนอร์อีกครั้งเพื่อเปลี่ยนใจได้ทุกเมื่อ
+import { useLang } from '@/i18n';
+import { GA_ID } from '@/lib/track';
+const { t, u } = useLang(Astro);
+const privacy = u('/privacy/');
+---
+{GA_ID && (
+  <section class="consent" role="region" aria-labelledby="consent-h" hidden data-consent>
+    <p id="consent-h" class="ch">{t('คุกกี้เพื่อวัดผลการใช้งานเว็บ', 'Cookies for measuring site use')}</p>
+    <p class="cp">{t(
+      <>เราขอใช้คุกกี้ของ Google Analytics เพื่อนับการเข้าชมและการกดปุ่มแบบไม่ระบุตัวตน ไม่เก็บชื่อ เบอร์โทร ที่อยู่ หรือข้อมูลสุขภาพ และไม่ใช้เพื่อโฆษณา <a href={privacy}>อ่านนโยบายความเป็นส่วนตัว</a></>,
+      <>We would like to use Google Analytics cookies to count visits and button clicks without identifying you. We do not collect your name, phone, address or health information, and nothing is used for ads. <a href={privacy}>Read the privacy policy</a></>
+    )}</p>
+    <div class="cb">
+      <button type="button" class="btn ghost" data-consent-set="denied">{t('ไม่ยอมรับ', 'Decline')}</button>
+      <button type="button" class="btn ghost" data-consent-set="granted">{t('ยอมรับ', 'Accept')}</button>
+    </div>
+  </section>
+)}
+<script>
+  import { GA_ID, getConsent, setConsent } from '@/lib/track';
+  const box = document.querySelector<HTMLElement>('[data-consent]');
+  if (box && GA_ID) {
+    const show = (on: boolean) => { box.hidden = !on; document.documentElement.classList.toggle('consent-open', on); };
+    if (getConsent() === null) show(true);
+    box.querySelectorAll<HTMLButtonElement>('[data-consent-set]').forEach((b) => b.addEventListener('click', () => {
+      setConsent(b.dataset.consentSet as 'granted' | 'denied'); show(false);
+    }));
+    document.querySelectorAll<HTMLElement>('[data-consent-open]').forEach((a) => { a.hidden = false; a.addEventListener('click', (e) => { e.preventDefault(); show(true); box.querySelector('button')?.focus(); }); });
+  }
+</script>
+<style>
+  .consent { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40; max-width: 560px; margin-inline: auto; padding: 16px 18px; background: #fff; color: var(--color-ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 32px rgb(29 29 29 / .16); font-size: 14px; line-height: 1.55; }
+  .consent[hidden] { display: none; }
+  .ch { margin: 0 0 4px; font-weight: 700; font-size: 15px; }
+  .cp { margin: 0; color: #4a4741; }
+  .cp a { color: inherit; font-weight: 600; }
+  .cb { display: flex; gap: 10px; margin-top: 12px; }
+  .cb .btn { flex: 1; min-height: 44px; font-size: 15px; color: var(--color-ink); }
+  /* ระหว่างแบนเนอร์เปิด: ซ่อนแถบซื้อ/ปุ่มแชตที่ลอยอยู่ล่างจอ ไม่ให้ทับกัน */
+  :global(html.consent-open .buybar), :global(html.consent-open .chat-btn) { visibility: hidden; }
+</style>
