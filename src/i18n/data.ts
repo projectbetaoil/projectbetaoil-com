@@ -28,8 +28,10 @@ const storeEn = {
 const awardsEn = site.awards.map((a, i) => ({
   ...a,
   ...[
-    { name: '2 medals', event: 'Geneva International Exhibition of Inventions (Switzerland)', detail: 'Innovation award for research on rice bran peptides, a raw material in the formula' },
-    { name: 'Gold medal', event: 'American Da Vinci International Innovation Awards', detail: 'Innovation award' },
+    { name: 'Gold medal', event: 'All American DAVINCI International Innovation and Invention Expo (USA)', detail: 'Innovation award for research by TISTR and Hopeful' },
+    { name: 'Silver medal', event: 'Geneva International Exhibition of Inventions (Switzerland)', detail: 'Innovation award for research on rice bran peptides, a raw material in the formula' },
+    { name: 'Special award', event: 'Association of Polish Inventors and Rationalizers (presented in Geneva)', detail: 'Special innovation award' },
+    { name: 'Silver medal', event: 'Silicon Valley International Invention Festival (USA)', detail: 'Innovation award to Hopeful Co., Ltd.' },
   ][i],
 }));
 const labEn = {
@@ -89,7 +91,7 @@ const productTh = {
 };
 const navEn = [
   { href: '/products/beta-oil/', label: 'Shop' },
-  { href: '/ingredients/', label: 'Ingredients' },
+  { href: '/certifications/', label: 'Awards & research' },
   { href: '/reviews/', label: 'Customer stories' },
   { href: '/articles/', label: 'Articles (Thai)' },
   { href: '/faq/', label: 'Help' },
@@ -104,7 +106,8 @@ const footerEn = [
   ] },
   { title: 'About the store', links: [
     { href: '/about/', label: 'Verify our dealership' },
-    { href: '/certifications/', label: 'Standards and licenses' },
+    { href: '/certifications/', label: 'Awards, research and standards' },
+    { href: '/ingredients/', label: 'Ingredients' },
     { href: '/editorial-policy/', label: 'Editorial policy' },
     { href: '/privacy/', label: 'Privacy (PDPA)' },
   ] },

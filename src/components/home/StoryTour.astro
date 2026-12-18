@@ -1,20 +1,20 @@
 ---
-// เรื่องเล่า 4 บทแบบค้างจอ จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.tour)
+// เรื่องเล่า 3 บทแบบค้างจอ (บทงานวิจัย+เหรียญ ย้ายไปเป็นส่วน AwardsHall แยก 18 ธ.ค. 2569)
+// เดิม 4 บท จากทีมดีไซน์ (ต้นแบบ: design-reference/scroll-prototype/index.html section.tour)
 // 1 เปปไทด์จากข้าวสีนิล (ทุ่งนา + ประกายลอยขึ้น) · 2 งานวิจัย วว. + เหรียญรางวัล 3 เวที · 3 น้ำมัน 3 ชนิด (เม็ดหมุน + ตัวนับ 509 มก.) · 4 เหมาะกับใคร
 // แต่ละบทค้างไว้ แล้วเลื่อนต่อจึงเปลี่ยนบท (ลอยขึ้น + ย่อ + จาง) สีพื้นเปลี่ยนตามบท
 // บทเปปไทด์ (ออกแบบใหม่ 17 ธ.ค. 2569): ทุ่งนาซูมเข้าช้า ๆ · แสงอาทิตย์อุ่นขึ้น · ภาพข้าว+น้ำมันลอยขึ้นมาแล้วโยกเบา ๆ
 //   · หยดน้ำมันลอยขึ้น · ตัวหนังสือเผยทีละบรรทัด
 // ความลื่น: ขยับแต่ transform/opacity · ไม่วัดขนาดหน้าระหว่างเลื่อน · ไม่ใช้ filter กับของที่ขยับ · เขียนสไตล์เฉพาะบทที่เห็นอยู่
-// ไม่มี JS / ลดการเคลื่อนไหว = 4 บทเรียงลงมาเป็นภาพนิ่ง
+// ไม่มี JS / ลดการเคลื่อนไหว = 3 บทเรียงลงมาเป็นภาพนิ่ง
 import Pic from '@/components/ui/Pic.astro';
-import Laurel from './Laurel.astro';
 import { designFor } from '@/i18n/data';
 import { useLang } from '@/i18n';
 const { lang, t } = useLang(Astro);
-const { tour, awards } = designFor(lang);
+const { tour } = designFor(lang);
 const mg = t(' มก.', ' mg');
-const { peptide, research, oils, who } = tour;
-const chapters = [peptide, research, oils, who];
+const { peptide, oils, who } = tour;
+const chapters = [peptide, oils, who];
 // คำในเครื่องหมายคำพูดท้ายย่อหน้า (“เปปไทด์”) ไม่ให้ถูกตัดครึ่งบรรทัด
 const pText = peptide.text.split('“');
 // น้ำมัน 3 ชนิด แยกชื่อ/มก. จากข้อความเดิม + สีประจำแต่ละชนิด (วงแหวนสัดส่วนรอบเม็ด)
@@ -59,22 +59,6 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
         <ol class="flow rv" aria-label={t('ขั้นตอนจากข้าวสู่เปปไทด์', 'From rice to peptides')}><li>{t('ข้าวสีนิล', 'Riceberry rice')}</li><li>{t('รำข้าว', 'Rice bran')}</li><li>{t('เปปไทด์', 'Peptides')}</li></ol>
       </div>
     </div>
-    <div class="ch res" data-bg={research.bg}>
-      <div class="obj">
-        <div class="halo" aria-hidden="true"></div>
-        {awards.map((a, i) => (
-          <figure class={`aw ${a.tone} a${i}`}>
-            <Laurel tone={a.tone} />
-            <figcaption><b>{a.medal}</b><span>{a.event[0]}<br />{a.event[1]}</span><i>{a.year}</i></figcaption>
-          </figure>
-        ))}
-      </div>
-      <div class="txt">
-        <small class="rv">{research.kicker}</small>
-        <h2><span class="ln"><span class="rv">{research.title}</span></span><span class="ln"><i class="rv">{research.em}</i></span></h2>
-        <p class="rv">{research.text}</p>
-      </div>
-    </div>
     <div class="ch ink oil" data-bg={oils.bg}>
       <div class="obj">
         <div class="halo" aria-hidden="true"></div>
@@ -94,7 +78,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
         <p class="rv">{oils.text}</p>
       </div>
     </div>
-    <div class="ch ink who" data-bg={who.bg}>
+    <div class="ch ink who flip" data-bg={who.bg}>
       <div class="obj">
         <div class="halo" aria-hidden="true"></div>
         <div class="pool" aria-hidden="true"></div>
@@ -286,14 +270,14 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .live .on .aw, .live .rise i { animation-play-state: running; }
 
   /* ===== ฉากค้างจอ ===== */
-  .anim { height: calc(var(--vh, 1vh) * 360); position: relative; }
+  .anim { height: calc(var(--vh, 1vh) * 270); position: relative; }
   .anim .pin { position: sticky; top: var(--hdr, 0px); height: calc(100svh - var(--hdr, 0px)); }
   .anim .ch { position: absolute; inset: 0; padding: 0; display: block; background: none; pointer-events: none; }
   .anim .ch a { pointer-events: auto; }
   .anim .obj { position: absolute; left: 72%; top: 50%; width: min(44vw, 80vh); translate: -50% -50%; aspect-ratio: 1; height: auto; }
   .anim .txt { position: absolute; left: 7vw; top: 50%; width: min(520px, 40vw); translate: 0 -50%; }
-  .anim .ch:nth-of-type(even) .txt { left: auto; right: 7vw; }
-  .anim .ch:nth-of-type(even) .obj { left: 28%; }
+  .anim .ch.flip .txt { left: auto; right: 7vw; }
+  .anim .ch.flip .obj { left: 28%; }
   .anim .paddy { display: block; position: absolute; inset: 0; background: #1c0f22 70% 100% / cover no-repeat; transform-origin: 70% 100%; }
   /* รูปทุ่งนาเริ่มโหลดเมื่อฉากเหลืออีก 1 จอจะถึง (.near) · มือถือใช้ขนาดเล็ก */
   .near .paddy { background-image: image-set(url(/images/design/story/rice-field.avif) type('image/avif'), url(/images/design/story/rice-field.webp) type('image/webp')); }
@@ -361,8 +345,8 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   .dots b { display: block; height: 100%; background: #e7ae22; transform-origin: 0 50%; transform: scaleX(0); }
 
   @media (max-width: 800px) {
-    .anim .obj, .anim .ch:nth-of-type(even) .obj { left: 50%; top: 30%; width: min(78vw, 40svh); }
-    .anim .txt, .anim .ch:nth-of-type(even) .txt { left: 7vw; right: 7vw; width: auto; top: auto; bottom: 10svh; translate: none; }
+    .anim .obj, .anim .ch.flip .obj { left: 50%; top: 30%; width: min(78vw, 40svh); }
+    .anim .txt, .anim .ch.flip .txt { left: 7vw; right: 7vw; width: auto; top: auto; bottom: 10svh; translate: none; }
     .anim .txt h2 { font-size: 34px; } .anim .txt p { font-size: 15px; margin-top: 10px; } .anim .txt li { padding: 6px 0; font-size: 14px; } .anim .txt ul { margin-top: 8px; }
     .anim .paddy::after { background: linear-gradient(0deg, rgb(16 6 20 / .95) 24%, rgb(16 6 20 / .5) 46%, transparent 66%); }
     /* บทเปปไทด์บนมือถือ: ภาพใหญ่ขึ้นเต็มช่วงบน มีวงแสงรองรับ · ข้อความยกขึ้นพ้นปุ่มปรึกษา · แถบบทย้ายไปขอบบน */
@@ -395,7 +379,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
   }
   /* มือถือจอเตี้ย (เช่น 320×568) และมือถือแนวนอน: ย่อรูปและตัวหนังสือไม่ให้ทับกัน */
   @media (max-width: 800px) and (max-height: 700px) {
-    .anim .obj, .anim .ch:nth-of-type(even) .obj { top: 22%; width: min(56vw, 30svh); }
+    .anim .obj, .anim .ch.flip .obj { top: 22%; width: min(56vw, 30svh); }
     .anim .field .obj { top: 29%; width: min(84vw, 43svh); }
     .anim .ch.res .obj { top: 26%; width: min(82vw, 40svh); }
     .anim .ch.res .txt h2 { font-size: 28px; }
@@ -413,7 +397,7 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .field .txt h2 { font-size: 30px; }
     .anim .field .txt p { font-size: 14px; }
     .anim .ch.ink .txt p { display: none; }
-    .anim .txt, .anim .ch:nth-of-type(even) .txt { bottom: 8svh; }
+    .anim .txt, .anim .ch.flip .txt { bottom: 8svh; }
     .anim .ch.res .txt, .anim .ch.oil .txt { bottom: max(80px, 12svh); }
     .anim .txt small { margin-bottom: 6px; }
     .anim .txt h2 { font-size: 28px; } .anim .txt p { font-size: 13px; line-height: 1.6; } .anim .txt li { padding: 4px 0; font-size: 13px; }
@@ -431,10 +415,10 @@ const sparks = Array.from({ length: 18 }, (_, i) => {
     .anim .field .txt h2, .anim .ch.res .txt h2 { font-size: 26px; }
     .anim .field .flow { display: none; }
     .anim .dots { top: auto; bottom: 5svh; }
-    .anim .obj, .anim .ch:nth-of-type(even) .obj { left: 74%; top: 50%; width: min(40vw, 70svh); }
-    .anim .ch:nth-of-type(even) .obj { left: 26%; }
-    .anim .txt, .anim .ch:nth-of-type(even) .txt { top: 50%; bottom: auto; translate: 0 -50%; width: 48vw; left: 4vw; right: auto; }
-    .anim .ch:nth-of-type(even) .txt { left: auto; right: 4vw; }
+    .anim .obj, .anim .ch.flip .obj { left: 74%; top: 50%; width: min(40vw, 70svh); }
+    .anim .ch.flip .obj { left: 26%; }
+    .anim .txt, .anim .ch.flip .txt { top: 50%; bottom: auto; translate: 0 -50%; width: 48vw; left: 4vw; right: auto; }
+    .anim .ch.flip .txt { left: auto; right: 4vw; }
     .anim .txt h2 { font-size: 26px; } .anim .txt p { font-size: 13px; margin-top: 6px; } .anim .txt li { padding: 3px 0; font-size: 13px; }
   }
   /* มือถือแนวตั้ง: วางภาพกึ่งกลางพื้นที่ว่างเหนือข้อความเสมอ (--ot = ขอบบนข้อความ วัดตอนเปลี่ยนขนาดจอเท่านั้น)

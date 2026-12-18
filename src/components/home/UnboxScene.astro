@@ -250,12 +250,16 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
       } else cap2.style.opacity = '0';
       // 5) น้ำมัน 3 ชนิดออกมาจากจุดแตก
       const os = Math.min(vw * (phone ? 0.5 : 0.27), vh * 0.38, 360);
-      const to = phone ? [[-0.24, -0.14], [0.24, -0.1], [0, 0.2]] : [[-0.3, 0.02], [0, 0.06], [0.3, 0.02]];
+      const to = phone ? [[-0.25, -0.12], [0.25, -0.08], [0, 0.1]] : [[-0.3, 0.02], [0, 0.06], [0.3, 0.02]];
       const end = phone ? [[-0.3, -0.2], [0.3, -0.2], [0.04, 0.24]] : [[-0.31, -0.09], [0.31, -0.09], [0.15, -0.2]];
       oils.forEach((el, i) => {
         const f = 1 - Math.pow(1 - clamp((p - 0.68 - i * 0.025) / 0.17), 3), x = mix(to[i][0], end[i][0], fin) * vw * f, y = mix(to[i][1], end[i][1], fin) * vh * f - Math.sin(f * Math.PI) * vh * 0.07;
         put(el, os, x, y + wave(900, i * 2) * 11 * f, mix(0.05, 1, f) * (1 - fin * (phone ? 0.38 : 0.35)), (1 - f) * (i - 1) * 160 + wave(1700, i) * 5 * f, clamp(f * 3)); el.style.zIndex = fin ? '1' : '4';
-        const tg = tags[i]; tg.style.left = `${vw / 2 + to[i][0] * vw}px`; tg.style.top = `${vh * 0.54 + to[i][1] * vh + os * 0.46}px`;
+        const tg = tags[i];
+        if (phone) { // มือถือ: ป้ายเรียงแถวเดียว 3 ช่องเหนือแถบปุ่มล่าง อ่านครบทุกชนิดไม่ทับรูป
+          const barH = document.body.classList.contains('bar-on') ? 84 : 12;
+          tg.style.left = `${vw * (1 / 6 + i / 3)}px`; tg.style.top = `${vh - barH - tg.offsetHeight - 14}px`;
+        } else { tg.style.left = `${vw / 2 + to[i][0] * vw}px`; tg.style.top = `${vh * 0.54 + to[i][1] * vh + os * 0.46}px`; }
         tg.style.opacity = String(seg(0.84, 0.91) * (1 - seg(0.99, 1.04))); tg.style.translate = `-50% ${(1 - seg(0.84, 0.91)) * 18}px`;
       });
       const acts = [[-1, 0.12], [0.19, 0.43], [0.5, 0.61], [0.74, 1.02], [1.09, 3]];
@@ -394,6 +398,11 @@ const L = (x: ReturnType<typeof pic>) => ({ avif: `${x.b}.avif ${x.w}w, ${x.b}@3
   .tag { position: absolute; text-align: center; translate: -50% 0; opacity: 0; white-space: nowrap; z-index: 9; }
   .tag b { display: block; font-weight: 700; font-size: clamp(16px, 2.4vw, 28px); color: #8a6a1f; }
   .tag span { font-weight: 300; font-size: clamp(12px, 1.4vw, 17px); }
+  @media (max-width: 719px) {
+    .tag { width: calc(33.33% - 10px); padding: 8px 4px 7px; border-radius: 14px; background: rgb(255 251 240 / .88); box-shadow: 0 4px 14px rgb(120 84 20 / .14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); white-space: normal; line-height: 1.2; }
+    .tag b { font-size: clamp(14px, 4vw, 17px); }
+    .tag span { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: #5a4520; }
+  }
   .grab { position: absolute; left: 50%; top: 54%; translate: -50% -50%; z-index: 8; cursor: grab; touch-action: pan-y; user-select: none; }
   .grab:active { cursor: grabbing; }
   .spin { position: absolute; left: 50%; top: 54%; translate: -50% 0; z-index: 9; font-size: 13px; font-weight: 300; white-space: nowrap; background: rgb(255 255 255 / .7); border-radius: 99px; padding: 4px 14px; pointer-events: none; }
