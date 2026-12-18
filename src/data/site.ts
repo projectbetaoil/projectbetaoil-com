@@ -128,13 +128,20 @@ export const nav = [
   { href: '/about/', label: 'เกี่ยวกับเรา' },
 ];
 
-export const footerLinks = [
-  { href: '/certifications/', label: 'มาตรฐานและใบอนุญาต' },
-  { href: '/editorial-policy/', label: 'นโยบายบรรณาธิการ' },
-  { href: '/contact/', label: 'ติดต่อเรา' },
-  { href: '/shipping/', label: 'การจัดส่ง' },
-  { href: '/returns/', label: 'การคืนสินค้า' },
-  { href: '/privacy/', label: 'ความเป็นส่วนตัว (PDPA)' },
+// ท้ายเว็บ: ลิงก์แบ่งเป็นกลุ่มมีหัวข้อ (มือถือพับเป็นหัวข้อแตะเปิด คอมกางเป็นคอลัมน์)
+export const footerGroups = [
+  { title: 'ช่วยเหลือ', links: [
+    { href: '/faq/', label: 'คำถามที่พบบ่อย' },
+    { href: '/shipping/', label: 'การจัดส่ง' },
+    { href: '/returns/', label: 'การคืนสินค้า' },
+    { href: '/contact/', label: 'ติดต่อเรา' },
+  ] },
+  { title: 'เกี่ยวกับร้าน', links: [
+    { href: '/about/', label: 'ตรวจสอบตัวแทน' },
+    { href: '/certifications/', label: 'มาตรฐานและใบอนุญาต' },
+    { href: '/editorial-policy/', label: 'นโยบายบรรณาธิการ' },
+    { href: '/privacy/', label: 'ความเป็นส่วนตัว (PDPA)' },
+  ] },
 ];
 
 // แชตบอตของทีม (ใส่ค่าเมื่อได้โค้ดฝังจากทีมแชตบอต)

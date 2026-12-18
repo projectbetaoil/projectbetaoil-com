@@ -96,17 +96,23 @@ const navEn = [
   { href: '/about/', label: 'About us' },
 ];
 const footerEn = [
-  { href: '/certifications/', label: 'Standards and licenses' },
-  { href: '/editorial-policy/', label: 'Editorial policy' },
-  { href: '/contact/', label: 'Contact us' },
-  { href: '/shipping/', label: 'Shipping' },
-  { href: '/returns/', label: 'Returns' },
-  { href: '/privacy/', label: 'Privacy (PDPA)' },
+  { title: 'Help', links: [
+    { href: '/faq/', label: 'FAQ' },
+    { href: '/shipping/', label: 'Shipping' },
+    { href: '/returns/', label: 'Returns' },
+    { href: '/contact/', label: 'Contact us' },
+  ] },
+  { title: 'About the store', links: [
+    { href: '/about/', label: 'Verify our dealership' },
+    { href: '/certifications/', label: 'Standards and licenses' },
+    { href: '/editorial-policy/', label: 'Editorial policy' },
+    { href: '/privacy/', label: 'Privacy (PDPA)' },
+  ] },
 ];
 
 export function siteFor(lang: Lang) {
   if (lang === 'en') {
-    return { ...site, brand: brandEn, store: storeEn, awards: awardsEn, labReport: labEn, fdaRecord: fdaEn, product: productEn, nav: navEn, footerLinks: footerEn, chat: { ...site.chat, label: 'Free expert advice' } };
+    return { ...site, brand: brandEn, store: storeEn, awards: awardsEn, labReport: labEn, fdaRecord: fdaEn, product: productEn, nav: navEn, footerGroups: footerEn, chat: { ...site.chat, label: 'Free expert advice' } };
   }
   return { ...site, product: productTh };
 }
