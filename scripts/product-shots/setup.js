@@ -20,6 +20,21 @@ window.__shot = async (s) => {
   if (s === 'box1') { const a = box(0, 0, .42); frame([a], 0, .16); }
   if (s === 'box2') { const a = box(-36, -22, .55), c = box(28, 12, .32); frame([a, c], 0, .2); }
   if (s === 'box3') { const a = box(-66, -34, .62), c = box(62, -40, .18), d = box(-4, 12, .42); frame([a, c, d], 0, .24); }
+  // ชุดหลายกล่อง: กล่องตั้งหันหน้าเรียงเป็นชั้น (แถวล่างมากสุด) ให้นับจำนวนได้จริง · กล่อง 1 ใบ กว้าง ~100 สูง ~71.4 หนา ~11.5
+  const rows = { box4: [2, 2], box8: [4, 3, 1], box15: [5, 4, 3, 2, 1], box24: [7, 6, 5, 4, 2] }[s];
+  if (rows) {
+    const H = boxMesh.geometry ? new THREE.Box3().setFromObject(boxMesh).getSize(new THREE.Vector3()).y : 71.4;
+    const W = 101, objs = [], yaw = .32;
+    rows.forEach((n, r) => {
+      for (let i = 0; i < n; i++) {
+        const lx = (i - (n - 1) / 2) * W, lz = -r * 3;
+        const m = box(lx * Math.cos(yaw) + lz * Math.sin(yaw), -lx * Math.sin(yaw) + lz * Math.cos(yaw), yaw);
+        m.position.y = boxMesh.position.y + r * H;
+        objs.push(m);
+      }
+    });
+    frame(objs, 0, .16, 1.02);
+  }
   if (s === 'blister') {
     g.visible = true; const BS = .67; g.rotation.set(-.1, -.3, 0, 'YXZ');
     g.position.set(0, 0, 0); g.updateMatrixWorld(true);
