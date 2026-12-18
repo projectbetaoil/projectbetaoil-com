@@ -27,9 +27,11 @@ import '@/styles/home-flow.css';
 const { t, en } = useLang(Astro);
 ---
 <Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} autoBuyBar bodyClass="page-home">
-  {/* ลำดับหน้า (ลูกค้าเลือก 18 ธ.ค. 2569 จากพรีวิว 3 แบบ): ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูลสินค้า → วิธีทาน → ตัวแทน + อย. → เช็กของแท้ + ปุ่มสั่งซื้อ (ปิดการขาย) → คำถาม → บทความ */}
+  {/* ลำดับหน้า (ลูกค้าเลือก 18 ธ.ค. 2569 จากพรีวิว 3 แบบ): เช็กของแท้ → ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูลสินค้า → วิธีทาน → ตัวแทน + อย. → คำถาม → บทความ */}
   <Hero />
   <UnboxScene />
+  {/* เช็กของแท้ 7 จุดอยู่ต้นหน้า (ขอ 18 ธ.ค. 2569) ปุ่มท้ายส่วนพาลงไปเลือกชุดที่อยู่ถัดไปพอดี */}
+  <GenuineSteps />
   <Shop />
   {/* ลูกโลกรีวิวเป็นเรื่องเล่าภาษาไทยของลูกค้า หน้าอังกฤษไม่แปลเรื่องสุขภาพ (กฎ อย.) จึงไม่แสดงในหน้าแรกอังกฤษ ดู /en/reviews/ */}
   {!en && <ReviewGlobe />}
@@ -44,7 +46,6 @@ const { t, en } = useLang(Astro);
   <BodyMap />
   <MoreProducts />
   <DealerTrust />
-  <GenuineSteps />
   <Faq />
   <Articles />
 </Base>

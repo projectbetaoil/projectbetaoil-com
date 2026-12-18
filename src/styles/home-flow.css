@@ -16,10 +16,10 @@ body.page-home .rg { background: radial-gradient(80% 60% at 50% 50%, #fffdf8, va
 .page-home footer.site { background: var(--cv); border-top-color: rgb(59 35 20 / .1); }
 
 /* ---------- พื้นไล่สีต่อเนื่อง (แบบ B ที่ลูกค้าเลือก 18 ธ.ค. 2569) ----------
-   ไม่มีขอบเลย: ตั้งแต่ภาพบริษัทลงไปถึงเช็กของแท้ พื้นค่อยๆ อุ่นเป็นสีน้ำผึ้งแล้วกลับเป็นครีม เหมือนสีน้ำมันไหลผ่าน */
-body.page-home .trust { background: linear-gradient(180deg, var(--cv) 0, var(--cv) 18%, #f1dcab 46%, #eed4a0 100%); }
+   ไม่มีขอบเลย: ส่วนเช็กของแท้และส่วนตัวแทน พื้นค่อยๆ อุ่นเป็นสีน้ำผึ้งแล้วกลับเป็นครีม (แต่ละส่วนเริ่มและจบที่สีครีม ย้ายลำดับได้ไม่เกิดขอบ) เหมือนสีน้ำมันไหลผ่าน */
+body.page-home .trust { background: linear-gradient(180deg, var(--cv) 0, var(--cv) 18%, #f1dcab 46%, #eed4a0 80%, var(--cv) 100%); }
 body.page-home .gold { background: none; }
-body.page-home .real { background: linear-gradient(180deg, #eed4a0 0, #f3e2bc 30%, #f6e9cb 70%, var(--cv) 100%); }
+body.page-home .real { background: linear-gradient(180deg, var(--cv) 0, #f3e2bc 20%, #f1dcab 50%, #f6e9cb 80%, var(--cv) 100%); }
 
 /* ลูกโลกรีวิว: ขอบบนและล่างของแผนที่จางเข้าพื้นครีม (ไม่แตะตัวแผนที่ กดลากได้เหมือนเดิม) */
 body.page-home .rg:not(.rg-full) .rg-stage::before, body.page-home .rg:not(.rg-full) .rg-stage::after { content: ''; position: absolute; left: 0; right: 0; height: clamp(40px, 6vw, 88px); z-index: 2; pointer-events: none; }
