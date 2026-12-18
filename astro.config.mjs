@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import { SITE_URL } from './src/data/site.ts';
 import { inlineScriptHashes } from './src/lib/inline-scripts.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { loadEnv } from 'vite';
 
 // ระบบวัดผล GA4: เปิดเมื่อตั้ง PUBLIC_GA_ID เท่านั้น (ดู src/lib/track.ts) ถ้าไม่ตั้ง CSP จะไม่อนุญาตโดเมนของ Google เลย
@@ -12,6 +13,14 @@ const ga = GA_ID ? ['https://www.googletagmanager.com', 'https://*.google-analyt
 
 // บทความที่ยัง draft: true (รอผู้ตรวจทาน) จะไม่อยู่ใน sitemap และหน้าเป็น noindex
 const drafts = readdirSync('./src/content/articles').filter((f) => /^draft:\s*true/m.test(readFileSync(`./src/content/articles/${f}`, 'utf8'))).map((f) => `/articles/${f.replace(/\.md$/, '')}/`);
+
+// เลขเวอร์ชันไฟล์โมเดล 3D + ภาพ poster + ภาพสินค้า (images/product) (hash จากเนื้อไฟล์) ต่อท้าย URL เป็น ?v=… (ดู src/lib/assetVersion.ts)
+// เหตุผล: /models และ /images ตั้ง cache ไว้ 1 วัน + ใช้ของเก่าได้อีก 7 วัน ถ้าแก้โมเดลแต่ชื่อไฟล์เดิม คนที่เคยเปิดจะยังเห็นของเก่า
+const assetHash = createHash('sha1');
+for (const [dir, re] of [['./public/models', /\.glb$/], ['./public/images', /^poster-.*\.(webp|avif)$/], ['./public/images/product', /^pouch-.*\.(webp|avif)$/]]) {
+  for (const f of readdirSync(dir).filter((n) => re.test(n)).sort()) assetHash.update(f).update(readFileSync(`${dir}/${f}`));
+}
+const ASSET_V = assetHash.digest('hex').slice(0, 8);
 
 // output 'static' = ทุกหน้า render เป็น HTML ตอน build (เนื้อหาอยู่ใน HTML ครบ ดีที่สุดสำหรับ SEO)
 // ตะกร้า/ชำระเงินจะเปลี่ยนเป็น render บน server (prerender = false) เมื่อเลือกโฮสติ้งและใส่ adapter
@@ -49,6 +58,7 @@ export default defineConfig({
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },
   },
+  vite: { define: { __ASSET_V__: JSON.stringify(ASSET_V) } },
   integrations: [
     sitemap({
       filter: (page) => !/\/(cart|checkout|account|lab)\//.test(page) && !drafts.some((d) => page.endsWith(d)),

@@ -7,7 +7,9 @@ SRC = os.environ.get('OUT', '/tmp/product-shots')
 DST = os.path.join(ROOT, 'public', 'images', 'product')
 os.makedirs(DST, exist_ok=True)
 names = {'box1': 'box-1', 'box2': 'box-2', 'box3': 'box-3', 'blister': 'blister', 'softgel': 'softgel', 'pouch': 'pouch'}
+import sys
 for src, dst in names.items():
+    if len(sys.argv) > 1 and src not in sys.argv[1:]: continue
     im = Image.open(os.path.join(SRC, f'raw-{src}.png')).convert('RGBA')
     im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 6 else 0).getbbox())
     S = 1200

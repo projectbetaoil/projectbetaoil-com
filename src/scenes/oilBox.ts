@@ -9,10 +9,11 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Plane, Vector3, Box3, BoxGeometry, PMREMGenerator,
   MeshPhysicalMaterial, DirectionalLight, ACESFilmicToneMapping, SRGBColorSpace, MathUtils, Color, type Material,
 } from 'three';
+import { v } from '@/lib/assetVersion';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const MODEL_URL = '/models/betaoil-box.glb';
+const MODEL_URL = v('/models/betaoil-box.glb');
 
 export interface OilBoxState { m: number; f: number; drag: number }
 

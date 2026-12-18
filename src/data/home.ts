@@ -1,3 +1,4 @@
+import { v } from '@/lib/assetVersion';
 // เนื้อหาหน้าแรก แยกตาม 7 ส่วนของ wireframe (ไฟล์ออกแบบ: Wireframe เว็บเบต้าออยล์ มือถือ)
 // ข้อความใน [ ] หรือ todo = รอข้อมูลจริง / รอดีไซน์
 
@@ -5,8 +6,8 @@
 // โมเดลจริงควรเป็นไฟล์เดียวที่มี animation ยาว 8 ช่วง (หรือ 1 clip ที่แบ่งเวลาเป็น 8 ช่วงเท่ากัน)
 // ถ้าไฟล์ไม่มี animation ตัวเล่นจะหมุนกล่องแทน เพื่อให้ทดสอบได้ก่อนโมเดลจริงมา
 export const unbox = {
-  model: '/models/betaoil-box.glb', // TODO: เปลี่ยนเป็น /models/betaoil-unbox.glb เมื่อได้โมเดลแกะกล่อง
-  poster: '/images/poster-box.webp',
+  model: v('/models/betaoil-box.glb'), // TODO: เปลี่ยนเป็น /models/betaoil-unbox.glb เมื่อได้โมเดลแกะกล่อง
+  poster: v('/images/poster-box.webp'),
   alt: 'กล่อง BetaOil ถูกแกะออกทีละขั้น จนเห็นซอฟต์เจลสีเหลือง',
   skipTo: '#order',
   // วิดีโอเปิดหน้าแรก (คนแกะกล่อง → ดึงแผง → แกะเม็ด → บีบเม็ด → น้ำมันไหลต่อเข้าฉาก "3 น้ำมันพืช")
