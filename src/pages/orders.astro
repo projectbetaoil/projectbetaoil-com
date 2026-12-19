@@ -1,0 +1,419 @@
+---
+// /orders/ คำสั่งซื้อของฉัน + ติดตามสถานะ
+// - รายการคำสั่งซื้อที่ส่งทาง LINE จากเครื่องนี้ (src/lib/orders.ts) แตะเพื่อดูไทม์ไลน์ (/orders/?id=BO-XXXXXX)
+// - สั่งจากเครื่องอื่น: กรอกเลขคำสั่งซื้อ + เบอร์โทร แล้วถามสถานะทาง LINE (ยังไม่มีระบบหลังบ้าน ร้านตอบในแชต)
+// - เมื่อเปิดระบบหลังบ้าน: ให้ช่องค้นหาเรียกฐานข้อมูล แล้วแสดงไทม์ไลน์เดิมด้วยสถานะจริง + เลขพัสดุ
+import Base from '@/layouts/Base.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { useLang } from '@/i18n';
+const { t } = useLang(Astro);
+---
+<Base title={t('คำสั่งซื้อของฉัน', 'My orders')} description={t('ติดตามสถานะคำสั่งซื้อ BetaOil', 'Track your BetaOil orders')} noindex hideBuyBar bodyClass="page-co">
+  <div class="wrap op">
+    <Breadcrumbs items={[{ name: t('คำสั่งซื้อของฉัน', 'My orders'), href: '/orders/' }]} />
+
+    <!-- รายการ -->
+    <div class="op-grid" data-o-list>
+      <section class="op-main" aria-labelledby="op-h">
+        <h1 id="op-h">{t('คำสั่งซื้อของฉัน', 'My orders')}</h1>
+        <p class="sub" data-o-sub>{t('คำสั่งซื้อที่ส่งจากเครื่องนี้', 'Orders sent from this device')}</p>
+
+        <div class="seg" role="group" aria-label={t('กรองคำสั่งซื้อ', 'Filter orders')} data-o-seg hidden>
+          <button type="button" data-tab="open" aria-pressed="true">{t('กำลังดำเนินการ', 'In progress')} <span data-n="open"></span></button>
+          <button type="button" data-tab="done" aria-pressed="false">{t('ได้รับแล้ว', 'Received')} <span data-n="done"></span></button>
+        </div>
+        <ul class="ol" data-o-items></ul>
+        <p class="tab-empty" data-o-tabempty hidden></p>
+
+        <div class="o-empty" data-o-empty hidden>
+          <span class="e-ic" aria-hidden="true"><Icon name="package" size={30} stroke={1.8} /></span>
+          <p class="h">{t('ยังไม่มีคำสั่งซื้อในเครื่องนี้', 'No orders on this device yet')}</p>
+          <p>{t('สั่งซื้อแล้วกดส่งทาง LINE คำสั่งซื้อจะขึ้นที่นี่ให้ติดตามได้', 'Once you send an order on LINE, it shows up here so you can follow it.')}</p>
+          <a class="btn buy" href="/#order">{t('เลือกชุดสินค้า', 'Choose a set')}</a>
+        </div>
+      </section>
+
+      <aside class="look" aria-labelledby="look-h">
+        <form data-look novalidate>
+          <h2 id="look-h" data-look-h>{t('สั่งจากเครื่องอื่น?', 'Ordered on another device?')}</h2>
+          <p class="hint">{t('กรอกเลขคำสั่งซื้อที่อยู่ในแชต LINE กับเบอร์โทรที่ใช้สั่ง', 'Enter the order number from your LINE chat and the phone number you ordered with.')}</p>
+          <label class="f" for="lk-id"><span>{t('เลขคำสั่งซื้อ', 'Order number')}</span>
+            <input id="lk-id" name="id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BO-XXXXXX" maxlength="12" aria-describedby="lk-id-e" />
+          </label>
+          <p class="err" id="lk-id-e" data-e="id" hidden></p>
+          <label class="f" for="lk-tel"><span>{t('เบอร์โทรที่ใช้สั่ง', 'Phone number used')}</span>
+            <input id="lk-tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="08x-xxx-xxxx" maxlength="12" aria-describedby="lk-tel-e" />
+          </label>
+          <p class="err" id="lk-tel-e" data-e="tel" hidden></p>
+          <button class="btn buy go" type="submit">{t('ถามสถานะทาง LINE', 'Ask for status on LINE')}</button>
+          <p class="small">{t('ร้านจะตอบสถานะและเลขพัสดุในแชต LINE', 'The store replies with the status and tracking number on LINE.')}</p>
+        </form>
+      </aside>
+    </div>
+
+    <!-- รายละเอียด -->
+    <section class="od" data-o-detail hidden tabindex="-1" aria-labelledby="od-id">
+      <a class="od-back" href="/orders/" data-o-back><Icon name="chevron-left" size={18} />{t('คำสั่งซื้อของฉัน', 'My orders')}</a>
+      <p class="od-k">{t('คำสั่งซื้อ', 'Order')}</p>
+      <div class="od-head">
+        <h1 id="od-id" data-d-id></h1>
+        <button type="button" class="cp" data-copy><Icon name="copy" size={15} /><span>{t('คัดลอก', 'Copy')}</span></button>
+      </div>
+      <p class="od-meta"><span data-d-at></span></p>
+
+      <!-- เส้นทางพัสดุ: รถเลื่อนตามสถานะ (เมื่อมีระบบหลังบ้าน + ข้อมูลขนส่ง สถานะจะอัปเดตเอง) -->
+      <div class="route" data-d-route>
+        <p class="r-k">{t('สถานะตอนนี้', 'Current status')}</p>
+        <p class="r-h" data-r-h></p>
+        <p class="r-s" data-r-s></p>
+        <div class="road" aria-hidden="true">
+          <span class="rail"><i data-r-fill></i></span>
+          <span class="stop" style="--x:0"><Icon name="store" size={16} /></span>
+          <span class="stop" style="--x:.3333"><Icon name="package" size={16} /></span>
+          <span class="stop" style="--x:.6667"><Icon name="warehouse" size={16} /></span>
+          <span class="stop" style="--x:1"><Icon name="house" size={16} /></span>
+          <span class="truck" data-r-truck><Icon name="truck" size={20} stroke={2.2} /></span>
+        </div>
+        <div class="r-lbl" aria-hidden="true"><span style="--x:0">{t('ร้าน', 'Store')}</span><span style="--x:.3333">{t('แพ็ก', 'Packed')}</span><span style="--x:.6667">{t('ขนส่ง', 'Courier')}</span><span style="--x:1">{t('บ้านคุณ', 'Home')}</span></div>
+      </div>
+
+      <div class="box"><h2>{t('ความคืบหน้า', 'Progress')}</h2><ol class="tl" data-d-tl></ol></div>
+
+      <div class="box">
+        <h2>{t('สินค้า', 'Items')}</h2>
+        <ul class="od-items" data-d-items></ul>
+        <dl class="od-sum">
+          <div class="tot"><dt>{t('ยอดรวม', 'Total')}</dt><dd data-d-total></dd></div>
+          <div><dt>{t('ชำระเงิน', 'Payment')}</dt><dd data-d-pay></dd></div>
+          <div><dt>{t('จัดส่งไป', 'Ship to')}</dt><dd data-d-prov></dd></div>
+        </dl>
+      </div>
+
+      <a class="btn line big" href="#" rel="noopener" target="_blank" data-d-line data-track-line="orders">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
+        {t('ถามสถานะทาง LINE', 'Ask for status on LINE')}
+      </a>
+      <div class="od-acts">
+        <button type="button" class="btn ghost" data-d-recv><Icon name="check" size={18} />{t('ได้รับสินค้าแล้ว', 'I received it')}</button>
+        <button type="button" class="link" data-d-undo hidden>{t('ยังไม่ได้รับ ย้ายกลับ', 'Not received yet, move back')}</button>
+        <button type="button" class="link del" data-d-del>{t('ลบออกจากเครื่องนี้', 'Remove from this device')}</button>
+      </div>
+    </section>
+
+    <p class="priv"><Icon name="info" size={16} />{t('ข้อมูลคำสั่งซื้อเก็บไว้ในเครื่องนี้เท่านั้น ไม่มีชื่อ เบอร์โทร หรือที่อยู่ ถ้าล้างข้อมูลเบราว์เซอร์รายการจะหายไป แต่เลขคำสั่งซื้อยังอยู่ในแชต LINE', 'Orders are kept on this device only, without your name, phone or address. Clearing browser data removes this list, but your order number stays in the LINE chat.')}</p>
+    <noscript><p>{t('กรุณาเปิดใช้ JavaScript เพื่อดูคำสั่งซื้อ หรือสอบถามทาง LINE', 'Please enable JavaScript to see your orders, or ask us on LINE.')}</p></noscript>
+  </div>
+  <div class="cp-toast" data-o-toast role="status" aria-live="polite"></div>
+</Base>
+
+<script>
+  import { list, find, update, remove, isDone, onChange, normId, ID_RE, STEPS, type Order, type OrderStatus } from '@/lib/orders';
+  import { baht } from '@/lib/cart';
+  import { brand } from '@/data/site';
+  import { tx, isEn, lp } from '@/i18n/client';
+  import { icon } from '@/lib/icons';
+  import { provinceNameEn } from '@/i18n/provinces-en';
+
+  const EN = isEn();
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const lineHref = (msg: string) => `https://line.me/R/oaMessage/${encodeURIComponent(brand.line.id)}/?${encodeURIComponent(msg)}`;
+  const askMsg = (id: string, tel?: string) => EN
+    ? `Hello, I would like to check the status of order ${id}${tel ? ` (phone ${tel})` : ''}.`
+    : `สวัสดีครับ/ค่ะ ขอสอบถามสถานะคำสั่งซื้อ ${id}${tel ? ` (เบอร์ ${tel})` : ''}`;
+  const fmt = (ms: number, withTime = true) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'th-TH', withTime
+    ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+    : { day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
+  const PAY: Record<string, string> = EN
+    ? { promptpay: 'PromptPay / bank transfer', cod: 'Cash on delivery', card: 'Credit card / instalments' }
+    : { promptpay: 'พร้อมเพย์ / โอนเงิน', cod: 'เก็บเงินปลายทาง', card: 'บัตรเครดิต / ผ่อนชำระ' };
+  const CHIP: Record<OrderStatus, [string, string]> = {
+    placed: [tx('รอร้านยืนยัน', 'Awaiting confirmation'), 'wait'],
+    confirmed: [tx('ยืนยันแล้ว', 'Confirmed'), 'go'],
+    packed: [tx('กำลังแพ็ก', 'Packing'), 'go'],
+    shipped: [tx('กำลังจัดส่ง', 'On the way'), 'go'],
+    delivered: [tx('ได้รับแล้ว', 'Received'), 'ok'],
+  };
+  const chip = (s: OrderStatus) => { const [txt, k] = CHIP[s]; const c = el('span', `chip ${k}`); c.append(el('i'), txt); return c; };
+
+  // ---------- รายการ ----------
+  let tab: 'open' | 'done' = 'open';
+  const drawList = () => {
+    const all = list();
+    const open = all.filter((o) => !isDone(o)); const done = all.filter(isDone);
+    if (tab === 'done' && !done.length) tab = 'open';
+    if (tab === 'open' && !open.length && done.length) tab = 'done';
+    const has = all.length > 0;
+    q('[data-o-empty]').hidden = has; q('[data-o-seg]').hidden = !has; q('[data-o-sub]').hidden = !has;
+    q('[data-look-h]').textContent = has ? tx('สั่งจากเครื่องอื่น?', 'Ordered on another device?') : tx('มีเลขคำสั่งซื้อแล้ว?', 'Have an order number?');
+    q('[data-n="open"]').textContent = open.length ? String(open.length) : '';
+    q('[data-n="done"]').textContent = done.length ? String(done.length) : '';
+    document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+    const shown = tab === 'open' ? open : done;
+    const te = q('[data-o-tabempty]');
+    te.hidden = !has || shown.length > 0;
+    te.textContent = tab === 'open' ? tx('ไม่มีคำสั่งซื้อที่กำลังดำเนินการ', 'No orders in progress') : tx('ยังไม่มีคำสั่งซื้อที่ได้รับแล้ว', 'No received orders yet');
+    q('[data-o-items]').replaceChildren(...shown.map((o) => {
+      const li = el('li'); const a = el('a', 'oc') as HTMLAnchorElement;
+      a.href = lp(`/orders/?id=${o.id}`); a.dataset.id = o.id;
+      const img = el('span', 'oc-img'); const im = new Image(56, 56); im.alt = ''; im.loading = 'lazy';
+      im.src = `/images/d/${o.items[0]?.image ?? 'box-front'}.webp`; img.append(im);
+      const n = o.items.reduce((s, x) => s + x.qty, 0); if (n > 1) img.append(el('b', '', String(n)));
+      const body = el('span', 'oc-b');
+      const top = el('span', 'oc-top'); top.append(el('strong', '', o.id), el('small', '', fmt(o.at, false)));
+      const more = o.items.length > 1 ? tx(` และอีก ${o.items.length - 1} รายการ`, ` + ${o.items.length - 1} more`) : '';
+      const bar = el('span', 'oc-bar'); const fill = el('i'); fill.style.width = `${Math.max(6, POS[o.status] * 100)}%`; bar.append(fill);
+      body.append(top, el('span', 'oc-n', `${o.items[0]?.name ?? ''}${more} · ${o.totalText}`), chip(o.status), bar);
+      const ar = el('span', 'oc-ar'); ar.innerHTML = icon('chevron-right', 20);
+      a.append(img, body, ar); li.append(a); return li;
+    }));
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab as typeof tab; drawList(); }));
+
+  // ---------- รายละเอียด ----------
+  const STEP_TXT: Record<OrderStatus, [string, string]> = {
+    placed: [tx('ส่งคำสั่งซื้อทาง LINE', 'Order sent on LINE'), ''],
+    confirmed: [tx('ร้านยืนยันยอดและแจ้งวิธีชำระเงิน', 'Store confirms the total and how to pay'), tx('ร้านจะตอบในแชต LINE', 'The store replies in the LINE chat')],
+    packed: [tx('แพ็กสินค้า', 'Packing your order'), ''],
+    shipped: [tx('ส่งให้ขนส่ง', 'Handed to the courier'), tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
+    delivered: [tx('ได้รับสินค้า', 'Received'), ''],
+  };
+  const ROUTE: Record<OrderStatus, [string, string]> = {
+    placed: [tx('รอร้านยืนยัน', 'Waiting for the store'), tx('ร้านจะตอบยอดและวิธีชำระเงินในแชต LINE', 'The store will reply with the total and how to pay on LINE')],
+    confirmed: [tx('ร้านยืนยันแล้ว', 'Confirmed'), tx('กำลังเตรียมแพ็กสินค้า', 'Getting your order ready')],
+    packed: [tx('แพ็กเรียบร้อย', 'Packed'), tx('รอส่งให้ขนส่ง', 'Waiting for the courier')],
+    shipped: [tx('กำลังเดินทางไปหาคุณ', 'On its way to you'), tx('ร้านจะแจ้งเลขพัสดุทาง LINE', 'The store sends the tracking number on LINE')],
+    delivered: [tx('ได้รับสินค้าแล้ว', 'Received'), ''],
+  };
+  const POS: Record<OrderStatus, number> = { placed: 0, confirmed: .16, packed: .3333, shipped: .82, delivered: 1 };
+  let cur: Order | null = null;
+  const drawDetail = (o: Order) => {
+    cur = o;
+    q('[data-d-id]').textContent = o.id;
+    const [rh, rs] = ROUTE[o.status];
+    q('[data-r-h]').textContent = rh;
+    q('[data-r-s]').textContent = o.status === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : o.status === 'shipped' && o.tracking ? `${o.carrier ?? ''} ${o.tracking}`.trim() : rs;
+    const p = POS[o.status]; const road = q('[data-d-route]');
+    road.classList.remove('go'); road.style.setProperty('--p', '0');
+    // รถวิ่งจากร้านมาถึงตำแหน่งปัจจุบันครั้งเดียวตอนเปิด (ปิดแอนิเมชันได้ด้วย prefers-reduced-motion)
+    requestAnimationFrame(() => requestAnimationFrame(() => { road.classList.add('go'); road.style.setProperty('--p', String(p)); }));
+    road.classList.toggle('done', o.status === 'delivered');
+    q('[data-d-at]').textContent = tx(`สั่งเมื่อ ${fmt(o.at)}`, `Ordered ${fmt(o.at)}`);
+    const at = STEPS.indexOf(o.status);
+    q('[data-d-tl]').replaceChildren(...STEPS.map((s, i) => {
+      // ขั้นที่ทำแล้ว = done · ขั้นถัดไป = now (กำลังรอ) · ที่เหลือ = later
+      const st = i <= at ? 'done' : i === at + 1 ? 'now' : 'later';
+      const li = el('li', st); li.append(el('em'));
+      if (st === 'done') li.querySelector('em')!.innerHTML = icon('check', 12, 3.2);
+      const [h, sub] = STEP_TXT[s];
+      li.append(el('strong', '', h));
+      const when = s === 'placed' ? fmt(o.at) : s === 'delivered' && o.receivedAt ? fmt(o.receivedAt) : '';
+      if (when) li.append(el('small', '', when));
+      else if (sub && st !== 'done') li.append(el('small', '', sub));
+      if (s === 'shipped' && o.tracking) {
+        const tk = el('div', 'trk'); tk.append(el('code', '', o.tracking)); if (o.carrier) tk.append(el('small', '', o.carrier)); li.append(tk);
+      }
+      if (st === 'now') li.setAttribute('aria-current', 'step');
+      return li;
+    }));
+    q('[data-d-items]').replaceChildren(...o.items.map((x) => {
+      const li = el('li'); const im = new Image(48, 48); im.alt = ''; im.loading = 'lazy'; im.src = `/images/d/${x.image}.webp`;
+      const t = el('span', 'n'); t.append(el('span', '', x.name), el('small', '', `× ${x.qty}`));
+      li.append(im, t, el('span', 'p', x.lineTotal == null ? '–' : baht(x.lineTotal))); return li;
+    }));
+    q('[data-d-total]').textContent = o.totalText;
+    q('[data-d-pay]').textContent = PAY[o.pay] ?? o.pay;
+    q('[data-d-prov]').textContent = EN ? (provinceNameEn[o.province] ?? o.province) : `จ.${o.province}`;
+    q<HTMLAnchorElement>('[data-d-line]').href = lineHref(askMsg(o.id));
+    q('[data-d-recv]').hidden = isDone(o); q('[data-d-undo]').hidden = !isDone(o);
+    const del = q('[data-d-del]'); del.dataset.arm = ''; del.textContent = tx('ลบออกจากเครื่องนี้', 'Remove from this device');
+  };
+
+  const show = (id: string | null, push = false) => {
+    const o = id ? find(id) : null;
+    if (push) history.pushState(null, '', lp(o ? `/orders/?id=${o.id}` : '/orders/'));
+    q('[data-o-list]').hidden = !!o; q('[data-o-detail]').hidden = !o;
+    if (o) { drawDetail(o); scrollTo({ top: 0 }); q('[data-o-detail]').focus({ preventScroll: true }); }
+    else { cur = null; drawList(); }
+  };
+  const fromUrl = () => { const id = new URLSearchParams(location.search).get('id'); show(id && ID_RE.test(id) ? id : null); };
+
+  q('[data-o-items]').addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-id]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); show(a.dataset.id!, true);
+  });
+  q('[data-o-back]').addEventListener('click', (e) => { e.preventDefault(); if (history.state === null && document.referrer.includes('/orders')) history.back(); else show(null, true); });
+  addEventListener('popstate', fromUrl);
+
+  // ---------- ปุ่มในรายละเอียด ----------
+  const toastEl = q('[data-o-toast]'); let tt = 0;
+  const toast = (m: string) => { clearTimeout(tt); toastEl.textContent = m; toastEl.classList.add('on'); tt = window.setTimeout(() => toastEl.classList.remove('on'), 2500); };
+  q('[data-copy]').addEventListener('click', async () => {
+    if (!cur) return;
+    try { await navigator.clipboard.writeText(cur.id); toast(tx('คัดลอกเลขคำสั่งซื้อแล้ว', 'Order number copied')); }
+    catch { toast(cur.id); }
+  });
+  q('[data-d-recv]').addEventListener('click', () => { if (!cur) return; update(cur.id, { status: 'delivered', receivedAt: Date.now(), prev: cur.status }); show(cur.id); toast(tx('ย้ายไปที่ "ได้รับแล้ว"', 'Moved to "Received"')); });
+  q('[data-d-undo]').addEventListener('click', () => { if (!cur) return; const prev = cur.prev; update(cur.id, { status: prev && prev !== 'delivered' ? prev : 'placed', receivedAt: undefined }); show(cur.id); });
+  // ลบ: แตะ 2 ครั้ง (ไม่ใช้กล่อง confirm ของเบราว์เซอร์)
+  q('[data-d-del]').addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLButtonElement; if (!cur) return;
+    if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = tx('แตะอีกครั้งเพื่อลบ', 'Tap again to remove'); return; }
+    remove(cur.id); tab = 'open'; show(null, true); toast(tx('ลบคำสั่งซื้อออกจากเครื่องนี้แล้ว', 'Order removed from this device'));
+  });
+
+  // ---------- ค้นหา / ถามสถานะ ----------
+  const form = q<HTMLFormElement>('[data-look]');
+  const fId = form.elements.namedItem('id') as HTMLInputElement;
+  const fTel = form.elements.namedItem('tel') as HTMLInputElement;
+  const setErr = (k: 'id' | 'tel', m: string) => {
+    const p = q(`[data-e="${k}"]`); p.hidden = !m; p.textContent = m;
+    const f = k === 'id' ? fId : fTel; f.setAttribute('aria-invalid', String(!!m));
+  };
+  fId.addEventListener('blur', () => { if (fId.value.trim()) fId.value = normId(fId.value); });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = normId(fId.value); const tel = fTel.value.replace(/\D/g, '');
+    const idOk = ID_RE.test(id); const telOk = /^0\d{8,9}$/.test(tel);
+    setErr('id', idOk ? '' : tx('เลขคำสั่งซื้อขึ้นต้นด้วย BO- ตามด้วย 6 ตัว เช่น BO-24A7K9', 'Order numbers start with BO- and 6 characters, e.g. BO-24A7K9'));
+    if (idOk) fId.value = id;
+    // คำสั่งซื้อที่อยู่ในเครื่องนี้: เปิดดูได้เลย ไม่ต้องใช้เบอร์
+    if (idOk && find(id)) { setErr('tel', ''); show(id, true); return; }
+    setErr('tel', telOk ? '' : tx('กรอกเบอร์มือถือ 10 หลัก เช่น 0812345678', 'Enter a 10-digit Thai phone number, e.g. 0812345678'));
+    if (!idOk) { fId.focus(); return; }
+    if (!telOk) { fTel.focus(); return; }
+    open(lineHref(askMsg(id, tel)), '_blank', 'noopener');
+  });
+
+  onChange(() => (cur ? (find(cur.id) ? show(cur.id) : show(null)) : drawList()));
+  fromUrl();
+</script>
+
+<style>
+  .op { padding-bottom: 48px; }
+  .op [hidden] { display: none !important; }
+  h1 { font-size: clamp(26px, 6vw, 34px); margin: 6px 0 4px; }
+  .sub { margin: 0 0 14px; color: var(--muted); }
+
+  .seg { display: flex; padding: 4px; border-radius: 999px; background: #f3f0e8; margin-bottom: 14px; }
+  .seg button { flex: 1; min-height: 42px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; font-size: 15px; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed='true'] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  .seg button span:not(:empty) { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 12px; }
+  .seg button[aria-pressed='false'] span:not(:empty) { background: #d9d3c6; color: var(--color-ink); }
+
+  .ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ol :global(.oc) { display: flex; gap: 14px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-lg, 20px); background: #fff; color: inherit; text-decoration: none; transition: border-color .15s; }
+  .ol :global(.oc:hover) { border-color: #cfc8b9; }
+  .ol :global(.oc:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+  .ol :global(.oc-img) { position: relative; flex: none; width: 64px; height: 64px; border-radius: 14px; background: var(--color-cream); display: grid; place-items: center; }
+  .ol :global(.oc-img img) { width: 56px; height: 56px; object-fit: contain; }
+  .ol :global(.oc-img b) { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 12px; display: grid; place-items: center; }
+  .ol :global(.oc-b) { flex: 1; min-width: 0; display: grid; gap: 3px; justify-items: start; }
+  .ol :global(.oc-top) { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .ol :global(.oc-top strong) { font-size: 16px; font-weight: 800; letter-spacing: .03em; }
+  .ol :global(.oc-top small) { color: var(--muted); font-size: 13px; }
+  .ol :global(.oc-n) { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .ol :global(.oc-ar) { color: #9b958a; flex: none; display: grid; }
+
+  .op :global(.chip) { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; padding: 4px 10px; border-radius: 999px; background: var(--color-cream); font-size: 13px; font-weight: 700; color: var(--color-ink); }
+  .op :global(.chip i) { width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
+  .op :global(.chip.wait i) { background: #b9b2a3; }
+  .op :global(.chip.ok) { background: #e8f3ec; color: #1f6b41; }
+  .op :global(.chip.ok i) { background: #2f8a55; }
+  .ol :global(.oc-bar) { width: 100%; height: 4px; margin-top: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .ol :global(.oc-bar i) { display: block; height: 100%; border-radius: 4px; background: var(--color-ink); }
+  .tab-empty { padding: 24px 0; color: var(--muted); text-align: center; }
+
+  .o-empty { padding: 28px 20px; border: 1px dashed #d9d3c6; border-radius: var(--radius-lg, 20px); text-align: center; }
+  .o-empty .e-ic { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--color-cream); color: var(--color-oil); margin-bottom: 10px; }
+  .o-empty .h { font-weight: 800; font-size: 18px; margin: 0 0 4px; }
+  .o-empty p { margin: 0 0 16px; color: var(--muted); }
+
+  .look { margin-top: 22px; padding: 18px; border-radius: var(--radius-lg, 20px); background: var(--color-cream); }
+  .look h2 { margin: 0 0 4px; font-size: 18px; }
+  .look .hint { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+  .f { display: block; margin-top: 12px; }
+  .f span { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+  .f input { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid #e2ddd2; border-radius: var(--radius-md, 14px); background: #fff; font: inherit; font-size: 16px; color: var(--color-ink); }
+  .f input:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px rgb(197 160 89 / .35); }
+  .f input[aria-invalid='true'] { border-color: #b3261e; }
+  #lk-id { text-transform: uppercase; letter-spacing: .04em; }
+  #lk-id::placeholder { letter-spacing: normal; }
+  .err { margin: 6px 0 0; color: #b3261e; font-size: 13px; }
+  .look .go { width: 100%; min-height: 52px; margin-top: 16px; }
+  .look .small { margin: 8px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+
+  /* รายละเอียด */
+  .od { max-width: 620px; outline: none; }
+  .od-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -4px; color: var(--color-ink); font-weight: 700; text-decoration: none; }
+  .od-k { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .od-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .od-head h1 { margin: 0; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+  .cp { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1.5px solid var(--color-ink); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: var(--color-ink); cursor: pointer; }
+  .od-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+  .od-meta :global(.chip) { margin-top: 0; }
+  .route { margin-top: 16px; padding: 20px 20px 16px; border-radius: 24px; background: #1d1d1d; color: #fff; --p: 0; }
+  .r-k { margin: 0; font-size: 13px; color: #bdb6a8; }
+  .r-h { margin: 4px 0 2px; font-size: clamp(22px, 5.6vw, 28px); font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+  .r-s { margin: 0; font-size: 14px; color: #d6d0c4; min-height: 1.4em; }
+  .road { position: relative; height: 44px; margin: 22px 14px 6px; }
+  .rail { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 4px; background: repeating-linear-gradient(90deg, #4a4740 0 8px, transparent 8px 14px); }
+  .rail i { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); border-radius: 4px; background: var(--color-accent); }
+  .stop { position: absolute; top: 50%; left: calc(var(--x) * 100%); transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; background: #2e2c28; color: #9b958a; display: grid; place-items: center; }
+  .truck { position: absolute; top: 50%; left: calc(var(--p) * 100%); transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #1d1d1d; display: grid; place-items: center; box-shadow: 0 0 0 5px rgb(197 160 89 / .35); z-index: 1; }
+  .route.done .truck { background: var(--color-accent); color: #1d1d1d; }
+  .route.go .rail i { transition: width 1.1s cubic-bezier(.3, .7, .2, 1); }
+  .route.go .truck { transition: left 1.1s cubic-bezier(.3, .7, .2, 1); }
+  .r-lbl { position: relative; height: 18px; margin: 2px 14px 0; font-size: 12px; color: #bdb6a8; }
+  .r-lbl span { position: absolute; left: calc(var(--x) * 100%); transform: translateX(-50%); white-space: nowrap; }
+  .box { margin-top: 14px; padding: 18px 18px 4px; border: 1px solid var(--line); border-radius: var(--radius-lg, 20px); background: #fff; }
+  .box h2 { margin: 0 0 8px; font-size: 16px; }
+
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl :global(li) { position: relative; padding: 0 0 20px 34px; }
+  .tl :global(li::before) { content: ''; position: absolute; left: 10px; top: 24px; bottom: 0; width: 2px; background: var(--line); }
+  .tl :global(li:last-child::before) { display: none; }
+  .tl :global(li.done::before) { background: var(--color-ink); }
+  .tl :global(li em) { position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #d9d3c6; background: #fff; display: grid; place-items: center; color: #fff; }
+  .tl :global(li.done em) { background: var(--color-ink); border-color: var(--color-ink); }
+  .tl :global(li.now em) { border-color: var(--color-accent); box-shadow: 0 0 0 5px #f3e9d4; }
+  .tl :global(li.now em::after) { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent); }
+  .tl :global(strong) { display: block; font-size: 16px; line-height: 1.4; }
+  .tl :global(li.later strong) { color: #9b958a; font-weight: 400; }
+  .tl :global(small) { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+  .tl :global(.trk) { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--color-cream); }
+  .tl :global(.trk code) { font-family: inherit; font-weight: 800; letter-spacing: .04em; }
+
+  .od-items { list-style: none; margin: 0; padding: 0; }
+  .od-items :global(li) { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
+  .od-items :global(img) { width: 48px; height: 48px; object-fit: contain; border-radius: 10px; background: var(--color-cream); flex: none; }
+  .od-items :global(.n) { flex: 1; min-width: 0; display: grid; font-size: 15px; }
+  .od-items :global(.n small) { color: var(--muted); font-size: 13px; }
+  .od-items :global(.p) { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .od-sum { margin: 6px 0 0; padding: 10px 0 8px; border-top: 1px dashed var(--line); }
+  .od-sum div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 14px; }
+  .od-sum dt { color: var(--muted); }
+  .od-sum dd { margin: 0; text-align: right; }
+  .od-sum .tot dt, .od-sum .tot dd { color: var(--color-ink); font-weight: 800; font-size: 17px; }
+
+  .btn.big { width: 100%; min-height: 54px; gap: 10px; margin-top: 18px; font-size: 17px; }
+  .od-acts { display: grid; gap: 6px; margin-top: 10px; justify-items: center; }
+  .od-acts .btn.ghost { width: 100%; gap: 8px; min-height: 50px; border-width: 1.5px; }
+  .link { min-height: 44px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .link.del { color: #b3261e; font-size: 14px; }
+
+  .priv { display: flex; gap: 8px; align-items: flex-start; max-width: 620px; margin: 24px 0 0; font-size: 13px; color: var(--muted); }
+  .priv :global(svg) { flex: none; margin-top: 2px; }
+
+  .cp-toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 999px; background: var(--color-ink); color: #fff; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap; }
+  .cp-toast:global(.on) { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (min-width: 900px) {
+    .op-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 36px; align-items: start; }
+    .look { margin-top: 56px; position: sticky; top: 124px; }
+    .op-main { max-width: 640px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .route.go .rail i, .route.go .truck, .cp-toast, .ol :global(.oc) { transition: none; } }
+</style>

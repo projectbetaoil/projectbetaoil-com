@@ -167,6 +167,7 @@ const provOptions = en
     <section class="co-done" data-co-done hidden tabindex="-1" aria-labelledby="done-h">
       <div class="ok-ic" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></div>
       <h1 id="done-h">{t('อีกขั้นเดียว ส่งคำสั่งซื้อทาง LINE', 'One more step: send your order on LINE')}</h1>
+      <p class="oid">{t('เลขคำสั่งซื้อ', 'Order number')} <b data-r-id></b></p>
       <p class="lead">{t('กดปุ่มด้านล่าง LINE จะเปิดพร้อมข้อความสรุปคำสั่งซื้อ แล้วกดส่ง ร้านจะยืนยันยอดและแจ้งวิธีชำระเงินให้ทางแชต', 'Tap the button below. LINE opens with your order summary. Press send, and the store will confirm the total and tell you how to pay in the chat.')}</p>
       <div class="review">
         <ul class="mini" data-review-items></ul>
@@ -187,8 +188,9 @@ const provOptions = en
         <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 .9l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8-6C21.3 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>
         {t('ส่งคำสั่งซื้อทาง LINE', 'Send order on LINE')}
       </a>
+      <a class="btn mine" href="/orders/" data-r-orders hidden><Icon name="package" size={20} />{t('ดูคำสั่งซื้อของฉัน', 'View my orders')}</a>
       <button type="button" class="back" data-co-edit>{t('แก้ไขข้อมูล', 'Edit details')}</button>
-      <p class="note">{t('ยังไม่มีการตัดเงินหรือบันทึกข้อมูลใดๆ จนกว่าคุณจะกดส่งข้อความใน LINE', 'Nothing is charged or saved until you send the message on LINE.')}</p>
+      <p class="note">{t('ยังไม่มีการตัดเงินจนกว่าร้านจะยืนยันทาง LINE เลขคำสั่งซื้อจะเก็บไว้ในเครื่องนี้ให้ติดตามได้ที่หน้า "คำสั่งซื้อของฉัน"', 'Nothing is charged until the store confirms on LINE. Your order number is kept on this device so you can follow it on "My orders".')}</p>
     </section>
   </div>
 
@@ -223,6 +225,8 @@ const provOptions = en
   import { tx, isEn } from '@/i18n/client';
   import { track, itemOf } from '@/lib/track';
   import { provinceNameEn } from '@/i18n/provinces-en';
+  import { newId, save as saveOrder } from '@/lib/orders';
+  import { lp } from '@/i18n/client';
   const EN = isEn();
 
   const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -380,8 +384,12 @@ const provOptions = en
     showReview();
   });
 
+  let orderId = '';
   const showReview = () => {
     const d = data(); const t = totals(); const r = rows();
+    orderId ||= newId();
+    q('[data-r-id]').textContent = orderId;
+    q('[data-r-orders]').hidden = true;
     miniHtml(q('[data-review-items]'));
     q('[data-r-sub]').textContent = t.subT; q('[data-r-ship]').textContent = t.shipT; q('[data-r-total]').textContent = t.totT; discRows('r', t);
     q('[data-r-pend]').hidden = t.pr.status !== 'pending';
@@ -395,6 +403,7 @@ const provOptions = en
     // ข้อความที่ส่งเข้า LINE ร้าน: หน้าอังกฤษส่งเป็นภาษาอังกฤษ (บรรทัดแรกบอกร้านว่าลูกค้าสั่งจากหน้าภาษาอังกฤษ)
     const msg = EN ? [
       'Hello, I would like to order from the website (English page).',
+      `Order number: ${orderId}`,
       ...r.map((x) => `• ${x.product.name} ${x.variant.labelEn} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
       `Subtotal ${t.subT} · Shipping ${t.shipT}`,
       ...(t.pr.status === 'applied' ? [`Discount code ${t.pr.code}: ${t.discT}`] : t.pr.status === 'pending' ? [`Discount code: ${t.pr.code} (please check and apply it)`] : []),
@@ -407,6 +416,7 @@ const provOptions = en
       ...(d.note ? [`Note: ${d.note}`] : []),
     ].join('\n') : [
       'สวัสดีครับ/ค่ะ ขอสั่งซื้อสินค้าจากเว็บไซต์',
+      `เลขคำสั่งซื้อ: ${orderId}`,
       ...r.map((x) => `• ${x.product.name} ${x.variant.label} × ${x.qty}${x.lineTotal != null ? ` = ${baht(x.lineTotal)}` : ''}`),
       `ยอดสินค้า ${t.subT} · ค่าส่ง ${t.shipT}`,
       ...(t.pr.status === 'applied' ? [`โค้ดส่วนลด ${t.pr.code}: ${t.discT}`] : t.pr.status === 'pending' ? [`โค้ดส่วนลด: ${t.pr.code} (รบกวนร้านตรวจสอบและหักส่วนลดให้ด้วยครับ/ค่ะ)`] : []),
@@ -438,6 +448,18 @@ const provOptions = en
   // ไม่ส่งชื่อ เบอร์ ที่อยู่ หรือข้อความออเดอร์เข้า GA
   const gaItems = () => rows().map((x) => itemOf(x.sku, x.variant.price ?? null, x.qty));
   if (rows().length) track('begin_checkout', { currency: 'THB', value: totals().sub ?? undefined, items: gaItems() });
+  // เก็บคำสั่งซื้อไว้ในเครื่อง (ไม่เก็บชื่อ เบอร์ ที่อยู่) ให้ติดตามได้ที่ /orders/
+  q('[data-line-go]').addEventListener('click', () => {
+    if (!orderId) return;
+    const t = totals();
+    saveOrder({
+      id: orderId, at: Date.now(), status: 'placed', pay: data().pay, province: data().province,
+      total: t.total, totalText: t.totT,
+      items: rows().map((x) => ({ sku: x.sku, name: `${x.product.name} ${vLabel(x.variant)}`, qty: x.qty, image: x.variant.image, lineTotal: x.lineTotal })),
+    });
+    const a = q<HTMLAnchorElement>('[data-r-orders]'); a.href = lp(`/orders/?id=${orderId}`); a.hidden = false;
+    orderId = ''; // สั่งรอบใหม่ได้เลขใหม่
+  });
   q('[data-line-go]').addEventListener('click', () => track('line_order_handoff', { currency: 'THB', value: totals().total ?? undefined, cart_items: rows().reduce((s, x) => s + x.qty, 0), items: gaItems() }));
 </script>
 
@@ -582,6 +604,9 @@ const provOptions = en
   .who p { margin: 0 0 2px; }
   .btn.big { width: 100%; min-height: 56px; gap: 10px; font-size: 18px; }
   .back { margin-top: 8px; min-height: 44px; border: 0; background: none; color: var(--color-navy); font: inherit; font-weight: 600; cursor: pointer; }
+  .oid { display: inline-flex; gap: 8px; align-items: baseline; margin: 4px 0 10px; padding: 6px 14px; border-radius: 999px; background: var(--color-cream, #f8f5ed); font-size: 14px; color: var(--muted); }
+  .oid b { color: var(--color-ink, #1d1d1d); font-size: 17px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  .btn.mine { width: 100%; min-height: 52px; gap: 8px; margin-top: 10px; background: #fff; color: #1d1d1d; border: 1.5px solid #1d1d1d; }
   .note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 
   @media (min-width: 560px) { .f2 { grid-template-columns: 1fr 1fr; } }

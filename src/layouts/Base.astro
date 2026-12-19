@@ -13,7 +13,7 @@ import headFont from '@fontsource/line-seed-sans-th/files/line-seed-sans-th-thai
 import { SITE_URL } from '@/data/site';
 import { siteFor } from '@/i18n/data';
 import { useLang, htmlLang, ogLocale, bcp47, localize, stripLang, hasTwin } from '@/i18n';
-import { vhScript, qualityScript, speculationRules } from '@/lib/inline-scripts.mjs';
+import { vhScript, qualityScript, speculationRules, ordersBtnScript } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title: string;          // ≤ ~60 ตัวอักษร ไม่ซ้ำกันทุกหน้า
@@ -38,7 +38,7 @@ const chatCfg = JSON.stringify({ bot, src: chat.scriptUrl, attrs: chat.attrs, lo
 const pending = (v: string) => /รอข้อมูล|pending/i.test(v);
 const phone = pending(brand.company.phone) ? null : brand.company.phone;
 const email = pending(brand.company.email) ? null : brand.company.email;
-const policyLinks = footerGroups.flatMap((g) => g.links).filter((l) => /shipping|returns|privacy|contact/.test(l.href));
+const policyLinks = footerGroups.flatMap((g) => g.links).filter((l) => /orders|shipping|returns|privacy|contact/.test(l.href));
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const path = Astro.url.pathname;
 const fullTitle = stripLang(path) === '/' ? title : `${title} | ${brand.name}`;
@@ -104,12 +104,14 @@ const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `$
       <a href="/" class="home"><img src={store.logo} alt={t(`${store.name} ตัวแทนจำหน่าย BetaOil`, `${store.name}, BetaOil dealer`)} width="132" height="34" /></a>
       <a class="hbtn dealer" href={lang === "en" ? "/en/#dealer-check" : "/#dealer-check"}>✓ <span>{t(<>ตรวจ<span class="long">สอบ</span>ตัวแทน</>, <>Verify<span class="long"> dealer</span></>)}</span></a>
       <a class="hbtn lang" href={switchHref} data-lang-switch hreflang={other} lang={other} aria-label={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย')}><Icon name="languages" size={16} />{t('EN', 'ไทย')}</a>
+      <a class="hbtn ord" href="/orders/" data-orders-link hidden aria-label={t('คำสั่งซื้อของฉัน', 'My orders')} title={t('คำสั่งซื้อของฉัน', 'My orders')}><Icon name="package" size={18} /></a>
       <a class="hbtn cart" href="/cart/" data-cart-open><Icon name="shopping-bag" size={18} /><span class="lbl">{t('ตะกร้า', 'Cart')}</span><span class="hbadge" data-cart-count hidden></span></a>
     </div>
     <nav aria-label={t('เมนูหลัก', 'Main menu')} class="wrap">
       {nav.map((n) => <a href={n.href} aria-current={stripLang(path).startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
     </nav>
   </header>
+  <script is:inline set:html={ordersBtnScript} />
   <main>
     <slot />
   </main>
