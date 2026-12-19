@@ -42,13 +42,20 @@ const greet = bot ? chat.greet : chat.greetLine;
   const card = fab?.querySelector<HTMLElement>('[data-chat-card]');
   if (fab && card) {
     const root = document.documentElement;
-    // ปุ่มกาง/หด: กางตอนอยู่บนสุดหรือเลื่อนขึ้น หดตอนเลื่อนลง
+    // ปุ่มกาง/หด
+    // มือถือ: โชว์ป้ายข้อความแค่ 4 วินาทีแรก แล้วหดเหลือวงกลมตลอด (จอเล็ก ปุ่มยาวบังเนื้อหา/แผนที่)
+    // จอใหญ่: กางตอนอยู่บนสุดหรือเลื่อนขึ้น หดตอนเลื่อนลง
+    // หน้าแผนที่รีวิว (/reviews/) หดตั้งแต่แรก
+    const small = matchMedia('(max-width: 899px)');
+    if (document.body.classList.contains('rg-page')) fab.classList.add('mini');
+    else if (small.matches) setTimeout(() => fab.classList.add('mini'), 4000);
     let lastY = scrollY, ticking = false;
     const onScroll = () => {
       if (ticking) return; ticking = true;
       requestAnimationFrame(() => {
         const y = scrollY, dy = y - lastY;
-        if (y < 120 || dy < -24) fab.classList.remove('mini');
+        if (small.matches || document.body.classList.contains('rg-page')) { if (dy > 24) fab.classList.add('mini'); }
+        else if (y < 120 || dy < -24) fab.classList.remove('mini');
         else if (dy > 24) fab.classList.add('mini');
         if (Math.abs(dy) > 24) lastY = y;
         ticking = false;
@@ -73,7 +80,6 @@ const greet = bot ? chat.greet : chat.greetLine;
       try { sessionStorage.setItem(SEEN, '1'); } catch { /* ไม่เป็นไร */ }
       card.hidden = false;
       requestAnimationFrame(() => card.classList.add('on'));
-      fab.classList.remove('mini');
       fab.classList.add('ping');
       track('chat_greet_shown', { location: document.body.classList.contains('bar-on') ? 'buybar' : 'chat_button' });
       // หุบเร็ว ไม่บังเนื้อหานาน: 6 วินาที หรือทันทีที่ลูกค้าเลื่อนอ่านต่อ (เกิน 120px) แล้วเหลือจุดแดงบนปุ่ม
@@ -163,6 +169,12 @@ const greet = bot ? chat.greet : chat.greetLine;
     :global(body.order-on) .chat-fab { opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
   }
 
+  /* มือถือ: วงกลมเล็กลงเล็กน้อย ชิดมุมมากขึ้น */
+  @media (max-width: 899px) {
+    .chat-fab { right: 12px; }
+    .chat-fab.mini .chat-btn { height: 50px; max-width: 50px; padding: 0 3px; }
+    .chat-fab.mini .ava { width: 44px; height: 44px; }
+  }
   @media (min-width: 900px) { .chat-fab { right: 24px; bottom: 24px; } }
   @media (prefers-reduced-motion: reduce) { .chat-fab, .chat-card, .chat-btn, .lbl { transition: none !important; } .chat-btn:active { transform: none; } .chat-fab.ping .ava::after { animation: none; } }
 </style>
