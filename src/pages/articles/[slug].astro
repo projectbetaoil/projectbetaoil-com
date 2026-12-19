@@ -89,38 +89,59 @@ if (d.faq.length) {
     <meta property="og:image:alt" content={d.title} />
     <JsonLd data={ld} />
   </Fragment>
+  <div class="progress" aria-hidden="true"></div>
   <article class="wrap read">
-    <Breadcrumbs items={[{ name: 'บทความ', href: '/articles/' }, { name: d.title, href: `/articles/${a.id}/` }]} />
+    <div class="topbar">
+      <a class="back" href="/articles/" data-back>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        กลับไปหน้าบทความ
+      </a>
+      <div class="crumbwrap"><Breadcrumbs items={[{ name: 'บทความ', href: '/articles/' }, { name: d.title, href: `/articles/${a.id}/` }]} /></div>
+    </div>
     {d.draft && <p class="todo draft">ฉบับร่าง รอผู้เชี่ยวชาญตรวจทานก่อนเผยแพร่ (ตอนนี้ Google ยังไม่เก็บหน้านี้)</p>}
 
     <header class="head">
-      <p class="topic"><a href={`/articles/#${topicId(d.topic)}`}>{d.topic}</a></p>
+      <a class="topic" href={`/articles/#${topicId(d.topic)}`}>{d.topic}</a>
       <h1>{d.title}</h1>
-      <p class="byline">
-        <span>เขียนโดย <a href={`/authors/${d.author}/`}>{author.name}</a></span>
-        <span>ตรวจทานโดย <a href={`/authors/${d.reviewer}/`}>{reviewer.name}</a></span>
-        <span>{d.updated ? 'อัปเดต' : 'เผยแพร่'} <time datetime={updated.toISOString()}>{fmtDate(updated)}</time></span>
-        <span>อ่าน {minutes} นาที</span>
+      <p class="lede">{d.description}</p>
+      <div class="byline">
+        <span class="avatar" aria-hidden="true">B</span>
+        <div class="who">
+          <p class="by">เขียนโดย <a href={`/authors/${d.author}/`}>{author.name}</a></p>
+          <p class="meta">
+            <span>{d.updated ? 'อัปเดต' : 'เผยแพร่'} <time datetime={updated.toISOString()}>{fmtDate(updated)}</time></span>
+            <span>อ่าน {minutes} นาที</span>
+          </p>
+        </div>
+      </div>
+      <p class="reviewed">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2l7 3v6c0 5-3.4 9.4-7 11-3.6-1.6-7-6-7-11V5l7-3z" fill="currentColor" opacity=".16"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>ตรวจทานโดย <a href={`/authors/${d.reviewer}/`}>{reviewer.name}</a> · มีแหล่งอ้างอิง {d.sources.length} แหล่ง</span>
       </p>
     </header>
 
+    <figure class="cover"><img src={coverImage(a)} alt={d.coverAlt} width="1200" height="675" decoding="async" fetchpriority="high" /></figure>
+
     <section class="answer" aria-labelledby="answer-h">
-      <h2 id="answer-h" class="ah">คำตอบสั้นๆ</h2>
+      <h2 id="answer-h" class="ah"><span class="dot" aria-hidden="true">✓</span>คำตอบสั้นๆ</h2>
       <p class="atext">{d.answer}</p>
-      <ul class="keys">{d.keyPoints.map((k) => <li>{k}</li>)}</ul>
+      {d.keyPoints.length > 0 && (
+        <>
+          <p class="kh">ประเด็นสำคัญ</p>
+          <ul class="keys">{d.keyPoints.map((k) => <li>{k}</li>)}</ul>
+        </>
+      )}
     </section>
 
-    <figure class="cover"><img src={coverImage(a)} alt={d.coverAlt} width="1200" height="675" decoding="async" /></figure>
-
     {toc.length > 2 && (
-      <nav class="toc" aria-labelledby="toc-h">
-        <p id="toc-h" class="toc-h">ในบทความนี้</p>
+      <details class="toc" open>
+        <summary><span>ในบทความนี้</span><small>{toc.length} หัวข้อ</small></summary>
         <ol>
           {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
           {d.faq.length > 0 && <li><a href="#faq">คำถามที่พบบ่อย</a></li>}
           <li><a href="#sources">แหล่งอ้างอิง</a></li>
         </ol>
-      </nav>
+      </details>
     )}
 
     <div class="body">
@@ -130,11 +151,11 @@ if (d.faq.length) {
     {d.faq.length > 0 && (
       <section class="faq" id="faq" aria-labelledby="faq-h">
         <h2 id="faq-h">คำถามที่พบบ่อย</h2>
-        {d.faq.map((f) => (
-          <div class="qa">
-            <h3>{f.q}</h3>
+        {d.faq.map((f, i) => (
+          <details class="qa" open={i === 0}>
+            <summary><h3>{f.q}</h3></summary>
             <p>{f.a}</p>
-          </div>
+          </details>
         ))}
       </section>
     )}
@@ -158,73 +179,134 @@ if (d.faq.length) {
     )}
 
     <ConsultBox />
+
+    <nav class="endnav" aria-label="นำทางท้ายบทความ">
+      <a class="back" href="/articles/" data-back>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        กลับไปหน้าบทความ
+      </a>
+      <a class="top" href="#top">กลับขึ้นด้านบน ↑</a>
+    </nav>
   </article>
 
   {related.length > 0 && (
-    <section class="wrap more" aria-labelledby="more-h">
-      <h2 id="more-h">อ่านต่อ</h2>
-      <div class="cards">{related.map((r) => <ArticleCard a={r} />)}</div>
-      <p class="all"><a href="/articles/">ดูบทความทั้งหมด</a></p>
+    <section class="more" aria-labelledby="more-h">
+      <div class="wrap">
+        <h2 id="more-h">อ่านต่อ</h2>
+        <div class="cards">{related.map((r) => <ArticleCard a={r} />)}</div>
+        <p class="all"><a href="/articles/">ดูบทความทั้งหมด →</a></p>
+      </div>
     </section>
   )}
 </Base>
+<script>
+  // ปุ่ม "กลับ": ถ้ามาจากหน้าในเว็บเรา ใช้ปุ่มย้อนกลับของเบราว์เซอร์ (กลับไปตำแหน่งเดิมที่เลื่อนไว้)
+  // ถ้าเปิดตรงจาก Google/LINE ให้ไปหน้ารวมบทความตามลิงก์ปกติ
+  for (const el of document.querySelectorAll<HTMLAnchorElement>('a[data-back]')) {
+    el.addEventListener('click', (e) => {
+      let same = false;
+      try { same = !!document.referrer && new URL(document.referrer).origin === location.origin && new URL(document.referrer).pathname !== location.pathname; } catch {}
+      if (same && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  }
+</script>
 <style>
-  .read { max-width: calc(42rem + 2 * var(--space-page)); padding-bottom: 8px; }
-  .draft { display: inline-block; white-space: normal; margin: 4px 0 0; }
-  .head { margin-top: 8px; }
-  .topic { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
-  .topic a { color: var(--oil); text-decoration: none; }
-  .head h1 { font-size: clamp(28px, 6.4vw, 44px); line-height: 1.3; margin: 0 0 14px; text-wrap: balance; }
-  .byline { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 10px 0; border-block: 1px solid var(--line); font-size: 14px; color: var(--muted); }
-  .byline a, .people a { color: var(--ink); font-weight: 600; text-decoration: none; }
-  .byline a:hover, .people a:hover { text-decoration: underline; }
+  /* แถบความคืบหน้าการอ่านด้านบนจอ: ใช้ CSS ล้วน (scroll-driven animation) เบราว์เซอร์ที่ไม่รองรับจะไม่แสดง */
+  .progress { display: none; }
+  @supports (animation-timeline: scroll()) {
+    .progress { display: block; position: fixed; inset: 0 0 auto 0; z-index: 30; height: 3px; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); animation: grow linear both; animation-timeline: scroll(root); }
+    @keyframes grow { to { transform: scaleX(1); } }
+  }
+  @media (prefers-reduced-motion: reduce) { .progress { display: none; } }
 
-  .answer { margin: 22px 0; padding: 18px 20px; border-radius: 16px; background: var(--card); border-left: 5px solid var(--gold); }
-  .ah { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--oil); letter-spacing: .02em; }
-  .atext { margin: 0; font-size: 19px; line-height: 1.7; font-weight: 600; }
-  .keys { margin: 12px 0 0; padding: 12px 0 0 1.2em; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.65; }
-  .keys li { margin: 4px 0; }
-  .keys li::marker { color: var(--gold); }
+  .read { max-width: calc(44rem + 2 * var(--space-page)); padding-bottom: 8px; }
+  .topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .topbar .crumbwrap { flex: 1; min-width: 0; }
+  .topbar :global(.crumbs) { margin: 0; }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 0 16px 0 10px; border-radius: var(--radius-pill); background: var(--card); color: var(--ink); font-weight: 600; font-size: 15.5px; text-decoration: none; transition: background .15s; }
+  .back:hover { background: #f1ebdd; }
+  .back:focus-visible, .top:focus-visible { outline: 2px solid var(--oil); outline-offset: 2px; }
+  /* มือถือ: ใช้ปุ่มกลับแทน breadcrumb (breadcrumb ยังอยู่ในโค้ดสำหรับ Google) */
+  @media (max-width: 640px) { .topbar .crumbwrap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  .draft { display: inline-block; white-space: normal; margin: 12px 0 0; }
 
-  .cover { margin: 0 0 20px; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--card); }
-  .cover img { display: block; width: 100%; height: 100%; }
-  .toc { margin: 0 0 8px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; }
-  .toc-h { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--muted); }
-  .toc ol { margin: 0; padding-left: 1.4em; font-size: 15.5px; }
-  .toc li { margin: 2px 0; }
-  .toc a { display: inline-block; padding: 6px 0; color: var(--color-link); text-decoration: none; }
-  .toc a:hover { text-decoration: underline; }
+  .head { margin-top: 18px; }
+  .topic { display: inline-block; margin: 0 0 12px; padding: 5px 12px; border-radius: var(--radius-pill); background: #f3ead6; color: var(--oil); font-size: 14px; font-weight: 700; text-decoration: none; }
+  .head h1 { font-size: clamp(28px, 6.6vw, 46px); line-height: 1.28; margin: 0 0 12px; text-wrap: balance; letter-spacing: -.005em; }
+  .lede { margin: 0 0 18px; font-size: 18px; line-height: 1.7; color: var(--muted); text-wrap: pretty; }
+  .byline { display: flex; align-items: center; gap: 12px; }
+  .avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--gold); font-weight: 800; font-size: 18px; }
+  .who p { margin: 0; }
+  .by { font-size: 15.5px; color: var(--muted); }
+  .by a, .people a, .reviewed a { color: var(--ink); font-weight: 700; text-decoration: none; }
+  .by a:hover, .people a:hover, .reviewed a:hover { text-decoration: underline; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 14px; color: var(--muted); }
+  .meta span + span::before { content: '·'; margin-right: 14px; }
+  .reviewed { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: #eef6ef; color: #2c6b3a; font-size: 14.5px; line-height: 1.55; }
+  .reviewed svg { flex: none; margin-top: 2px; }
+  .reviewed span { color: #33513a; }
 
-  /* เนื้อหา: ตัวหนังสือใหญ่ บรรทัดห่าง อ่านง่ายบนมือถือ ลิงก์ในเนื้อหาเป็นสีน้ำเงินมีเส้นใต้บางๆ */
-  .body { font-size: 18px; line-height: 1.85; }
-  .body :global(h2) { font-size: clamp(22px, 4.6vw, 28px); line-height: 1.35; margin: 1.8em 0 .5em; scroll-margin-top: 80px; }
-  .body :global(h3) { font-size: 20px; line-height: 1.4; margin: 1.4em 0 .4em; }
+  .cover { margin: 22px calc(-1 * var(--space-page)) 0; aspect-ratio: 16 / 9; background: var(--card); overflow: hidden; }
+  .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  @media (min-width: 700px) { .cover { margin-inline: 0; border-radius: 20px; } }
+
+  .answer { position: relative; margin: 22px 0; padding: 20px 20px 18px; border-radius: 20px; background: linear-gradient(180deg, #fbf6ea, #f8f5ed); border: 1px solid #efe4c9; }
+  .ah { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--oil); }
+  .dot { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: #fff; font-size: 13px; }
+  .atext { margin: 0; font-size: 19px; line-height: 1.75; font-weight: 600; }
+  .kh { margin: 16px 0 6px; padding-top: 14px; border-top: 1px dashed #e4d6b4; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .keys { list-style: none; margin: 0; padding: 0; font-size: 16.5px; line-height: 1.65; }
+  .keys li { position: relative; margin: 8px 0; padding-left: 28px; }
+  .keys li::before { content: ''; position: absolute; left: 4px; top: .55em; width: 12px; height: 7px; border-left: 2.5px solid var(--oil); border-bottom: 2.5px solid var(--oil); transform: rotate(-45deg); }
+
+  .toc { margin: 0 0 8px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+  .toc summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 18px; cursor: pointer; list-style: none; font-weight: 700; font-size: 16px; }
+  .toc summary::-webkit-details-marker { display: none; }
+  .toc summary small { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 14px; }
+  .toc summary::after { content: ''; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-3px); transition: transform .2s; }
+  .toc[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+  .toc ol { margin: 0; padding: 0 18px 12px 2.6em; font-size: 16px; border-top: 1px solid var(--line); counter-reset: none; }
+  .toc li { margin: 0; }
+  .toc li::marker { color: var(--oil); font-weight: 700; }
+  .toc a { display: block; padding: 9px 0; color: var(--ink); text-decoration: none; line-height: 1.5; }
+  .toc a:hover { color: var(--oil); }
+
+  /* เนื้อหา: ตัวหนังสือใหญ่ บรรทัดห่าง อ่านง่ายบนมือถือ */
+  .body { font-size: 18px; line-height: 1.9; }
+  .body :global(h2) { position: relative; font-size: clamp(23px, 4.8vw, 29px); line-height: 1.35; margin: 1.9em 0 .55em; padding-top: .7em; scroll-margin-top: 90px; }
+  .body :global(h2)::before { content: ''; position: absolute; top: 0; left: 0; width: 40px; height: 4px; border-radius: 4px; background: var(--gold); }
+  .body :global(h3) { font-size: 20px; line-height: 1.45; margin: 1.4em 0 .4em; scroll-margin-top: 90px; }
   .body :global(p) { margin: 0 0 1em; }
-  .body :global(ul), .body :global(ol) { padding-left: 1.3em; margin: 0 0 1em; }
-  .body :global(li) { margin: .35em 0; }
+  .body :global(ul), .body :global(ol) { padding-left: 1.3em; margin: 0 0 1.1em; }
+  .body :global(li) { margin: .4em 0; }
   .body :global(li::marker) { color: var(--oil); }
-  .body :global(strong) { font-weight: 600; }
-  .body :global(a), .faq a, .note a { color: var(--color-link); text-decoration-thickness: 1px; text-decoration-color: rgb(41 85 161 / .35); }
+  .body :global(strong) { font-weight: 700; background: linear-gradient(transparent 62%, #f6e7c2 62%); }
+  .body :global(blockquote) { margin: 1.2em 0; padding: 14px 18px; border-left: 4px solid var(--gold); border-radius: 0 12px 12px 0; background: var(--card); }
+  .body :global(blockquote p:last-child) { margin: 0; }
+  .body :global(a), .faq a, .note a { color: #2955a1; text-decoration-thickness: 1px; text-decoration-color: rgb(41 85 161 / .35); text-underline-offset: 3px; }
   .body :global(a:hover) { text-decoration-color: currentColor; }
-  .body :global(table) { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 16px; line-height: 1.5; }
-  .body :global(th) { background: var(--card); font-weight: 600; }
-  .body :global(td), .body :global(th) { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
+  .body :global(table) { width: 100%; border-collapse: separate; border-spacing: 0; margin: 10px 0 14px; font-size: 16px; line-height: 1.55; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .body :global(th) { background: var(--card); font-weight: 700; }
+  .body :global(td), .body :global(th) { border-bottom: 1px solid var(--line); padding: 11px 12px; text-align: left; vertical-align: top; }
+  .body :global(tr:last-child td) { border-bottom: 0; }
   .body :global(td:first-child) { font-weight: 600; }
-  /* หัวข้อบทความอยู่ใน H1 แล้ว บนมือถือซ่อนชื่อซ้ำใน breadcrumb (ยังอยู่ใน schema) */
-  @media (max-width: 640px) { .read :global(.crumbs li:last-child) { display: none; } }
   .body :global(table + p) { font-size: 14px; color: var(--muted); line-height: 1.7; }
 
-  .faq { margin-top: 8px; }
-  .faq h2 { font-size: clamp(22px, 4.6vw, 28px); margin: 1.8em 0 .6em; }
-  .qa { padding: 14px 0; border-top: 1px solid var(--line); }
-  .qa h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.5; }
-  .qa p { margin: 0; font-size: 17px; line-height: 1.8; }
+  .faq h2 { font-size: clamp(23px, 4.8vw, 29px); margin: 1.9em 0 .7em; }
+  .qa { border: 1px solid var(--line); border-radius: 16px; margin: 0 0 10px; background: #fff; }
+  .qa[open] { background: var(--card); border-color: #efe4c9; }
+  .qa summary { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; min-height: 56px; }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::after { content: '+'; flex: none; margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 1px solid var(--line); font-size: 18px; line-height: 1; color: var(--oil); }
+  .qa[open] summary::after { content: '−'; }
+  .qa h3 { margin: 0; font-size: 17.5px; line-height: 1.5; }
+  .qa p { margin: 0; padding: 0 18px 16px; font-size: 17px; line-height: 1.8; }
 
-  .note { margin: 28px 0 0; padding: 12px 16px; border-radius: 12px; background: #f6f3ee; font-size: 14px; line-height: 1.7; color: var(--muted); }
+  .note { margin: 28px 0 0; padding: 14px 16px; border-radius: 14px; background: #f6f3ee; font-size: 14.5px; line-height: 1.7; color: var(--muted); }
   .sources h2 { font-size: 20px; margin: 28px 0 8px; }
   .sources ol { margin: 0; padding-left: 1.4em; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
   .sources li { margin: 8px 0; overflow-wrap: anywhere; }
-  .sources a { color: var(--color-link); text-decoration: none; }
+  .sources a { color: #2955a1; text-decoration: none; }
   .sources a:hover { text-decoration: underline; }
   .sources span::before { content: '· '; }
 
@@ -234,11 +316,15 @@ if (d.faq.length) {
   .people .small { font-size: 13px; color: var(--muted); }
   .people .small a { color: var(--muted); font-weight: 400; text-decoration: underline; }
   .ingr { margin: 20px 0 0; font-size: 15px; color: var(--muted); }
-  .ingr a { color: var(--color-link); }
+  .ingr a { color: #2955a1; }
 
-  .more { padding-top: 24px; padding-bottom: 40px; border-top: 1px solid var(--line); margin-top: 24px; }
-  .more h2 { margin: 0 0 14px; font-size: clamp(22px, 4.6vw, 28px); }
+  .endnav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 24px 0 8px; }
+  .top { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 6px; color: var(--muted); font-size: 15px; text-decoration: none; }
+  .top:hover { color: var(--ink); }
+
+  .more { margin-top: 28px; padding: 32px 0 44px; background: var(--card); }
+  .more h2 { margin: 0 0 16px; font-size: clamp(23px, 4.8vw, 29px); }
   .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-  .all { margin: 18px 0 0; text-align: center; }
-  .all a { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 20px; border-radius: var(--radius-pill); border: 1px solid var(--line); color: var(--ink); font-weight: 600; text-decoration: none; }
+  .all { margin: 20px 0 0; text-align: center; }
+  .all a { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 22px; border-radius: var(--radius-pill); border: 1px solid #e4d6b4; background: #fff; color: var(--ink); font-weight: 600; text-decoration: none; }
 </style>
