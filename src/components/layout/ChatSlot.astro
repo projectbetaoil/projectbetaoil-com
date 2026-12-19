@@ -2,7 +2,7 @@
 // จุดเข้าแชตลอยมุมขวาล่าง (ตั้งค่าที่ src/data/site.ts → chat · ตัวเปิดแชตอยู่ที่ src/lib/chat.ts)
 // ไม่โหลดอะไรเลยตอนเปิดหน้า (ไม่กระทบคะแนนความเร็ว) วิดเจ็ตแชตโหลดตอนกดครั้งแรก
 // 1) ปุ่มแคปซูลสีดำ: รูปผู้ช่วย + จุดเขียว "ออนไลน์" + ป้าย · เลื่อนลงหดเหลือวงกลม เลื่อนขึ้น/ชี้เมาส์กางออก
-// 2) การ์ดทักทาย + ปุ่มคำถามสำเร็จรูป: เด้งครั้งเดียวต่อการเข้าเว็บ หุบเองแล้วเหลือจุดแดงบนปุ่ม
+// 2) การ์ดทักทาย + ปุ่มคำถามสำเร็จรูป: เด้งครั้งเดียวต่อการเข้าเว็บ หุบเองใน 6 วินาที (หรือเมื่อเลื่อนต่อ) แล้วเหลือจุดแดงบนปุ่ม
 // ตอนแถบซื้อล่างจอโผล่ ปุ่มลอยหลบไป (ปุ่มซ้ายของแถบซื้อเป็นจุดเข้าแชตแทน) จะได้มีจุดแชตจุดเดียวเสมอ
 import Icon from '@/components/ui/Icon.astro';
 import { siteFor } from '@/i18n/data';
@@ -76,7 +76,12 @@ const greet = bot ? chat.greet : chat.greetLine;
       fab.classList.remove('mini');
       fab.classList.add('ping');
       track('chat_greet_shown', { location: document.body.classList.contains('bar-on') ? 'buybar' : 'chat_button' });
-      hideT = window.setTimeout(() => { hide(); badge(true); }, 15000);
+      // หุบเร็ว ไม่บังเนื้อหานาน: 6 วินาที หรือทันทีที่ลูกค้าเลื่อนอ่านต่อ (เกิน 120px) แล้วเหลือจุดแดงบนปุ่ม
+      const fold = () => { removeEventListener('scroll', onMove); if (card.classList.contains('on')) { hide(); badge(true); } };
+      const y0 = scrollY;
+      const onMove = () => { if (Math.abs(scrollY - y0) > 120) fold(); };
+      addEventListener('scroll', onMove, { passive: true });
+      hideT = window.setTimeout(fold, 6000);
     };
     if (!skip) {
       let fired = false;
