@@ -19,7 +19,7 @@ import ReviewGlobe from '@/components/home/ReviewGlobe.astro';         // 9 ล�
 import HowToTake from '@/components/home/HowToTake.astro';           // 10 วันละ 1 แคปซูล ก่อนนอน + ปุ่มวิธีทาน (ตามดีไซน์ ต่อจากลูกโลกรีวิว)
 import BodyMap from '@/components/home/BodyMap.astro';                 //   (ซ่อน) ภาพร่างกาย
 import Shop from '@/components/home/Shop.astro';                       // 3 เลือกชุด ใส่ตะกร้า (ย้ายขึ้นมาจากลำดับ 10)
-import DealerTrust from '@/components/home/DealerTrust.astro';         // 3.5 ก่อนสั่งกับเรา: HOPEFUL x RELIFE · บัตรตัวแทน VIP0083 · สินค้ามี อย.
+import DealerTrust from '@/components/home/DealerTrust.astro';         // 3 ก่อนสั่งกับเรา + เช็กรหัสตัวแทนในเว็บ: HOPEFUL x RELIFE · บัตรตัวแทน VIP0083 · สินค้ามี อย.
 import MoreProducts from '@/components/home/MoreProducts.astro';       //   (ซ่อน) สินค้าอื่น
 import Articles from '@/components/home/Articles.astro';               // 11 บทความล่าสุด 3 เรื่อง
 import Faq from '@/components/home/Faq.astro';                         // 12 คำถามที่พบบ่อย
@@ -28,9 +28,11 @@ import '@/styles/home-flow.css';
 const { t, en } = useLang(Astro);
 ---
 <Base title={t('BetaOil เบต้าออยล์ ซอฟต์เจลน้ำมันพืช สั่งซื้อจากตัวแทนจำหน่าย', 'BetaOil plant oil softgels, order from an authorized dealer')} description={t('BetaOil (เบต้าออยล์) ซอฟต์เจลน้ำมันคาโนลา น้ำมันมะกอก น้ำมันรำข้าว และสารสกัดจากข้าว เช็กบัตรตัวแทน ดูเลข อย. และสั่งซื้อออนไลน์กับตัวแทนจำหน่าย', 'BetaOil softgels with canola oil, olive oil, rice bran oil and rice extract. Verify the dealer, check the Thai FDA number and order online from an authorized dealer.')} autoBuyBar bodyClass="page-home">
-  {/* ลำดับหน้า (ลูกค้าเลือก 18 ธ.ค. 2569 จากพรีวิว 3 แบบ): เช็กของแท้ → ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูลสินค้า → วิธีทาน → ตัวแทน + อย. → คำถาม → บทความ */}
+  {/* ลำดับหน้า (ลูกค้าเลือก 18 ธ.ค. 2569 จากพรีวิว 3 แบบ): ตัวแทน + อย. (ย้ายขึ้นบน 19 ธ.ค.) → เช็กของแท้ → ราคา → เสียงลูกค้า → เรื่องเล่า → ข้อมูลสินค้า → วิธีทาน → คำถาม → บทความ */}
   <Hero />
   <UnboxScene />
+  {/* ตัวแทน + เช็กรหัสตัวแทน อยู่ด้านบน (ขอ 19 ธ.ค. 2569) */}
+  <DealerTrust />
   {/* เช็กของแท้ 7 จุดอยู่ต้นหน้า (ขอ 18 ธ.ค. 2569) ปุ่มท้ายส่วนพาลงไปเลือกชุดที่อยู่ถัดไปพอดี */}
   <GenuineSteps />
   <Shop />
@@ -48,7 +50,6 @@ const { t, en } = useLang(Astro);
   <HowToTake />
   <BodyMap />
   <MoreProducts />
-  <DealerTrust />
   <Faq />
   <Articles />
 </Base>
