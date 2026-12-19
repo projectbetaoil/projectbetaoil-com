@@ -21,7 +21,10 @@ export const unboxAnimScript = "document.documentElement.dataset.q==='low'||matc
 
 // โหลดหน้าถัดไปล่วงหน้า (speculation rules)
 // ไม่โหลดล่วงหน้าให้ปุ่มสลับภาษา: หน้าที่ prerender ไว้จะเด้งกลับบนสุดตอนเปิด ทำให้จำตำแหน่งเดิมไม่ได้ (ดู src/lib/lang-scroll.ts)
-export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account)/*' } }, { not: { href_matches: '/en/(cart|checkout|account)/*' } }, { not: { selector_matches: '[data-lang-switch]' } }] }, eagerness: 'moderate' }] });
+export const speculationRules = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/(cart|checkout|account|orders)/*' } }, { not: { href_matches: '/en/(cart|checkout|account|orders)/*' } }, { not: { selector_matches: '[data-lang-switch]' } }] }, eagerness: 'moderate' }] });
+
+// ปุ่ม "คำสั่งซื้อของฉัน" บนหัวเว็บ: โชว์เฉพาะเครื่องที่เคยสั่งซื้อ (ดู src/lib/orders.ts) รันทันทีหลังหัวเว็บ ปุ่มไม่กระโดด
+export const ordersBtnScript = "try{var o=JSON.parse(localStorage.getItem('betaoil-orders-v1')||'[]');if(Array.isArray(o)&&o.length)document.querySelector('[data-orders-link]').hidden=false}catch(e){}";
 
 const sha = (s) => `sha256-${createHash('sha256').update(s).digest('base64')}`;
-export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules].map(sha);
+export const inlineScriptHashes = [vhScript, qualityScript, heroScrubScript, unboxAnimScript, speculationRules, ordersBtnScript].map(sha);

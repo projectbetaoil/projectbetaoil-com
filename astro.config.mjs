@@ -61,7 +61,7 @@ export default defineConfig({
   vite: { define: { __ASSET_V__: JSON.stringify(ASSET_V) } },
   integrations: [
     sitemap({
-      filter: (page) => !/\/(cart|checkout|account|lab)\//.test(page) && !drafts.some((d) => page.endsWith(d)),
+      filter: (page) => !/\/(cart|checkout|account|orders|lab)\//.test(page) && !drafts.some((d) => page.endsWith(d)),
       // 2 ภาษา: ใส่ลิงก์ hreflang คู่ไทย-อังกฤษใน sitemap ให้ Google (หน้าอังกฤษอยู่ใต้ /en/)
       i18n: { defaultLocale: 'th', locales: { th: 'th-TH', en: 'en-US' } },
     }),

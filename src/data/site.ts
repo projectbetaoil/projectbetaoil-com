@@ -144,6 +144,7 @@ export const nav = [
 // ท้ายเว็บ: ลิงก์แบ่งเป็นกลุ่มมีหัวข้อ (มือถือพับเป็นหัวข้อแตะเปิด คอมกางเป็นคอลัมน์)
 export const footerGroups = [
   { title: 'ช่วยเหลือ', links: [
+    { href: '/orders/', label: 'ติดตามคำสั่งซื้อ' },
     { href: '/faq/', label: 'คำถามที่พบบ่อย' },
     { href: '/shipping/', label: 'การจัดส่ง' },
     { href: '/returns/', label: 'การคืนสินค้า' },

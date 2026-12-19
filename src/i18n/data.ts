@@ -100,6 +100,7 @@ const navEn = [
 ];
 const footerEn = [
   { title: 'Help', links: [
+    { href: '/orders/', label: 'Track my order' },
     { href: '/faq/', label: 'FAQ' },
     { href: '/shipping/', label: 'Shipping' },
     { href: '/returns/', label: 'Returns' },
