@@ -43,10 +43,10 @@ const ext = { target: '_blank', rel: 'noopener' };
         </div>
         {/* เช็กรหัสตัวแทนในเว็บนี้เลย: เทียบกับรหัสของร้านเรา (store.dealerId) ในเครื่องลูกค้า ไม่ส่งข้อมูลไปไหน
             ⚠ เว็บนี้ยืนยันได้เฉพาะรหัสของร้านเรา รหัสอื่นจึงขึ้นว่า "ไม่ใช่รหัสของร้านนี้" ไม่ได้บอกว่าเป็นของปลอม */}
-        <form class="vf" id="dealer-check" data-verify={store.dealerId} novalidate>
-          <label for="dealer-code">{t('เช็กรหัสตัวแทน', 'Check a dealer ID')}</label>
+        <form class="vf" id="dealer-check" data-verify={store.dealerId} data-channels={JSON.stringify(store.channels.map((c) => ({ l: c.label, n: c.name, m: c.match })))} data-hagent={store.hopeful.agentUrl} data-hpage={store.hopeful.pageUrl} novalidate>
+          <label for="dealer-code">{t('เช็กรหัสตัวแทน หรือลิงก์เพจ', 'Check a dealer ID or page link')}</label>
           <div class="vrow">
-            <input id="dealer-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder={t(`พิมพ์รหัส เช่น ${store.dealerId}`, `Type an ID, e.g. ${store.dealerId}`)} />
+            <input id="dealer-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder={t(`รหัส เช่น ${store.dealerId} หรือวางลิงก์เพจ`, `An ID like ${store.dealerId}, or paste a page link`)} />
             <button type="submit">{t('ตรวจ', 'Check')}</button>
           </div>
           <div class="vres" aria-live="polite">
@@ -58,15 +58,31 @@ const ext = { target: '_blank', rel: 'noopener' };
                 <dt>{t('แต่งตั้งโดย', 'Appointed by')}</dt><dd>{t('HOPEFUL (โฮปฟูล) ผู้จัดจำหน่าย BETA OIL', 'HOPEFUL, the BETA OIL distributor')}</dd>
                 <dt>{t('ช่วงเวลา', 'Valid')}</dt><dd>{ap.period}</dd>
               </dl>
-              <a class="vlink" href="#dealer-proof">{t('ดูบัตรตัวแทนและหนังสือแต่งตั้ง ↓', 'See the dealer card and appointment letter ↓')}</a>
+              <p class="vacts"><a class="vlink" href="#dealer-proof">{t('ดูบัตรตัวแทนและหนังสือแต่งตั้ง ↓', 'See the dealer card and appointment letter ↓')}</a>
+                <a class="vlink" href={store.hopeful.agentUrl + store.dealerId} target="_blank" rel="noopener">{t('ดูในทะเบียนตัวแทนของโฮปฟูล ↗', 'See it in the HOPEFUL dealer registry ↗')}</a></p>
             </div>
             <div class="no" hidden>
               <p class="vt"><i aria-hidden="true">!</i><span>{t('ไม่ใช่รหัสของร้านนี้', 'Not this shop’s ID')} <b data-typed></b></span></p>
               <p>{t(`รหัสของร้านเราคือ ${store.dealerId} เท่านั้น ถ้าคุณกำลังจะซื้อกับร้านหรือเพจอื่น ส่งรหัสหรือลิงก์เพจมาให้เราช่วยดูทาง LINE ได้`, `Our only dealer ID is ${store.dealerId}. If you are about to buy from another shop or page, send us its ID or link on LINE and we will help you check.`)}</p>
-              <a class="vlink" href={brand.line.url} rel="noopener">{t('ส่งให้เราช่วยดูทาง LINE', 'Ask us on LINE')}</a>
+              <p class="vacts"><a class="vlink" data-hagent-link href={store.hopeful.agentUrl} target="_blank" rel="noopener">{t('ตรวจรหัสนี้ในทะเบียนโฮปฟูล ↗', 'Check this ID in the HOPEFUL registry ↗')}</a>
+                <a class="vlink" href={brand.line.url} rel="noopener">{t('ส่งให้เราช่วยดูทาง LINE', 'Ask us on LINE')}</a></p>
             </div>
-            <p class="empty" hidden>{t('พิมพ์รหัสตัวแทนก่อนกดตรวจ', 'Type a dealer ID first')}</p>
+            <div class="ok chok" hidden>
+              <p class="vt"><i aria-hidden="true">✓</i>{t('ช่องทางทางการของร้านนี้', 'An official channel of this shop')}</p>
+              <p>{t('ตรงกับ', 'Matches')} <b data-chname></b> {t(`ของ ${store.legalName} (รหัสตัวแทน ${store.dealerId})`, `of ${store.legalName} (dealer ID ${store.dealerId})`)}</p>
+            </div>
+            <div class="no chno" hidden>
+              <p class="vt"><i aria-hidden="true">!</i><span>{t('ไม่อยู่ในช่องทางของร้านนี้', 'Not one of this shop’s channels')}</span></p>
+              <p>{t('ไม่ได้แปลว่าเป็นเพจปลอม อาจเป็นตัวแทนรายอื่น ชื่อเพจและรูปลอกเลียนกันได้ ให้ใช้ลิงก์จากหน้าโปรไฟล์ของเพจ แล้วตรวจกับโฮปฟูลอีกครั้ง', 'This does not mean the page is fake; it may belong to another dealer. Page names and photos can be copied, so use the link from the page’s profile and check it with HOPEFUL.')}</p>
+              <p class="vacts"><a class="vlink" data-hpage-link href={store.hopeful.pageUrl} target="_blank" rel="noopener">{t('ตรวจเพจนี้กับโฮปฟูล ↗', 'Check this page with HOPEFUL ↗')}</a>
+                <a class="vlink" href={brand.line.url} rel="noopener">{t('ส่งให้เราช่วยดูทาง LINE', 'Ask us on LINE')}</a></p>
+            </div>
+            <p class="empty" hidden>{t('พิมพ์รหัสตัวแทนหรือวางลิงก์เพจก่อนกดตรวจ', 'Type a dealer ID or paste a page link first')}</p>
           </div>
+          <details class="chs">
+            <summary>{t('ช่องทางทางการของร้านเรา', 'Our official channels')}</summary>
+            <ul>{store.channels.map((c) => <li><span>{c.label}</span><a href={c.url} rel="noopener">{c.name}</a></li>)}</ul>
+          </details>
         </form>
         {store.dealerCheckUrl && <>
           <a class="pill blue" href={store.dealerCheckUrl} {...ext}>{t('ตรวจรหัสกับโฮปฟูล ↗', 'Check the ID with HOPEFUL ↗')}</a>
@@ -117,21 +133,38 @@ const ext = { target: '_blank', rel: 'noopener' };
   const vf = document.querySelector<HTMLFormElement>('[data-verify]');
   if (vf) {
     const norm = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    // ลิงก์/ไอดีเพจ: ตัด https:// www. m. ? # / ท้าย และไม่สนตัวพิมพ์
+    const nlink = (v: string) => v.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^(www|m|web)\./, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+    const isCode = (v: string) => /^[a-z]{2,4}[\s-]?\d{3,6}$/i.test(v.trim());
     const ours = norm(vf.dataset.verify!);
+    const chans = JSON.parse(vf.dataset.channels || '[]') as { l: string; n: string; m: string[] }[];
+    chans.push({ l: 'Website', n: location.host, m: [location.host] });
     const inp = vf.querySelector('input')!;
-    const [ok, no, empty] = ['.ok', '.no', '.empty'].map((c) => vf.querySelector<HTMLElement>(c)!);
-    const show = (el: HTMLElement | null) => { for (const x of [ok, no, empty]) x.hidden = x !== el; vf.dataset.state = el === ok ? 'ok' : el === no ? 'no' : ''; };
+    const box = (sel: string) => vf.querySelector<HTMLElement>(sel)!;
+    const all = [box('.ok:not(.chok)'), box('.no:not(.chno)'), box('.chok'), box('.chno'), box('.empty')];
+    const [ok, no, chok, chno, empty] = all;
+    const show = (el: HTMLElement | null) => { for (const x of all) x.hidden = x !== el; vf.dataset.state = el ? 'on' : ''; };
     vf.addEventListener('submit', (ev) => {
       ev.preventDefault();
-      const v = norm(inp.value);
-      if (!v) { show(empty); inp.focus(); return; }
-      if (v === ours) show(ok);
-      else { no.querySelector('[data-typed]')!.textContent = `(${inp.value.trim().slice(0, 20)})`; show(no); }
+      const raw = inp.value.trim().slice(0, 200);
+      if (!raw) { show(empty); inp.focus(); return; }
+      if (isCode(raw)) {
+        const v = norm(raw);
+        if (v === ours) return show(ok);
+        no.querySelector('[data-typed]')!.textContent = `(${raw.slice(0, 20)})`;
+        no.querySelector<HTMLAnchorElement>('[data-hagent-link]')!.href = vf.dataset.hagent + encodeURIComponent(v);
+        return show(no);
+      }
+      const q = nlink(raw);
+      const hit = chans.find((c) => c.m.some((m) => { const k = nlink(m); return q === k || q.startsWith(k + '/'); }));
+      if (hit) { chok.querySelector('[data-chname]')!.textContent = `${hit.l} ${hit.n}`; return show(chok); }
+      chno.querySelector<HTMLAnchorElement>('[data-hpage-link]')!.href = vf.dataset.hpage + encodeURIComponent(raw);
+      show(chno);
     });
     inp.addEventListener('input', () => { if (vf.dataset.state) show(null); });
     // ลิงก์ /?dealer=VIP0083#dealer-check จะใส่รหัสและตรวจให้เลย
     const q = new URLSearchParams(location.search).get('dealer');
-    if (q) { inp.value = q.slice(0, 20); vf.requestSubmit(); }
+    if (q) { inp.value = q.slice(0, 200); vf.requestSubmit(); }
   }
   document.querySelector('[data-trust]')?.addEventListener('click', async (ev) => {
     const b = (ev.target as Element).closest<HTMLButtonElement>('[data-copy]');
@@ -188,8 +221,8 @@ const ext = { target: '_blank', rel: 'noopener' };
   .vf { width: 100%; max-width: 330px; margin-top: 10px; padding: 12px; background: #fff; border-radius: 14px; box-shadow: 0 3px 10px rgb(110 70 10 / .14); text-align: left; scroll-margin-top: 140px; }
   .vf label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: #2b2622; }
   .vrow { display: flex; gap: 6px; }
-  .vrow input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid #d9cfbd; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #2b2622; background: #fbf8f2; }
-  .vrow input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; color: #9a9388; }
+  .vrow input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid #d9cfbd; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 700; letter-spacing: .02em; color: #2b2622; background: #fbf8f2; }
+  .vrow input::placeholder { letter-spacing: 0; font-weight: 400; font-size: 14px; color: #9a9388; }
   .vrow input:focus { outline: none; border-color: #a8742a; box-shadow: 0 0 0 3px rgb(168 116 42 / .2); background: #fff; }
   .vrow button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #2b2622; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .vrow button:active { transform: scale(.96); }
@@ -206,6 +239,13 @@ const ext = { target: '_blank', rel: 'noopener' };
   .vres dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 8px 0 0; }
   .vres dt { color: #5f6b62; }
   .vres dd { margin: 0; color: #2b2622; }
+  .vacts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px !important; }
+  .chs { margin-top: 10px; font-size: 12.5px; color: #5f6b62; }
+  .chs summary { cursor: pointer; font-weight: 600; }
+  .chs ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+  .chs li { display: flex; gap: 8px; }
+  .chs li span { min-width: 64px; }
+  .chs a { color: var(--blue); font-weight: 600; word-break: break-all; }
   .vlink { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
   @keyframes v-in { from { opacity: 0; transform: translateY(-4px); } }
   @media (prefers-reduced-motion: reduce) { .vres > div { animation: none; } }
