@@ -32,6 +32,15 @@ export const store = {
   dealerCheckUrl: null as string | null,
   // คลิปยืนยันตัวแทน (การ์ดวิดีโอข้างบัตรตัวแทนบนหน้าแรก) ใส่ลิงก์ YouTube/TikTok เมื่อได้ไฟล์ แล้วรูปจะกดเล่นได้ TODO: รอคลิป
   dealerVideoUrl: null as string | null,
+  // ทะเบียนตัวแทนของโฮปฟูล (เจ้าของแบรนด์): ช่องเช็กบนหน้าแรกมีปุ่มเปิดหน้าทะเบียนตามรหัส/ลิงก์ที่ลูกค้าพิมพ์
+  // (โฮปฟูลไม่มี API สาธารณะ จึงยังดึงผลมาแสดงในเว็บเราไม่ได้ ถ้าได้ API ค่อยเปลี่ยนเป็นดึงสด)
+  hopeful: { agentUrl: 'https://hopeful.co.th/verify-agent/', pageUrl: 'https://hopeful.co.th/verify-page?q=' },
+  // ช่องทางทางการของร้านเรา ใช้ตรวจ "ลิงก์เพจที่กำลังคุยอยู่" ในช่องเช็กตัวแทน (match = ลิงก์/ไอดีที่นับว่าตรง ไม่สนตัวพิมพ์ https:// www.)
+  // TODO: ใส่ Facebook / TikTok / Shopee ของร้านเมื่อได้ลิงก์จริง และยืนยัน LINE OA
+  channels: [
+    { kind: 'website', label: 'เว็บไซต์', name: new URL(SITE_URL).host, url: SITE_URL, match: [new URL(SITE_URL).host] },
+    { kind: 'line', label: 'LINE OA', name: brand.line.id, url: brand.line.url, match: [brand.line.id, brand.line.url] },
+  ] as { kind: string; label: string; name: string; url: string; match: string[] }[],
   // ชื่อผู้ถือบัตร/หนังสือแต่งตั้ง: ในดีไซน์ชื่อไม่ตรงกับรูปบัตรเดิม รอยืนยัน
   appointment: { year: '2569', period: '1 มกราคม – 31 ธันวาคม 2569', holder: null as string | null, letterNo: null as string | null },
   // ประกาศจากผู้จัดจำหน่ายว่าเราเป็นตัวแทนที่ถูกต้อง (มีรูปบุคคลและเบอร์โทร: รอเจ้าของอนุมัติก่อนขึ้นรูป)

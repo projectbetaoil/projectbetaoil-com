@@ -23,6 +23,7 @@ const storeEn = {
   role: 'authorized dealer of BetaOil products',
   legalName: 'Relife Solutions Co., Ltd.',
   appointment: { ...site.store.appointment, year: '2026', period: '1 January – 31 December 2026' },
+  channels: site.store.channels.map((c) => ({ ...c, label: c.kind === 'website' ? 'Website' : c.label })),
   dealerProof: 'The distributor has published a notice confirming that Relife Solutions Co., Ltd. is an authorized dealer.',
 };
 const awardsEn = site.awards.map((a, i) => ({
